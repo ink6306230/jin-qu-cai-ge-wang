@@ -121,12 +121,14 @@ const ARTIST_FAME = {
       'radwimps', 'oneokrock', 'kinggnu', '優里', 'yuuri', '嵐', 'arashi',
       '安室奈美恵', 'namieamuro', '浜崎あゆみ', 'ayumihamasaki',
       'サザンオールスターズ', 'southernallstars', 'スピッツ', 'spitz', 'ずっと真夜中', 'zutomayo',
+      'mrchildren', 'bz', 'larcenciel', 'zard', 'exile', 'いきものがかり', 'ゆず',
     ],
     A: [
       'aimer', 'eve', 'creepynuts', 'spyair', 'kanaboon', 'flow', 'bumpofchicken',
       'asiankungfugeneration', 'saucydog', 'greeeen', '中島美嘉', 'mikanakashima',
-      'glay', 'xjapan', 'サカナクション', 'sakanaction', '山下達郎', 'zard', '倖田來未',
+      'glay', 'xjapan', 'サカナクション', 'sakanaction', '山下達郎', '倖田來未',
       'daoko', 'bish', 'sawanohiroyuki', '澤野弘之',
+      '倉木麻衣', '大塚愛', 'コブクロ', 'ポルノグラフィティ', '椎名林檎',
     ],
     B: [
       '高橋洋子', 'mongol800', '瑛人', '竹内まりや', '松原みき', 'ビッケブランカ',
@@ -143,6 +145,7 @@ const ARTIST_FAME = {
       'girlsgeneration', '소녀시대', 'snsd', 'shinee', '샤이니', 'superjunior', '슈퍼주니어',
       'akmu', '악뮤', 'zico', '지코', 'illit', '아일릿', 'rose', '로제', 'rosé',
       'jennie', '제니', 'jisoo', '지수', 'taeyang', '태양', '2ne1',
+      '원더걸스', 'wondergirls', '동방신기', 'tvxq', '보아', 'boa', '카라', 'kara', '티아라', 'tara', '2pm',
     ],
     A: [
       'babymonster', 'nmixx', 'stayc', 'itzy', '있지', 'txt', '투모로우바이투게더', 'enhypen',
@@ -150,11 +153,13 @@ const ARTIST_FAME = {
       'gummy', '거미', 'crush', '크러쉬', 'heize', '헤이즈', 'paulkim', '폴킴', '10cm', '십센치',
       'bol4', '볼빨간사춘기', 'leemujin', '이무진', 'melomance', '멜로망스',
       'ailee', '에일리', 'davichi', '다비치', 'dean', '딘', 'loco', '로꼬',
-      'tvxq', '동방신기', 'jaypark', '박재범', 'tws', '찬열',
+      'jaypark', '박재범', 'tws', '찬열',
+      'sg워너비', 'sgwannabe', '이효리', 'leehyori', '브라운아이드걸스', 'browneyedgirls',
+      'god', '지오디', 'ses', '에픽하이', 'epikhigh', '박효신', 'parkhyoshin',
     ],
     B: [
       'buskerbusker', '버스커버스커', 'high4', '하이포', '박재정', '성시경', 'sungsikyung',
-      '박효신', '임영웅', 'younha', '윤하', 'yoonmirae', '윤미래', 'punch', '펀치',
+      '임영웅', 'younha', '윤하', 'yoonmirae', '윤미래', 'punch', '펀치',
     ],
   },
   yue: {
@@ -165,18 +170,18 @@ const ARTIST_FAME = {
       '姜濤', 'keungto', '謝安琪', 'kaytse', '古巨基', 'leoku', '鄭秀文', 'sammicheng',
       '梅艷芳', 'anitamui', '劉德華', 'andylau', '林憶蓮', 'sandylam', '李克勤', 'hackenlee',
       '陳柏宇', 'jasonchan', 'dearjane', 'rubberband', 'twins', '側田', 'justinlo',
-      '許廷鏗', 'alfredhui', '周柏豪', 'pakhochau',
+      '許廷鏗', 'alfredhui', '周柏豪', 'pakhochau', '黎明', '郭富城', '譚詠麟', '謝霆鋒',
     ],
     A: [
       'suppermoment', '馮允謙', 'jayfung', '衛蘭', 'janicevidal', '連詩雅', '鄭中基', 'ronaldcheng',
       '鄭伊健', 'ekincheng', '麥浚龍', 'junomak', '方皓玟', 'charmainefong',
       '陳小春', 'jordanchan', '林奕匡', 'phillam', '盧巧音', 'candylo', '陳慧嫻', 'priscillachan',
       '關淑怡', 'shirleykwan', 'serrini', 'mylittleairport', 'garetht', 'kolor',
-      '陳慧琳', 'kellychen', '梁詠琪', 'gigileung', '許志安', 'andyhui', '郭富城', 'aaronkwok',
-      '黎明', 'leonlai', '譚詠麟', 'alantam', 'jw',
+      '陳慧琳', 'kellychen', '梁詠琪', 'gigileung', '許志安', 'andyhui', 'jw',
+      '蘇永康', '彭羚', '草蜢',
     ],
     B: [
-      '草蜢', '太極', '達明一派', '鄭欣宜', '鄧麗欣', '吳雨霏', '周國賢', '藍奕邦',
+      '太極', '達明一派', '鄭欣宜', '鄧麗欣', '吳雨霏', '周國賢', '藍奕邦',
       '林欣彤', '泳兒', '洪卓立', '關智斌', '陳蕾', '柳應廷', '盧瀚霆', '呂爵安', 'aga',
     ],
   },
@@ -188,13 +193,14 @@ const ARTIST_FAME = {
       '梁靜茹', 'fishleong', '孫燕姿', 'stefaniesun', 'yanzisun', '田馥甄', 'hebetien', 'hebe',
       '蘇打綠', 'sodagreen', '吳青峰', 'qingfengwu', '告五人', '王力宏', 'wangleehom',
       '陶喆', 'davidtao', '伍佰', '莫文蔚', 'karenmok', '韋禮安', 'weibird',
-      '盧廣仲', 'crowdlou', '鄧麗君',
+      '盧廣仲', 'crowdlou', '鄧麗君', 'she', '周華健', '任賢齊', '張韶涵', '王心凌', '劉若英',
     ],
     A: [
-      '徐佳瑩', 'lalahsu', '毛不易', 'maobuyi', '劉若英', '楊丞琳', '林宥嘉', 'yogalin',
-      '八三夭', '光良', 'michaelwong', '王心凌', '熱狗', 'mchotdog', '落日飛車',
-      '9m88', 'ozi', 'øzi', '瘦子', '張震嶽', '動力火車', '任賢齊', '張韶涵',
-      '蕭敬騰', '林憶蓮', '王菲', '張學友', '陶晶瑩', '戴佩妮', '陳綺貞', '張懸',
+      '徐佳瑩', 'lalahsu', '毛不易', 'maobuyi', '楊丞琳', '林宥嘉', 'yogalin',
+      '八三夭', '光良', 'michaelwong', '熱狗', 'mchotdog', '落日飛車',
+      '9m88', 'ozi', 'øzi', '瘦子', '張震嶽', '動力火車', '蕭敬騰',
+      '林憶蓮', '王菲', '張學友', '戴佩妮', '陳綺貞', '張懸',
+      'fir', '飛兒樂團', '潘瑋柏', '羅志祥',
     ],
     B: [
       '胡夏', '于文文', '蔡健雅', '魏如萱', '陳粒', '房東的貓', '茄子蛋', '草東沒有派對',
@@ -208,14 +214,16 @@ const ARTIST_FAME = {
       'michaeljackson', 'queen', 'arianagrande', 'dualipa', 'eminem', 'kendricklamar',
       'maroon5', 'postmalone', 'sabrinacarpenter', 'harrystyles', 'oliviarodrigo',
       'mileycyrus', 'samsmith', 'lanadelrey', 'thebeatles',
+      'backstreetboys', 'britneyspears', 'whitneyhouston', 'celinedion', 'mariahcarey',
+      'linkinpark', 'avrillavigne', 'shakira', 'blackeyedpeas', 'usher', 'aliciakeys',
     ],
     A: [
       'imaginedragons', 'onerepublic', 'nirvana', 'oasis', 'greenday', 'redhotchilipeppers',
       'radiohead', 'foofighters', 'eltonjohn', 'avicii', 'davidguetta', 'camilacabello',
       'shawnmendes', 'thechainsmokers', 'alanwalker', 'morganwallen', 'johnnycash',
-      'bonjovi', 'eagles', 'gunsnroses', 'mariahcarey', 'pharrellwilliams', 'markronson',
+      'bonjovi', 'eagles', 'gunsnroses', 'pharrellwilliams', 'markronson',
       'charlieputh', 'wizkhalifa', 'kanyewest', 'travisscott', 'justintimberlake',
-      'johnlennon', 'johnlegend', 'lukecombs', 'muse', 'linkinpark', 'pinkfloyd',
+      'johnlennon', 'johnlegend', 'lukecombs', 'muse', 'pinkfloyd', 'westlife',
     ],
     B: [
       'lewiscapaldi', 'glassanimals', 'gotye', 'passenger', 'aha', 'toto', 'wham',
@@ -284,11 +292,33 @@ const TOP100_RULES = {
     [['山下達郎'], ['rideontime', 'クリスマスイブ']],
     [['xjapan'], ['foreverlove', 'endlessrain', 'kurenai', '紅']],
     [['glay'], ['however', '誘惑', 'winteragain']],
+    [['mrchildren'], ['hanabi', 'tomorrowneverknows', 'innocentworld', '名もなき詩', 'しるし', 'sign']],
+    [['bz'], ['ultrasoul', 'lovephantom', 'いつかのメリークリスマス', '今夜月の見える丘に', 'alone']],
+    [['larcenciel'], ['honey', 'readysteadygo', 'drivershigh', 'flower', 'winterfall', 'snowdrop']],
+    [['倉木麻衣'], ['loveDayAfterTomorrow', 'secretofmyheart', 'timeaftertime', '渡月橋']],
+    [['大塚愛'], ['さくらんぼ', 'プラネタリウム', 'smily']],
+    [['コブクロ'], ['蕾', '桜', '永遠にともに', '流星']],
+    [['ポルノグラフィティ'], ['アポロ', 'サウダージ', 'アゲハ蝶', 'メリッサ']],
+    [['椎名林檎'], ['丸ノ内サディスティック', '本能', '歌舞伎町の女王', 'ギブス']],
+    [['いきものがかり'], ['ありがとう', 'ブルーバード', 'yell', 'じょいふる', 'sakura']],
+    [['ゆず'], ['夏色', '栄光の架橋']],
+    [['exile'], ['loversagain', 'choochootrain', 'tiAmo', '道']],
   ],
   ko: [
     [['2ne1'], ['내가제일잘나가', 'iamthebest', 'fire', 'lonely', 'ugly', 'idontcare']],
     [['babymonster'], ['wegoup', 'sheesh', 'drip', 'batterup']],
     [['nmixx'], ['oo', 'dice', 'lovemelikethis', 'dash']],
+    [['원더걸스', 'wondergirls'], ['nobody', 'tellme', 'sohot', '2differenttears']],
+    [['카라', 'kara'], ['미스터', 'mister', 'step', '루팡', 'lupin', 'honey', 'prettygirl']],
+    [['티아라', 'tara'], ['rolypoly', '보핍보핍', 'bopeepbopeep', 'loveydovey', '너때문에미쳐', 'daybyday']],
+    [['2pm'], ['heartbeat', 'againagain', 'handsup', '우리집', 'myhouse', '10점만점에10점']],
+    [['보아', 'boa'], ['no1', '아틀란티스소녀', 'atlantisprincess', 'onlyone', 'valenti', 'myname']],
+    [['sg워너비', 'sgwannabe'], ['timeless', '살다가', '죄와벌', '내사람', '라라라']],
+    [['이효리', 'leehyori'], ['10minutes', 'ugogirl', 'chittyChittyBangBang', 'badgirls']],
+    [['브라운아이드걸스', 'browneyedgirls'], ['abracadabra', '러브', 'love', 'sign']],
+    [['god', '지오디'], ['어머님께', '거짓말', '촛불하나', '길', '사랑해그리고기억해']],
+    [['ses'], ['imyourgirl', 'dreamscometrue', '너를사랑해']],
+    [['에픽하이', 'epikhigh'], ['우산', 'umbrella', 'fly', 'loveLoveLove', 'fan']],
     [['아이유', 'iu'], ['좋은날', 'goodday', '밤편지', 'throughthenight', 'blueming', 'lilac', '라일락', 'celebrity', '에잇', 'eight', 'palette', '팔레트', '금요일에만나요', '너랑나', '스물셋', '분홍신', 'holssi', '홀씨', 'strawberrymoon', 'bbibbi', '삐삐', 'lovewinsall']],
     [['newjeans', '뉴진스'], ['ditto', 'hypeboy', 'omg', 'supershy', 'eta', 'attention', 'howsweet', 'supernatural']],
     [['ive', '아이브'], ['lovedive', 'afterlike', 'iam', 'kitsch', 'eleven', 'baddie', 'heya', '해야', 'rebelheart', 'bangbang']],
@@ -312,32 +342,32 @@ const TOP100_RULES = {
     [['straykids', '스트레이키즈'], ['神메뉴', 'godsmenu', 'backdoor', 'maniac', '특', 'sclass', '락', 'lalalala']],
     [['exo', '엑소'], ['으르렁', 'growl', 'loveshot', 'callmebaby', 'monster', 'kokobop', '첫눈']],
     [['redvelvet', '레드벨벳'], ['psycho', '빨간맛', 'redflavor', 'badboy', 'peekaboo', 'feelmyrhythm', 'russianroulette']],
-    [['girlsgeneration', '소녀시대', 'snsd'], ['gee', '소원을말해봐', 'genie', 'intothenewworld', '다시만난세계']],
+    [['girlsgeneration', '소녀시대', 'snsd'], ['gee', '소원을말해봐', 'genie', 'intothenewworld', '다시만난세계', 'oh', 'theboys', 'hothot', 'kissingyou']],
     [['taeyeon', '태연'], ['tox', 'invu', 'fine', 'rain', 'i', 'weekend', '사계', 'fourseasons']],
     [['zico', '지코'], ['아무노래', 'anysong', 'spot']],
     [['akmu', '악뮤', '악동뮤지션'], ['lovelee', '어떻게이별까지사랑하겠어', '200', 'givelove', 'nakka', '오랜날오랜밤']],
     [['ikon', '아이콘'], ['사랑을했다', 'lovescenario']],
-    [['superjunior', '슈퍼주니어'], ['sorrysorry']],
-    [['shinee', '샤이니'], ['링딩동', 'ringdingdong', 'sherlock', 'view', 'replay', '누난너무예뻐']],
-    [['tvxq', '동방신기'], ['미로틱', 'mirotic']],
-    [['psy', '싸이'], ['강남스타일', 'gangnamstyle']],
+    [['superjunior', '슈퍼주니어'], ['sorrysorry', '미인아', 'bonamana', 'mrsimple', 'u']],
+    [['shinee', '샤이니'], ['링딩동', 'ringdingdong', 'sherlock', 'view', 'replay', '누난너무예뻐', 'lucifer']],
+    [['tvxq', '동방신기'], ['미로틱', 'mirotic', '주문', 'hug', '풍선', 'risingSun']],
+    [['psy', '싸이'], ['강남스타일', 'gangnamstyle', '챔피언', 'champion']],
     [['버스커버스커', 'buskerbusker'], ['벚꽃엔딩']],
     [['박재정'], ['헤어지자말해요']],
     [['하이포', 'high4'], ['봄사랑벚꽃말고']],
     [['heize', '헤이즈'], ['비도오고그래서']],
     [['폴킴', 'paulkim'], ['모든날모든순간', '너를만나']],
-    [['성시경', 'sungsikyung'], ['너의모든순간']],
+    [['성시경', 'sungsikyung'], ['너의모든순간', '거리에서']],
     [['에일리', 'ailee'], ['첫눈처럼너에게가겠다']],
     [['크러쉬', 'crush'], ['beautiful']],
     [['찬열', 'chanyeol', '펀치', 'punch'], ['staywithme']],
     [['윤미래', 'yoonmirae'], ['always']],
-    [['거미', 'gummy'], ['youaremyeverything']],
+    [['거미', 'gummy'], ['youaremyeverything', '친구라도될걸그랬어']],
     [['멜로망스', 'melomance'], ['선물', '사랑인가봐']],
     [['이무진', 'leemujin'], ['신호등']],
     [['임영웅'], ['사랑은늘도망가']],
     [['10cm', '십센치'], ['봄이좋냐', '폰서트']],
     [['볼빨간사춘기', 'bol4'], ['우주를줄게', '썸탈꺼야']],
-    [['박효신'], ['눈의꽃']],
+    [['박효신', 'parkhyoshin'], ['눈의꽃', '야생화', '좋은사람']],
   ],
   yue: [
     [['beyond'], ['海闊天空', '光輝歲月', '真的愛你', '喜歡你', '情人', '冷雨夜', '不再猶豫', '長城', '大地']],
@@ -349,10 +379,10 @@ const TOP100_RULES = {
     [['張國榮', 'lesliecheung'], ['追', '風繼續吹', 'monica', '左右手']],
     [['王菲', 'fayewong'], ['暗湧', '約定', '紅豆', '容易受傷的女人', '執迷不悔', '曖昧', '棋子']],
     [['容祖兒', 'joeyyung'], ['痛愛', '心淡', '我的驕傲', '續集', '山林道', '東京人壽']],
-    [['楊千嬅', 'miriamyeung'], ['少女的祈禱', '可惜我是水瓶座', '小城大事', '野孩子']],
+    [['楊千嬅', 'miriamyeung'], ['少女的祈禱', '可惜我是水瓶座', '小城大事', '野孩子', '姊妹', '再見二丁目']],
     [['謝安琪', 'kaytse'], ['鍾無豔', '喜帖街', '年度之歌', '山林道']],
     [['陳柏宇', 'jasonchan'], ['你瞞我瞞', '別來無恙', '霸氣情歌']],
-    [['古巨基', 'leoku'], ['必殺技', '愛與誠', '愛得太遲']],
+    [['古巨基', 'leoku'], ['必殺技', '愛與誠', '愛得太遲', '歡樂今宵', '友共情']],
     [['陳小春', 'jordanchan'], ['相依為命', '獻世']],
     [['側田', 'justinlo'], ['命硬', '男人ktv']],
     [['林家謙', 'terencelam'], ['一人之境', '神奇的糊塗魔藥', '時光倒流一句話']],
@@ -362,9 +392,15 @@ const TOP100_RULES = {
     [['鄭中基', 'ronaldcheng'], ['無賴']],
     [['盧巧音', 'candylo'], ['好心分手']],
     [['陳慧嫻', 'priscillachan'], ['千千闋歌']],
-    [['劉德華', 'andylau'], ['無間道', '一起走過的日子']],
-    [['鄭伊健', 'ekincheng'], ['友情歲月']],
-    [['郭富城', 'aaronkwok'], ['強']],
+    [['劉德華', 'andylau'], ['無間道', '一起走過的日子', '忘情水', '暗裡著迷', '愛不完', '練習']],
+    [['黎明'], ['對不起我愛你', '今夜你會不會來', '那有一天不想你', '情深說話未曾講', '眼睛想旅行', '越夜越有機']],
+    [['郭富城', 'aaronkwok'], ['強', '對你愛不完', '愛的呼喚', '狂野之城', '唱這歌']],
+    [['謝霆鋒'], ['活著viva', '玉蝴蝶', '非走不可', '壞習慣', '潛龍勿用']],
+    [['鄭秀文', 'sammicheng'], ['終身美麗', '默契', '捨不得你', '煞科', '眉飛色舞']],
+    [['蘇永康'], ['越吻越傷心', '男人不該讓女人流淚']],
+    [['彭羚'], ['小玩意', '仿如隔世', '囚鳥']],
+    [['草蜢'], ['失戀', '忘情森巴舞', '寶貝對不起']],
+    [['鄭伊健', 'ekincheng'], ['友情歲月', '發現', '直至消失天與地', '一生愛你一個']],
     [['麥浚龍', 'junomak'], ['羅生門', '念念不忘', '耿耿於懷']],
     [['方皓玟', 'charmainefong'], ['你是你本身的傳奇', '分手總約在雨天']],
     [['rubberband'], ['發現號', '未來見', '小涼伴', '阿波羅']],
@@ -380,25 +416,46 @@ const TOP100_RULES = {
     [['五月天', 'mayday'], ['突然好想你', '倔強', '知足', '溫柔', '離開地球表面', '後來的我們', '頑固']],
     [['張惠妹', 'amei'], ['聽海', 'tinghai', '姐妹', '三天三夜', '連名帶姓', '原來你什麼都不要', 'yuanlainishenmodoubuyao', '藍天', 'lantian', '哭不出來', 'kubuchulai', '我可以抱你嗎', 'wokeyibaonima', 'badboy']],
     [['蔡依林', 'jolintsai', 'jolin'], ['日不落', '倒帶', '舞孃', '說愛你', '愛情三十六計']],
+    [['she'], ['superstar', '戀人未滿', '波斯貓', '中國話', '美麗新世界', '熱帶雨林', '不想長大', '候鳥']],
+    [['周華健'], ['朋友', '花心', '讓我歡喜讓我憂', '愛相隨', '其實不想走', '刀劍如夢']],
+    [['任賢齊'], ['心太軟', '對面的女孩看過來', '傷心太平洋', '浪花一朵朵', '天涯']],
+    [['動力火車'], ['忠孝東路走九遍', '當', '無情的情書', '明天的明天的明天']],
+    [['張震嶽'], ['愛我別走', '自由', '思念是一種病', '愛的初體驗']],
+    [['fir', '飛兒樂團'], ['lydia', '我們的愛', '月牙灣', '千年之戀']],
+    [['張韶涵'], ['隱形的翅膀', '歐若拉', '遺失的美好', '寓言', '親愛的那不是愛情']],
+    [['楊丞琳'], ['曖昧', '雨愛', '帶我走', '年輪說']],
+    [['潘瑋柏'], ['不得不愛', '快樂崇拜', '壁虎漫步', '反轉地球']],
+    [['羅志祥'], ['愛轉角', '精舞門', '戀愛達人', '灰色空間']],
     [['薛之謙', 'jokerxue'], ['演員', '醜八怪', '剛剛好', '天外來物', '天外来物']],
     [['李榮浩', 'lironghao'], ['年少有為', '李白', '模特', '烏梅子醬']],
     [['周興哲', 'ericchou'], ['以後別做朋友', '怎麼了', '你啊你啊']],
-    [['梁靜茹', 'fishleong'], ['勇氣', '可惜不是你', '情歌']],
-    [['孫燕姿', 'stefaniesun', 'yanzisun'], ['我懷念的', '天黑黑', '遇見', '綠光']],
+    [['梁靜茹', 'fishleong'], ['勇氣', '可惜不是你', '情歌', '寧夏', '分手快樂', '暖暖']],
+    [['孫燕姿', 'stefaniesun', 'yanzisun'], ['我懷念的', '天黑黑', '遇見', '綠光', '開始懂了', '克卜勒']],
     [['田馥甄', 'hebe', 'hebetien'], ['小幸運', '寂寞寂寞就好', '無人知曉']],
     [['蘇打綠', 'sodagreen', '吳青峰', 'qingfengwu'], ['小情歌', '無與倫比的美麗']],
-    [['光良', 'michaelwong'], ['童話']],
+    [['光良', 'michaelwong'], ['童話', '第一次']],
     [['韋禮安', 'weibird'], ['如果可以']],
     [['八三夭'], ['想見你想見你想見你']],
     [['胡夏'], ['那些年']],
     [['盧廣仲', 'crowdlou'], ['刻在我心底的名字', '魚仔', '幾分之幾']],
     [['于文文'], ['體面']],
-    [['劉若英'], ['後來']],
+    [['劉若英'], ['後來', '很愛很愛你', '為愛癡狂', '成全']],
     [['鄧麗君'], ['月亮代表我的心', '甜蜜蜜']],
-    [['王心凌'], ['愛你']],
+    [['王心凌'], ['愛你', '睫毛彎彎', '當你', 'honey']],
     [['告五人'], ['披星戴月的想你', '愛人錯過']],
   ],
   en: [
+    [['backstreetboys'], ['iwantitthatway', 'everybody', 'aslongasyouloveme', 'quitplayinggames', 'shapeofmyheart']],
+    [['britneyspears'], ['babyonemoretime', 'toxic', 'oopsididitagain', 'gimmemore', 'womanizer']],
+    [['whitneyhouston'], ['iwillalwaysloveyou', 'iwannadancewithsomebody', 'ihavenothing', 'greatestloveofall']],
+    [['celinedion'], ['myheartwillgoon', 'thepoweroflove', 'becauseyoulovedme', 'allbymyself']],
+    [['linkinpark'], ['intheend', 'numb', 'whativedone', 'faint', 'crawling', 'breakingthehabit']],
+    [['avrillavigne'], ['complicated', 'sk8erboi', 'girlfriend', 'imwithyou', 'myhappyending']],
+    [['westlife'], ['mylove', 'youRaiseMeUp', 'swearitagain', 'uptowngirl', 'ifilet yougo', 'ifIletyougo']],
+    [['usher'], ['yeah', 'burn', 'myboo', 'djgotusfallininlove']],
+    [['aliciakeys'], ['fallin', 'noone', 'ifiaingotyou', 'ifiaintgotyou', 'empirestateofmind']],
+    [['blackeyedpeas'], ['igottafeeling', 'whereisthelove', 'boomBoomPow', 'myhumps', 'pumpit']],
+    [['shakira'], ['hipsdontlie', 'wheneverwherever', 'wakawaka']],
     [['brunomars', 'ladygaga'], ['diewithasmile', 'apt', 'pokerface', 'badromance', 'shallow', 'justthewayyouare', 'uptownfunk']],
     [['billieeilish'], ['birdsofafeather', 'badguy', 'lovely', 'oceaneyes']],
     [['sabrinacarpenter'], ['espresso']],
@@ -424,10 +481,10 @@ const TOP100_RULES = {
     [['imaginedragons'], ['believer', 'thunder', 'radioactive']],
     [['onerepublic'], ['countingstars']],
     [['wizkhalifa', 'charlieputh'], ['seeyouagain']],
-    [['maroon5'], ['sugar', 'payphone', 'moveslikejagger']],
+    [['maroon5'], ['sugar', 'payphone', 'moveslikejagger', 'thislove', 'shewillbeloved']],
     [['drake'], ['godsplan', 'onedance', 'hotlinebling']],
     [['kendricklamar'], ['humble', 'notlikeus']],
-    [['eminem'], ['loseyourself', 'stan', 'mockingbird', 'withoutme']],
+    [['eminem'], ['loseyourself', 'stan', 'mockingbird', 'withoutme', 'therealslimshady']],
     [['postmalone'], ['sunflower', 'circles', 'rockstar']],
     [['arianagrande'], ['7rings', 'sevenrings', 'thankunext']],
     [['camilacabello', 'shawnmendes'], ['senorita', 'havana']],
@@ -436,10 +493,10 @@ const TOP100_RULES = {
     [['alanwalker'], ['faded', 'alone']],
     [['eagles'], ['hotelcalifornia']],
     [['gunsnroses'], ['sweetchildomine']],
-    [['bonjovi'], ['livinonaprayer']],
+    [['bonjovi'], ['livinonaprayer', 'itsmylife']],
     [['johnlennon'], ['imagine']],
     [['thebeatles'], ['letitbe', 'heyjude', 'yesterday']],
-    [['mariahcarey'], ['alliwantforchristmasisyou']],
+    [['mariahcarey'], ['alliwantforchristmasisyou', 'hero', 'weBelongTogether', 'withoutyou', 'fantasy']],
     [['wham'], ['lastchristmas']],
     [['aha'], ['takeonme']],
     [['toto'], ['africa']],
@@ -447,8 +504,8 @@ const TOP100_RULES = {
     [['thekillers'], ['mrbrightside']],
     [['radiohead'], ['creep']],
     [['redhotchilipeppers'], ['californication', 'underthebridge', 'giveitaway']],
-    [['greenday'], ['basketcase', 'boulevardofbrokendreams', 'whenicomearound', 'welcometoparadise']],
-    [['beyonce', 'beyoncé'], ['crazyinlove', 'singleladies']],
+    [['greenday'], ['basketcase', 'boulevardofbrokendreams', 'whenicomearound', 'welcometoparadise', 'americanidiot']],
+    [['beyonce', 'beyoncé'], ['crazyinlove', 'singleladies', 'halo']],
     [['johnlegend'], ['allofme']],
   ],
 };
@@ -511,10 +568,12 @@ for (const list of groups.values()) {
     return rankScore(b) - rankScore(a);
   });
 
+  let tier1ExtraUsed = 0;
   let tier2Used = 0;
-  const tier2Cap = ranked[0]
-    ? (ranked[0].artistFame >= 90 ? 8 : ranked[0].artistFame >= 74 ? 5 : ranked[0].artistFame >= 55 ? 2 : 0)
-    : 0;
+  const topFame = ranked[0] ? ranked[0].artistFame : 30;
+  // Don't rely ONLY on hardcoded chart lists: allow top clean signature tracks of S/A artists into Tier 1
+  const tier1ExtraCap = topFame >= 90 ? 4 : topFame >= 74 ? 2 : 0;
+  const tier2Cap = topFame >= 90 ? 14 : topFame >= 74 ? 9 : topFame >= 55 ? 5 : 1;
 
   ranked.forEach((x, idx) => {
     let trackRank;
@@ -523,33 +582,33 @@ for (const list of groups.values()) {
     } else if (x.isExplicitT2 && !x.isAlt) {
       trackRank = 76;
     } else if (x.isSeed && !x.isAlt) {
-      trackRank = 78;
+      trackRank = 82;
     } else if (x.isAlt) {
       trackRank = Math.max(15, 36 - idx * 0.3);
     } else if (n <= 3) {
-      trackRank = x.artistFame >= 74 ? 72 : x.artistFame >= 55 ? 58 : 38;
+      trackRank = x.artistFame >= 74 ? 76 : x.artistFame >= 55 ? 60 : 38;
     } else {
       const pct = idx / n;
-      if (idx < 8 && pct < 0.20) trackRank = 74 - idx * 1.5;
-      else if (idx < 18 && pct < 0.45) trackRank = 58 - pct * 25;
-      else if (pct < 0.75) trackRank = 42 - pct * 15;
-      else trackRank = 26 - pct * 10;
+      if (idx < 6 && pct < 0.25) trackRank = 82 - idx * 2;
+      else if (idx < 16 && pct < 0.45) trackRank = 68 - pct * 22;
+      else if (pct < 0.75) trackRank = 48 - pct * 18;
+      else trackRank = 28 - pct * 12;
     }
 
     let chartScore = null;
     if (x.isTop100 && !x.isAlt) chartScore = 95;
     else if (x.isExplicitT2 && !x.isAlt) chartScore = 76;
     else if (x.isTop100 && x.isAlt) chartScore = 72;
-    else if (x.isSeed && !x.isAlt) chartScore = 76;
+    else if (x.isSeed && !x.isAlt) chartScore = 80;
 
     const baseScore = 0.45 * x.artistFame + 0.55 * trackRank;
     const finalScore = chartScore != null
       ? Math.max(baseScore, 0.25 * x.artistFame + 0.75 * chartScore)
       : baseScore;
 
-    // Tier 1 (輕度): High Artist Fame (S/A >= 74) AND High Song Fame (Top 100 flagship)
-    // Tier 2 (中度): Explicit T2 OR one-hit wonder Top 100 OR top secondary singles (capped per artist)
-    // Tier 3 (重度): Known artist album cuts / side tracks
+    // Tier 1 (輕度): High Artist Fame (S/A) AND (Flagship Top 100 OR top clean catalog hits of that S/A artist)
+    // Tier 2 (中度): Explicit T2 OR "歌紅人唔紅" Top 100 OR broad secondary hits/popular B-sides (S:14, A:9, B:5)
+    // Tier 3 (重度): Album cuts / side tracks
     // Tier 4 (印度): Obscure artists / deep cuts
     let tier;
     if (x.isExplicitT2 && !x.isAlt) {
@@ -557,13 +616,16 @@ for (const list of groups.values()) {
       tier2Used++;
     } else if (x.artistFame >= 74 && x.isTop100 && !x.isAlt && finalScore >= 82) {
       tier = 1;
+    } else if (x.artistFame >= 74 && !x.isAlt && finalScore >= 79 && tier1ExtraUsed < tier1ExtraCap) {
+      tier = 1;
+      tier1ExtraUsed++;
     } else if (x.isTop100 && !x.isAlt) {
       // "歌紅人唔紅" protected in Tier 2
       tier = 2;
-    } else if (finalScore >= 66 && tier2Used < tier2Cap) {
+    } else if (finalScore >= 58 && !x.isAlt && tier2Used < tier2Cap) {
       tier = 2;
       tier2Used++;
-    } else if (finalScore >= 46) {
+    } else if (finalScore >= 44) {
       tier = 3;
     } else {
       tier = 4;

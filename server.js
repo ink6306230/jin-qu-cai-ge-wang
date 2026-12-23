@@ -276,12 +276,12 @@ function pickDiverse(cand, need, seenIds, balanceDecades = false) {
   return shuffle(picked);
 }
 
-// Strict upward-only difficulty mixes: Medium/Hard/India NEVER leak easier Tier 1 hits!
+// Rebalanced difficulty mixes: deep replayable pools + clear difficulty step-up across 輕 / 中 / 重 / 印度
 const TIER_MIX = {
-  1: [[1, 1.00]],                 // 輕度：100% 真・超熱門（高知名度歌手 AND 高知名度神曲）
-  2: [[2, 0.75], [3, 0.25]],      // 中度：75% 次主打/人氣B-side/歌紅人唔紅 + 25% 專輯曲（0% Tier 1）
-  3: [[3, 0.75], [4, 0.25]],      // 重度：75% 專輯曲/side track + 25% 深水區（0% Tier 1/2）
-  4: [[4, 1.00]],                 // 印度：100% 深水區冷門（唔夠先補 Tier 3）
+  1: [[1, 0.85], [2, 0.15]],               // 輕度：85% 超熱門大歌 + 15% 熱門次主打（耐玩唔易重複）
+  2: [[2, 0.70], [3, 0.25], [1, 0.05]],    // 中度：70% 次主打/人氣B-side/歌紅人唔紅 + 25% 專輯曲 + 5% 暖場
+  3: [[3, 0.70], [4, 0.25], [2, 0.05]],    // 重度：70% 專輯曲/side track + 25% 深水區 + 5% 中度
+  4: [[4, 0.80], [3, 0.20]],               // 印度：80% 深水區冷門 + 20% 罕見專輯曲
 };
 
 function pickByDifficulty(st, need, seenIds) {
