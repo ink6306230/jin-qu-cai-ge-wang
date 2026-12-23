@@ -169,9 +169,11 @@ const DEBUT_YEAR = [
   ['周杰倫', 2000], ['林俊傑', 2003], ['rubberband', 2008], ['twins', 2001],
   ['dearjane', 2006], ['suppermoment', 2010], ['serrini', 2012], ['garetht', 2020],
   ['mc張天賦', 2021], ['姜濤', 2019], ['林家謙', 2019],
+  ['eve', 2014], ['flow', 2001], ['aimer', 2011], ['spyair', 2005], ['kanaboon', 2012],
 ];
 
 const HAS_CJK = /[\u3040-\u30ff\u4e00-\u9faf\uac00-\ud7af]/;
+const HAS_EURO_DIACRITIC = /[äöåøæüñçšžčćđłńśźżÄÖÅØÆÜÑÇ]/;
 const YUE_ALLOWED_ASCII = new Set([
   'amani', 'simplelovesong', 'easy', 'mama', 'ciao', 'monica', 'lunch', 'queen', '20gb', 'drinkndance',
 ]);
@@ -191,6 +193,16 @@ for (const raw of rawSongs) {
   }
   if (s.collection === 'City Pop 復古精選' && /city\s*pop/i.test(title)) {
     purgedJunk++;
+    continue;
+  }
+  // Remove Finnish/Nordic/European-language namesake tracks misclassified into ja/ko/yue/zh
+  if (s.language !== 'en' && HAS_EURO_DIACRITIC.test(title)) {
+    purgedNamesake++;
+    continue;
+  }
+  // Japanese Eve: drop unrelated English/foreign tracks like "Project 51", "Pride (In the Name of Love)", "Mina Solta", "ぼっちらじお2"
+  if (s.language === 'ja' && s.artist === 'Eve' && (!HAS_CJK.test(title) || /らじお|radio/i.test(title))) {
+    purgedNamesake++;
     continue;
   }
 
