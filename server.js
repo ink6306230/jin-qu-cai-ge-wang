@@ -105,21 +105,32 @@ function settings(s = {}) {
 }
 
 function pool(st) {
-  const baseTier = HOT.test(st.collection) || st.genre === 'tophits' ? 1 : st.tier;
+  const isHot = HOT.test(st.collection) || st.genre === 'tophits';
+  const target = isHot ? 1 : st.tier;
   const need = totalQ(st);
-  const match = t => songs.filter(x =>
+  const base = songs.filter(x =>
     x.language === st.language &&
-    x.tier <= t &&
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
     (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
     (st.collection === 'all' || x.collection === st.collection)
   );
-  for (let t = baseTier; t <= 4; t++) {
-    const res = match(t);
-    if (res.length >= need || t === 4) return res;
+  // Each tier draws from its OWN difficulty band first; widen only when a narrow filter is short
+  const orderByTier = {
+    1: [1, 2, 3, 4],
+    2: [2, 3, 1, 4],
+    3: [3, 4, 2, 1],
+    4: [4, 3, 2, 1],
+  };
+  const order = orderByTier[target] || [target, 2, 3, 1, 4];
+  const out = [];
+  for (const t of order) {
+    for (const s of base) {
+      if (s.tier === t) out.push(s);
+    }
+    if (out.length >= need) return out;
   }
-  return match(4);
+  return out;
 }
 
 function similar(song, st, n, used) {
@@ -191,10 +202,9 @@ function normTitleKey(title) {
 }
 
 function pickDiverse(cand, need, seenIds) {
-  // Shuffle first, then sort by recently-seen last and lower tier (hotter songs) first
+  // Shuffle first, then push recently-seen songs to the back (true randomness inside the tier pool)
   const ordered = shuffle(cand).sort((a, b) =>
-    (seenIds.has(a.id) ? 1 : 0) - (seenIds.has(b.id) ? 1 : 0) ||
-    (a.tier || 4) - (b.tier || 4)
+    (seenIds.has(a.id) ? 1 : 0) - (seenIds.has(b.id) ? 1 : 0)
   );
   // Group by normalized artist (merges e.g. "블랙핑크（BLACKPINK）" and "블랙핑크 (BLACKPINK)")
   const byArtist = new Map();
