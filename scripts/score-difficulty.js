@@ -511,6 +511,11 @@ for (const list of groups.values()) {
     return rankScore(b) - rankScore(a);
   });
 
+  let tier2Used = 0;
+  const tier2Cap = ranked[0]
+    ? (ranked[0].artistFame >= 90 ? 8 : ranked[0].artistFame >= 74 ? 5 : ranked[0].artistFame >= 55 ? 2 : 0)
+    : 0;
+
   ranked.forEach((x, idx) => {
     let trackRank;
     if (x.isTop100 && !x.isAlt) {
@@ -543,16 +548,21 @@ for (const list of groups.values()) {
       : baseScore;
 
     // Tier 1 (輕度): High Artist Fame (S/A >= 74) AND High Song Fame (Top 100 flagship)
-    // Tier 2 (中度): High Artist Fame OR High Song Fame (secondary singles, popular B-sides, one-hit wonders)
+    // Tier 2 (中度): Explicit T2 OR one-hit wonder Top 100 OR top secondary singles (capped per artist)
     // Tier 3 (重度): Known artist album cuts / side tracks
     // Tier 4 (印度): Obscure artists / deep cuts
     let tier;
     if (x.isExplicitT2 && !x.isAlt) {
       tier = 2;
+      tier2Used++;
     } else if (x.artistFame >= 74 && x.isTop100 && !x.isAlt && finalScore >= 82) {
       tier = 1;
-    } else if (finalScore >= 66 || (x.isTop100 && !x.isAlt)) {
+    } else if (x.isTop100 && !x.isAlt) {
+      // "歌紅人唔紅" protected in Tier 2
       tier = 2;
+    } else if (finalScore >= 66 && tier2Used < tier2Cap) {
+      tier = 2;
+      tier2Used++;
     } else if (finalScore >= 46) {
       tier = 3;
     } else {
