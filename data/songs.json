@@ -49,7 +49,7 @@
     "artist": "張學友",
     "year": 1997,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "港劇主題曲",
     "search": "張學友 愛是永恆"
@@ -71,7 +71,7 @@
     "artist": "張學友",
     "year": 1995,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "張學友 一千個傷心的理由"
@@ -82,7 +82,7 @@
     "artist": "張學友",
     "year": 1993,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "張學友 只想一生跟你走"
@@ -115,7 +115,7 @@
     "artist": "梅艷芳",
     "year": 1997,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "梅艷芳 女人花"
@@ -137,7 +137,7 @@
     "artist": "譚詠麟",
     "year": 1994,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "譚詠麟 講不出再見"
@@ -148,7 +148,7 @@
     "artist": "譚詠麟",
     "year": 1991,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "譚詠麟 一生中最愛"
@@ -203,7 +203,7 @@
     "artist": "王菲",
     "year": 1994,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "港產影視原聲",
     "search": "王菲 夢中人"
@@ -291,7 +291,7 @@
     "artist": "謝安琪",
     "year": 2008,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "ballad",
     "collection": "Cantopop 抒情精選",
     "search": "謝安琪 年度之歌"
@@ -819,7 +819,7 @@
     "artist": "鄧紫棋",
     "year": 2015,
     "language": "zh",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "Mandopop Hits 流行熱播",
     "search": "鄧紫棋 多遠都要在一起"
@@ -1039,7 +1039,7 @@
     "artist": "Adele",
     "year": 2011,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "Today's Top Hits",
     "search": "Adele Set Fire to the Rain"
@@ -1061,7 +1061,7 @@
     "artist": "Celine Dion",
     "year": 1997,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "soundtrack",
     "collection": "Movie Soundtracks",
     "search": "Celine Dion My Heart Will Go On"
@@ -1072,7 +1072,7 @@
     "artist": "Whitney Houston",
     "year": 1992,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "soundtrack",
     "collection": "Movie Soundtracks",
     "search": "Whitney Houston I Will Always Love You"
@@ -1083,7 +1083,7 @@
     "artist": "Beyoncé",
     "year": 2008,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Halo"
@@ -1215,7 +1215,7 @@
     "artist": "Taylor Swift",
     "year": 2008,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "Today's Top Hits",
     "search": "Taylor Swift You Belong With Me"
@@ -1710,7 +1710,7 @@
     "artist": "宇多田ヒカル",
     "year": 2001,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "ballad",
     "collection": "J-POP 抒情／治癒",
     "search": "宇多田ヒカル traveling"
@@ -1721,7 +1721,7 @@
     "artist": "宇多田ヒカル",
     "year": 2016,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "ballad",
     "collection": "日本經典日劇",
     "search": "宇多田ヒカル 花束を君に"
@@ -1776,7 +1776,7 @@
     "artist": "ZARD",
     "year": 1993,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "ballad",
     "collection": "J-POP 抒情／治癒",
     "search": "ZARD 揺れる想い"
@@ -2230,7 +2230,7 @@
     "artist": "윤하",
     "year": 2022,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "ballad",
     "collection": "K-Ballad 韓式抒情",
     "search": "윤하 사건의 지평선"
@@ -2450,7 +2450,7 @@
     "artist": "Jacky Cheung",
     "year": 1993,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "Jacky Cheung 吻別"
@@ -3091,7 +3091,7 @@
     "artist": "Alan Tam",
     "year": 1991,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "Alan Tam 一生中最愛"
@@ -3201,7 +3201,7 @@
     "artist": "Faye Wong",
     "year": 1997,
     "language": "yue",
-    "tier": 3,
+    "tier": 4,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "Faye Wong 但願人長久"
@@ -3289,7 +3289,7 @@
     "artist": "Faye Wong",
     "year": 1995,
     "language": "yue",
-    "tier": 4,
+    "tier": 1,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "Faye Wong 曖昧"
@@ -3619,7 +3619,7 @@
     "artist": "Kay Tse",
     "year": 2009,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "pop",
     "collection": "00s 粵語金曲",
     "search": "Kay Tse 年度之歌"
@@ -3663,7 +3663,7 @@
     "artist": "Kay Tse",
     "year": 2014,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Kay Tse 獨家村"
@@ -3817,7 +3817,7 @@
     "artist": "Hins Cheung",
     "year": 2008,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "pop",
     "collection": "00s 粵語金曲",
     "search": "Hins Cheung 櫻花樹下"
@@ -3850,7 +3850,7 @@
     "artist": "Hins Cheung",
     "year": 2026,
     "language": "yue",
-    "tier": 2,
+    "tier": 3,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Hins Cheung 放棄的界限"
@@ -3861,7 +3861,7 @@
     "artist": "Hins Cheung",
     "year": 2011,
     "language": "yue",
-    "tier": 2,
+    "tier": 3,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Hins Cheung 只是太愛你(國)",
@@ -3875,7 +3875,7 @@
     "artist": "Hins Cheung",
     "year": 2026,
     "language": "yue",
-    "tier": 2,
+    "tier": 3,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Hins Cheung 靈魂相願"
@@ -3886,7 +3886,7 @@
     "artist": "Hins Cheung",
     "year": 2010,
     "language": "yue",
-    "tier": 3,
+    "tier": 1,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Hins Cheung 春秋"
@@ -3919,7 +3919,7 @@
     "artist": "Hins Cheung",
     "year": 2014,
     "language": "yue",
-    "tier": 3,
+    "tier": 1,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Hins Cheung 青春常駐"
@@ -3941,7 +3941,7 @@
     "artist": "Hins Cheung",
     "year": 2023,
     "language": "yue",
-    "tier": 3,
+    "tier": 1,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Hins Cheung 隱形遊樂場"
@@ -4051,7 +4051,7 @@
     "artist": "Jason Chan",
     "year": 2017,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Jason Chan 霸氣情歌"
@@ -4304,7 +4304,7 @@
     "artist": "Phil Lam",
     "year": 2018,
     "language": "yue",
-    "tier": 2,
+    "tier": 3,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Phil Lam 花灑下的歌"
@@ -4381,7 +4381,7 @@
     "artist": "Phil Lam",
     "year": 2015,
     "language": "yue",
-    "tier": 3,
+    "tier": 4,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Phil Lam 安徒生的錯"
@@ -4392,7 +4392,7 @@
     "artist": "Phil Lam",
     "year": 2015,
     "language": "yue",
-    "tier": 4,
+    "tier": 1,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Phil Lam 有人共鳴"
@@ -4722,7 +4722,7 @@
     "artist": "Miriam Yeung",
     "year": 2001,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "pop",
     "collection": "00s 粵語金曲",
     "search": "Miriam Yeung 野孩子"
@@ -4744,7 +4744,7 @@
     "artist": "Miriam Yeung",
     "year": 2003,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "00s 粵語金曲",
     "search": "Miriam Yeung 楊千嬅"
@@ -5063,7 +5063,7 @@
     "artist": "Leo Ku & Keung To",
     "year": 2022,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Leo Ku & Keung To 愛回家"
@@ -5107,7 +5107,7 @@
     "artist": "Leo Ku",
     "year": 2009,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "00s 粵語金曲",
     "search": "Leo Ku 地球很危險"
@@ -5624,7 +5624,7 @@
     "artist": "Sammi Cheng",
     "year": 2019,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Sammi Cheng 我們都是這樣長大的"
@@ -5778,7 +5778,7 @@
     "artist": "Kelly Chen",
     "year": 2004,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "00s 粵語金曲",
     "search": "Kelly Chen 別來無恙",
@@ -6199,7 +6199,7 @@
     "artist": "Pakho Chau",
     "year": 2014,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "pop",
     "collection": "港產金曲",
     "search": "Pakho Chau 傳聞"
@@ -10203,7 +10203,7 @@
     "artist": "Qing Feng Wu",
     "year": 2019,
     "language": "zh",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "華語金曲",
     "search": "Qing Feng Wu 起風了 (電視劇《加油, 你是最棒的》主題曲)"
@@ -11832,7 +11832,7 @@
     "artist": "Beyoncé",
     "year": 2003,
     "language": "en",
-    "tier": 3,
+    "tier": 1,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Crazy in Love (feat. JAŸ-Z)"
@@ -11953,7 +11953,7 @@
     "artist": "Beyoncé",
     "year": 2008,
     "language": "en",
-    "tier": 3,
+    "tier": 1,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Single Ladies (Put a Ring on It)"
@@ -13197,7 +13197,7 @@
     "artist": "Bruno Mars",
     "year": 2010,
     "language": "en",
-    "tier": 2,
+    "tier": 1,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Bruno Mars Just the Way You Are"
@@ -15004,7 +15004,7 @@
     "artist": "Spitz",
     "year": 2007,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "J-POP Hits 熱播",
     "search": "Spitz Fushigi"
@@ -15719,7 +15719,7 @@
     "artist": "NewJeans",
     "year": 2022,
     "language": "ko",
-    "tier": 1,
+    "tier": 3,
     "genre": "pop",
     "collection": "K-Pop 女團精選",
     "search": "NewJeans Hurt"
@@ -17985,7 +17985,7 @@
     "artist": "Vaundy",
     "year": 2022,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "J-POP Hits 熱播",
     "search": "Vaundy HERO"
@@ -19228,7 +19228,7 @@
     "artist": "윤하 (Younha)",
     "year": 2023,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "ballad",
     "collection": "K-Ballad 韓式抒情",
     "search": "Younha View"
@@ -20603,7 +20603,7 @@
     "artist": "Dear Jane",
     "year": 2021,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Dear Jane 不許你注定一人"
@@ -20647,7 +20647,7 @@
     "artist": "Dear Jane",
     "year": 2021,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Dear Jane 銀河修理員"
@@ -20735,7 +20735,7 @@
     "artist": "Dear Jane",
     "year": 2016,
     "language": "yue",
-    "tier": 3,
+    "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Dear Jane 哪裡只得我共你"
@@ -20944,7 +20944,7 @@
     "artist": "Supper Moment",
     "year": 2015,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Supper Moment 無盡"
@@ -24731,7 +24731,7 @@
     "artist": "David Guetta",
     "year": 2004,
     "language": "en",
-    "tier": 3,
+    "tier": 2,
     "genre": "electronic",
     "collection": "Electronic / Dance",
     "search": "David Guetta Lady (Hear Me Tonight)"
@@ -24896,7 +24896,7 @@
     "artist": "David Guetta",
     "year": 2004,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "electronic",
     "collection": "Electronic / Dance",
     "search": "David Guetta Stay"
@@ -28273,7 +28273,7 @@
     "artist": "KANA-BOON",
     "year": 2019,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "anime",
     "collection": "動漫歌曲",
     "search": "KANA-BOON オレンジ"
@@ -30110,7 +30110,7 @@
     "artist": "박재범 (Jay Park)",
     "year": 2014,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "hiphop",
     "collection": "K-R&B / K-Hip-Hop",
     "search": "Jay Park Hot"
@@ -31356,7 +31356,7 @@
     "artist": "王菲",
     "year": 2009,
     "language": "yue",
-    "tier": 2,
+    "tier": 3,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "Faye Wong 3"
@@ -31499,7 +31499,7 @@
     "artist": "王菲",
     "year": 2001,
     "language": "yue",
-    "tier": 3,
+    "tier": 4,
     "genre": "pop",
     "collection": "90s 粵語經典",
     "search": "Faye Wong 佛說聖佛母般若波羅蜜多心經"
@@ -37355,7 +37355,7 @@
     "artist": "Ed Sheeran",
     "year": 2016,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "Today's Top Hits",
     "search": "Ed Sheeran All I Want for Christmas Is You"
@@ -38741,7 +38741,7 @@
     "artist": "Bruno Mars",
     "year": 2010,
     "language": "en",
-    "tier": 4,
+    "tier": 2,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Bruno Mars Just the Way You Are (Simon Steur dub)"
@@ -39027,7 +39027,7 @@
     "artist": "Bruno Mars",
     "year": 2010,
     "language": "en",
-    "tier": 4,
+    "tier": 2,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Bruno Mars Just the Way You Are (Carl Louis & Martin Danielle Classic mix)"
@@ -39236,7 +39236,7 @@
     "artist": "Beyoncé",
     "year": 2007,
     "language": "en",
-    "tier": 4,
+    "tier": 2,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Crazy in Love (Crazy mix)"
@@ -39346,7 +39346,7 @@
     "artist": "Beyoncé",
     "year": 2015,
     "language": "en",
-    "tier": 4,
+    "tier": 2,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Single Ladies (Re‐Medicated Human Trafficking mix)"
@@ -39753,7 +39753,7 @@
     "artist": "Billie Eilish",
     "year": 2019,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "indie",
     "collection": "Indie / Alternative",
     "search": "Billie Eilish xanny"
@@ -39764,7 +39764,7 @@
     "artist": "Billie Eilish",
     "year": 2021,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "indie",
     "collection": "Indie / Alternative",
     "search": "Billie Eilish all the good girls go to hell"
@@ -39841,7 +39841,7 @@
     "artist": "Billie Eilish",
     "year": 2019,
     "language": "en",
-    "tier": 3,
+    "tier": 1,
     "genre": "indie",
     "collection": "Indie / Alternative",
     "search": "Billie Eilish ocean eyes"
@@ -39962,7 +39962,7 @@
     "artist": "Billie Eilish",
     "year": 2026,
     "language": "en",
-    "tier": 3,
+    "tier": 4,
     "genre": "indie",
     "collection": "Indie / Alternative",
     "search": "Billie Eilish SKINNY"
@@ -39973,7 +39973,7 @@
     "artist": "Billie Eilish",
     "year": 2026,
     "language": "en",
-    "tier": 4,
+    "tier": 1,
     "genre": "indie",
     "collection": "Indie / Alternative",
     "search": "Billie Eilish LOVELY"
@@ -40765,7 +40765,7 @@
     "artist": "Justin Bieber",
     "year": 2012,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "Today's Top Hits",
     "search": "Justin Bieber One Love"
@@ -51853,7 +51853,7 @@
     "artist": "宇多田ヒカル",
     "year": 2024,
     "language": "ja",
-    "tier": 4,
+    "tier": 3,
     "genre": "ballad",
     "collection": "J-POP 抒情／治癒",
     "search": "Hikaru Utada Boku Wa Kuma (I'm a Bear)"
@@ -51908,7 +51908,7 @@
     "artist": "宇多田ヒカル",
     "year": 2022,
     "language": "ja",
-    "tier": 3,
+    "tier": 2,
     "genre": "ballad",
     "collection": "J-POP 抒情／治癒",
     "search": "Hikaru Utada Hikaru Utada talks about “Time”"
@@ -51996,7 +51996,7 @@
     "artist": "宇多田ヒカル",
     "year": 2024,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "ballad",
     "collection": "J-POP 抒情／治癒",
     "search": "Hikaru Utada COLORS"
@@ -52128,7 +52128,7 @@
     "artist": "宇多田ヒカル",
     "year": 2024,
     "language": "ja",
-    "tier": 2,
+    "tier": 4,
     "genre": "ballad",
     "collection": "J-POP 抒情／治癒",
     "search": "Hikaru Utada COLORS (2024 mix)"
@@ -54867,7 +54867,7 @@
     "artist": "X JAPAN",
     "year": 1997,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "rock",
     "collection": "J-Rock 日本搖滾",
     "search": "X JAPAN Week End (1995.12.31)"
@@ -55010,7 +55010,7 @@
     "artist": "X JAPAN",
     "year": 2026,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "rock",
     "collection": "J-Rock 日本搖滾",
     "search": "X JAPAN WEEK END (lve)"
@@ -56380,28 +56380,6 @@
     "search": "Eve Irresistible Chick"
   },
   {
-    "id": 5370,
-    "title": "슬픈 바램",
-    "artist": "Eve",
-    "year": 2002,
-    "language": "ja",
-    "tier": 2,
-    "genre": "anime",
-    "collection": "動漫歌曲",
-    "search": "Eve 슬픈 바램"
-  },
-  {
-    "id": 5371,
-    "title": "사랑... 그 잔인한 혼돈",
-    "artist": "Eve",
-    "year": 2002,
-    "language": "ja",
-    "tier": 3,
-    "genre": "anime",
-    "collection": "動漫歌曲",
-    "search": "Eve 사랑... 그 잔인한 혼돈"
-  },
-  {
     "id": 5372,
     "title": "Feeling You",
     "artist": "Eve",
@@ -56413,23 +56391,12 @@
     "search": "Eve Feeling You"
   },
   {
-    "id": 5373,
-    "title": "빛",
-    "artist": "Eve",
-    "year": 2002,
-    "language": "ja",
-    "tier": 2,
-    "genre": "anime",
-    "collection": "動漫歌曲",
-    "search": "Eve 빛"
-  },
-  {
     "id": 5374,
     "title": "Figure You Out",
     "artist": "Eve",
     "year": 2002,
     "language": "ja",
-    "tier": 3,
+    "tier": 2,
     "genre": "anime",
     "collection": "動漫歌曲",
     "search": "Eve Figure You Out"
@@ -56440,7 +56407,7 @@
     "artist": "Eve",
     "year": 2003,
     "language": "ja",
-    "tier": 3,
+    "tier": 2,
     "genre": "anime",
     "collection": "動漫歌曲",
     "search": "Eve Don't Wanna Love You"
@@ -56539,7 +56506,7 @@
     "artist": "Eve",
     "year": 1999,
     "language": "ja",
-    "tier": 4,
+    "tier": 3,
     "genre": "anime",
     "collection": "動漫歌曲",
     "search": "Eve Heaven Only Knows"
@@ -58742,7 +58709,7 @@
     "artist": "빅뱅 (BIGBANG)",
     "year": 2013,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "BIGBANG Bad Boy"
@@ -59347,7 +59314,7 @@
     "artist": "세븐틴 (SEVENTEEN)",
     "year": 2023,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "SEVENTEEN Fire"
@@ -60161,7 +60128,7 @@
     "artist": "아이브 (IVE)",
     "year": 2018,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 女團精選",
     "search": "IVE Drama"
@@ -60612,7 +60579,7 @@
     "artist": "르세라핌 (LE SSERAFIM)",
     "year": 2022,
     "language": "ko",
-    "tier": 2,
+    "tier": 3,
     "genre": "pop",
     "collection": "K-Pop 女團精選",
     "search": "LE SSERAFIM The Hydra"
@@ -60744,7 +60711,7 @@
     "artist": "르세라핌 (LE SSERAFIM)",
     "year": 2024,
     "language": "ko",
-    "tier": 3,
+    "tier": 1,
     "genre": "pop",
     "collection": "K-Pop 女團精選",
     "search": "LE SSERAFIM Smart"
@@ -61795,7 +61762,7 @@
     "artist": "2NE1",
     "year": 2014,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 女團精選",
     "search": "2NE1 Happy",
@@ -62161,7 +62128,7 @@
     "artist": "2NE1",
     "year": 2010,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 女團精選",
     "search": "2NE1 FIRE (STREET)"
@@ -62667,7 +62634,7 @@
     "artist": "NCT 127",
     "year": 2018,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "NCT 127 Replay (PM 01:27)"
@@ -62799,7 +62766,7 @@
     "artist": "NCT 127",
     "year": 2020,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "NCT 127 Dreams Come True"
@@ -63470,7 +63437,7 @@
     "artist": "ATEEZ",
     "year": 2021,
     "language": "ko",
-    "tier": 3,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "ATEEZ 밤하늘 (Not Too Late)"
@@ -63690,7 +63657,7 @@
     "artist": "ATEEZ",
     "year": 2019,
     "language": "ko",
-    "tier": 2,
+    "tier": 4,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "ATEEZ ILLUSION (Chillin’ With BUDDY Mix)"
@@ -63899,7 +63866,7 @@
     "artist": "ATEEZ",
     "year": 2019,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "ATEEZ ILLUSION"
@@ -63932,7 +63899,7 @@
     "artist": "ATEEZ",
     "year": 2020,
     "language": "ko",
-    "tier": 4,
+    "tier": 3,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "ATEEZ Star 1117"
@@ -66275,7 +66242,7 @@
     "artist": "李迪文",
     "year": 1994,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "soundtrack",
     "collection": "港劇主題曲",
     "search": "李迪文 追 (主題曲)"
@@ -67727,7 +67694,7 @@
     "artist": "黎明",
     "year": 1998,
     "language": "zh",
-    "tier": 1,
+    "tier": 2,
     "genre": "soundtrack",
     "collection": "電影原聲",
     "search": "黎明 甜蜜蜜"
@@ -71126,7 +71093,7 @@
     "artist": "容祖兒",
     "year": 2003,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "ballad",
     "collection": "Cantopop 抒情精選",
     "search": "Joey Yung 誰來愛我"
@@ -74844,7 +74811,7 @@
     "artist": "RubberBand",
     "year": 2022,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "RubberBand 小涼伴"
@@ -76648,7 +76615,7 @@
     "artist": "Dear Jane",
     "year": 2009,
     "language": "yue",
-    "tier": 2,
+    "tier": 3,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Dear Jane Happily Ever After"
@@ -77462,7 +77429,7 @@
     "artist": "Supper Moment",
     "year": 2015,
     "language": "yue",
-    "tier": 2,
+    "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Supper Moment 幸福之歌"
@@ -77495,7 +77462,7 @@
     "artist": "Supper Moment",
     "year": 2025,
     "language": "yue",
-    "tier": 2,
+    "tier": 3,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Supper Moment Miles"
@@ -77814,7 +77781,7 @@
     "artist": "Supper Moment",
     "year": 2018,
     "language": "yue",
-    "tier": 3,
+    "tier": 4,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Supper Moment 一樣不一樣"
@@ -77858,7 +77825,7 @@
     "artist": "Supper Moment",
     "year": 2019,
     "language": "yue",
-    "tier": 4,
+    "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
     "search": "Supper Moment 幸福之歌(國語版)"
@@ -83963,7 +83930,7 @@
     "artist": "Serrini",
     "year": 2021,
     "language": "yue",
-    "tier": 1,
+    "tier": 2,
     "genre": "indie",
     "collection": "Fresh Finds 粵語獨立",
     "search": "Serrini 青春頌"
@@ -85921,7 +85888,7 @@
     "artist": "The Weeknd",
     "year": 2011,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "The Weeknd Sorry (Onra freestyle)"
@@ -87252,7 +87219,7 @@
     "artist": "Bruno Mars",
     "year": 2023,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Bruno Mars Calling All My Lovelies / Wake Up in the Sky"
@@ -87263,7 +87230,7 @@
     "artist": "Bruno Mars",
     "year": 2010,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Bruno Mars Turn Around"
@@ -87307,7 +87274,7 @@
     "artist": "Bruno Mars",
     "year": 2010,
     "language": "en",
-    "tier": 3,
+    "tier": 4,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Bruno Mars Natalie"
@@ -87329,7 +87296,7 @@
     "artist": "Bruno Mars",
     "year": 2019,
     "language": "en",
-    "tier": 3,
+    "tier": 4,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Bruno Mars Blow"
@@ -87351,7 +87318,7 @@
     "artist": "Bruno Mars",
     "year": 2010,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Bruno Mars Faded"
@@ -87494,7 +87461,7 @@
     "artist": "Beyoncé",
     "year": 2024,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé 16 CARRIAGES"
@@ -87527,7 +87494,7 @@
     "artist": "Beyoncé",
     "year": 2004,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Bootylicious"
@@ -87538,7 +87505,7 @@
     "artist": "Beyoncé",
     "year": 2010,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Robot"
@@ -87560,7 +87527,7 @@
     "artist": "Beyoncé",
     "year": 2010,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Case"
@@ -87571,7 +87538,7 @@
     "artist": "Beyoncé",
     "year": 2024,
     "language": "en",
-    "tier": 2,
+    "tier": 3,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé JOLENE"
@@ -87626,7 +87593,7 @@
     "artist": "Beyoncé",
     "year": 2023,
     "language": "en",
-    "tier": 3,
+    "tier": 4,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé COZY"
@@ -87637,7 +87604,7 @@
     "artist": "Beyoncé",
     "year": 2023,
     "language": "en",
-    "tier": 3,
+    "tier": 4,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé MOVE"
@@ -87659,7 +87626,7 @@
     "artist": "Beyoncé",
     "year": 2024,
     "language": "en",
-    "tier": 3,
+    "tier": 4,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé OH LOUISIANA"
@@ -88022,7 +87989,7 @@
     "artist": "Beyoncé",
     "year": 2006,
     "language": "en",
-    "tier": 4,
+    "tier": 2,
     "genre": "rnb",
     "collection": "R&B Essentials",
     "search": "Beyoncé Crazy in Love (Maurice's Nu Soul mix)"
@@ -99495,7 +99462,7 @@
     "artist": "David Guetta",
     "year": 2005,
     "language": "en",
-    "tier": 2,
+    "tier": 4,
     "genre": "electronic",
     "collection": "Electronic / Dance",
     "search": "David Guetta Stay (MIX by Kiko Guetta Garraud)"
@@ -99539,7 +99506,7 @@
     "artist": "David Guetta",
     "year": 2012,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "electronic",
     "collection": "Electronic / Dance",
     "search": "David Guetta Titanium"
@@ -99704,7 +99671,7 @@
     "artist": "David Guetta",
     "year": 2015,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "electronic",
     "collection": "Electronic / Dance",
     "search": "David Guetta Yesterday (feat. Bebe Rexha)"
@@ -99979,7 +99946,7 @@
     "artist": "David Guetta",
     "year": 2004,
     "language": "en",
-    "tier": 4,
+    "tier": 3,
     "genre": "electronic",
     "collection": "Electronic / Dance",
     "search": "David Guetta It Just Won't Do"
@@ -101959,7 +101926,7 @@
     "artist": "Justin Bieber",
     "year": 2023,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "Today's Top Hits",
     "search": "Justin Bieber Alone"
@@ -105765,7 +105732,7 @@
     "artist": "Morgan Wallen",
     "year": 2014,
     "language": "en",
-    "tier": 1,
+    "tier": 2,
     "genre": "country",
     "collection": "Country Hits",
     "search": "Morgan Wallen Stay (The Voice Performance)"
@@ -106348,7 +106315,7 @@
     "artist": "スピッツ",
     "year": 2022,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "rock",
     "collection": "J-Rock 日本搖滾",
     "search": "Spitz Tattoo"
@@ -108801,7 +108768,7 @@
     "artist": "倖田來未",
     "year": 2013,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "J-POP Hits 熱播",
     "search": "Koda Kumi Brave"
@@ -108911,7 +108878,7 @@
     "artist": "倖田來未",
     "year": 2018,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "J-POP Hits 熱播",
     "search": "Koda Kumi Stand by you [京都/ロームシアター京都 メインホール 2017.06.18]"
@@ -108955,7 +108922,7 @@
     "artist": "倖田來未",
     "year": 2018,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "J-POP Hits 熱播",
     "search": "Koda Kumi Stand by you [福島/郡山市民文化センター 2017.04.08]"
@@ -109186,7 +109153,7 @@
     "artist": "倖田來未",
     "year": 2015,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "J-POP Hits 熱播",
     "search": "Koda Kumi Brave [2015.5.2 日本ガイシホール]"
@@ -110880,7 +110847,7 @@
     "artist": "BUMP OF CHICKEN",
     "year": 2016,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "rock",
     "collection": "J-Rock 日本搖滾",
     "search": "BUMP OF CHICKEN GO"
@@ -115390,7 +115357,7 @@
     "artist": "GLAY",
     "year": 1999,
     "language": "ja",
-    "tier": 1,
+    "tier": 2,
     "genre": "rock",
     "collection": "J-Rock 日本搖滾",
     "search": "GLAY HAPPINESS"
@@ -116600,7 +116567,7 @@
     "artist": "아이유 (IU)",
     "year": 2014,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop Daebak 熱播",
     "search": "IU Flower"
@@ -116897,7 +116864,7 @@
     "artist": "아이유 (IU)",
     "year": 2014,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop Daebak 熱播",
     "search": "IU 꽃"
@@ -118690,7 +118657,7 @@
     "artist": "세븐틴 (SEVENTEEN)",
     "year": 2005,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "SEVENTEEN I.A.M"
@@ -119119,7 +119086,7 @@
     "artist": "세븐틴 (SEVENTEEN)",
     "year": 2023,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "SEVENTEEN Monster"
@@ -119284,7 +119251,7 @@
     "artist": "세븐틴 (SEVENTEEN)",
     "year": 2024,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "SEVENTEEN Rain"
@@ -119812,7 +119779,7 @@
     "artist": "빅뱅 (BIGBANG)",
     "year": 2018,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "BIGBANG IF YOU"
@@ -119867,7 +119834,7 @@
     "artist": "빅뱅 (BIGBANG)",
     "year": 2017,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "BIGBANG ALWAYS"
@@ -119878,7 +119845,7 @@
     "artist": "빅뱅 (BIGBANG)",
     "year": 2017,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "BIGBANG EYES, NOSE, LIPS"
@@ -120538,7 +120505,7 @@
     "artist": "빅뱅 (BIGBANG)",
     "year": 2018,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "BIGBANG IF YOU (BIGBANG SPECIAL EVENT 2017)"
@@ -124069,7 +124036,7 @@
     "artist": "NCT 127",
     "year": 2019,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "NCT 127 Heartbreaker"
@@ -124300,7 +124267,7 @@
     "artist": "NCT 127",
     "year": 2017,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "NCT 127 Whiplash"
@@ -124971,7 +124938,7 @@
     "artist": "ENHYPEN",
     "year": 2024,
     "language": "ko",
-    "tier": 1,
+    "tier": 2,
     "genre": "pop",
     "collection": "K-Pop 男團精選",
     "search": "ENHYPEN I NEED U"
@@ -131923,7 +131890,7 @@
     "artist": "王菲",
     "year": 2002,
     "language": "yue",
-    "tier": 4,
+    "tier": 1,
     "genre": "soundtrack",
     "collection": "港劇主題曲",
     "search": "王菲 曖昧 (粵語)"
@@ -134932,17 +134899,6 @@
     "search": "Nobodys Face H.I.T."
   },
   {
-    "id": 13184,
-    "title": "Hit!!!",
-    "artist": "えーるず",
-    "year": 2021,
-    "language": "en",
-    "tier": 4,
-    "genre": "country",
-    "collection": "Country Hits",
-    "search": "えーるず Hit!!!"
-  },
-  {
     "id": 13185,
     "title": "Hit!",
     "artist": "Driveover",
@@ -136019,17 +135975,6 @@
     "genre": "citypop",
     "collection": "City Pop 復古精選",
     "search": "Dyseminate drop pop city"
-  },
-  {
-    "id": 13368,
-    "title": "Soul Pop City",
-    "artist": "나얼",
-    "year": 2023,
-    "language": "ja",
-    "tier": 3,
-    "genre": "citypop",
-    "collection": "City Pop 復古精選",
-    "search": "나얼 Soul Pop City"
   },
   {
     "id": 13369,

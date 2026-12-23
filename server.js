@@ -103,15 +103,21 @@ function settings(s = {}) {
 }
 
 function pool(st) {
-  const tier = HOT.test(st.collection) || st.genre === 'tophits' ? 1 : st.tier;
-  return songs.filter(x =>
+  const baseTier = HOT.test(st.collection) || st.genre === 'tophits' ? 1 : st.tier;
+  const need = totalQ(st);
+  const match = t => songs.filter(x =>
     x.language === st.language &&
-    x.tier <= tier &&
+    x.tier <= t &&
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
     (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
     (st.collection === 'all' || x.collection === st.collection)
   );
+  for (let t = baseTier; t <= 4; t++) {
+    const res = match(t);
+    if (res.length >= need || t === 4) return res;
+  }
+  return match(4);
 }
 
 function similar(song, st, n, used) {
@@ -174,12 +180,27 @@ function normArtistKey(artist) {
     .trim() || String(artist || '').toLowerCase();
 }
 
+function normTitleKey(title) {
+  return String(title || '')
+    .toLowerCase()
+    .replace(/\([^)]*\)|\[[^\]]*\]|（[^）]*）|【[^】]*】/g, '')
+    .replace(/[\s\-_.,·・'"`!?！？]+/g, '')
+    .trim();
+}
+
 function pickDiverse(cand, need, seenIds) {
-  // Shuffle first, then push recently-seen songs to the back
-  const ordered = shuffle(cand).sort((a, b) => (seenIds.has(a.id) ? 1 : 0) - (seenIds.has(b.id) ? 1 : 0));
+  // Shuffle first, then sort by recently-seen last and lower tier (hotter songs) first
+  const ordered = shuffle(cand).sort((a, b) =>
+    (seenIds.has(a.id) ? 1 : 0) - (seenIds.has(b.id) ? 1 : 0) ||
+    (a.tier || 4) - (b.tier || 4)
+  );
   // Group by normalized artist (merges e.g. "블랙핑크（BLACKPINK）" and "블랙핑크 (BLACKPINK)")
   const byArtist = new Map();
+  const usedTitles = new Set();
   for (const s of ordered) {
+    const tk = normTitleKey(s.title);
+    if (tk && usedTitles.has(tk)) continue;
+    if (tk) usedTitles.add(tk);
     const k = normArtistKey(s.artist);
     if (!byArtist.has(k)) byArtist.set(k, []);
     byArtist.get(k).push(s);
