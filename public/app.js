@@ -392,9 +392,32 @@ $('#join').onclick = async () => {
 async function act(action, extra = {}) {
   const j = await api(`/api/rooms/${code}/${action}`, { playerId, ...extra });
   if (j.room) room = j.room;
-  if (j.left) { location.href = '/'; return j; }
+  if (j.left) { forceExitToHome(); return j; }
   renderRoom();
   return j;
+}
+
+function forceExitToHome() {
+  clearInterval(poll);
+  resetAudioFlow();
+  code = null;
+  playerId = null;
+  room = null;
+  location.href = '/';
+}
+
+async function leaveRoomSafely(action = 'leave', extra = {}) {
+  clearInterval(poll);
+  resetAudioFlow();
+  try {
+    if (code && playerId) {
+      await Promise.race([
+        api(`/api/rooms/${code}/${action}`, { playerId, ...extra }),
+        new Promise(resolve => setTimeout(resolve, 2000)),
+      ]);
+    }
+  } catch {}
+  forceExitToHome();
 }
 
 const PRAISE = s => s >= 8 ? '大癲' : s >= 6 ? '橄欖firm' : s >= 4 ? 'Legendary' : s >= 3 ? 'Godlike' : s >= 2 ? 'Excellent' : '';
@@ -501,7 +524,7 @@ function renderRoom() {
       catch { prompt('複製呢條連結俾朋友：', inviteUrl); }
     };
     $('#ready').onclick = () => act('ready');
-    $('#leave').onclick = () => act('leave');
+    $('#leave').onclick = () => leaveRoomSafely('leave');
     const stBtn = $('#start');
     if (stBtn) stBtn.onclick = () => { unlockAudio(); resetAudioFlow(); act('start').catch(e => toast(e.message)); };
     if (isHost) {
@@ -658,9 +681,12 @@ function renderRoom() {
 
   $('#quit').onclick = async () => {
     if (room.solo) {
-      const record = confirm('結束並計分入排行榜？\n取消＝離開唔計分');
-      await act('quit', { record });
-    } else await act('leave');
+      let record = false;
+      try { record = confirm('結束並計分入排行榜？\n取消＝離開唔計分'); } catch {}
+      await leaveRoomSafely('quit', { record });
+    } else {
+      await leaveRoomSafely('leave');
+    }
   };
   el.querySelectorAll('.opts button').forEach(b => b.onclick = async () => {
     try { await act('answer', { choice: +b.dataset.i }); } catch (e) { toast(e.message); }

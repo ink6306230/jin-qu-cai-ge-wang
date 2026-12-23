@@ -5,6 +5,7 @@ const ROOT = __dirname;
 const PUB = path.join(ROOT, 'public');
 const DATA_DIR = path.join(ROOT, 'data');
 const SONGS_FILE = path.join(DATA_DIR, 'songs.json');
+const zlib = require('zlib');
 const LB_FILE = path.join(DATA_DIR, 'leaderboard.json');
 const ROOMS_FILE = path.join(DATA_DIR, 'rooms.json');
 const PORT = process.env.PORT || 3000;
@@ -446,62 +447,79 @@ async function preview(song) {
     }
   }
 
-  for (const src of sources) {
-    for (const rawQ of queries) {
-      const q = encodeURIComponent(rawQ);
-      try {
-        if (src === 'Apple Music') {
-          const urls = [
-            `https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15&country=${country}`,
-            `https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15`,
-          ];
-          for (const u of urls) {
-            const j = await fetchJSON(u);
-            const hit = j && j.results && j.results.find(x => x.previewUrl && isMatch(song, x.artistName, x.trackName));
-            if (hit) {
-              return remember({
-                platform: src,
-                url: hit.previewUrl,
-                artwork: hit.artworkUrl100 || null,
-                trackUrl: hit.trackViewUrl || null,
-                itunesTrackId: hit.trackId || null,
-              });
-            }
-          }
-        }
-        if (src === 'Deezer') {
-          const j = await fetchJSON(`https://api.deezer.com/search?q=${q}&limit=10`);
-          const hit = j && j.data && j.data.find(x => x.preview && isMatch(song, x.artist && x.artist.name, x.title));
-          if (hit) {
-            return remember({
-              platform: src,
-              url: hit.preview,
-              artwork: (hit.album && hit.album.cover_medium) || null,
-              trackUrl: hit.link || null,
-            });
-          }
-        }
-        if (src === 'QQ Music') {
-          const j = await fetchJSON(`https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&w=${q}&p=1&n=5`);
-          const list = j && j.data && j.data.song && j.data.song.list;
-          const hit = list && list.find(x => isMatch(song, x.singer && x.singer[0] && x.singer[0].name, x.songname));
-          if (hit && hit.songmid) {
-            const v = await fetchJSON(`https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data=${encodeURIComponent(JSON.stringify({ req: { module: 'vkey.GetVkeyServer', method: 'CgiGetVkey', param: { guid: '10000', songmid: [hit.songmid], songtype: [0], uin: '0', loginflag: 1, platform: '20' } } }))}`);
-            const info = v && v.req && v.req.data && v.req.data.midurlinfo && v.req.data.midurlinfo[0];
-            if (info && info.purl) {
-              return remember({
-                platform: src,
-                url: 'https://ws.stream.qqmusic.qq.com/' + info.purl,
-                artwork: null,
-                trackUrl: `https://y.qq.com/n/ryqq/songDetail/${hit.songmid}`,
-              });
-            }
-          }
-        }
-      } catch {}
+  const tryApple = async url => {
+    const j = await fetchJSON(url, 2500);
+    const hit = j && j.results && j.results.find(x => x.previewUrl && isMatch(song, x.artistName, x.trackName));
+    if (!hit) throw new Error('miss');
+    return {
+      platform: 'Apple Music',
+      url: hit.previewUrl,
+      artwork: hit.artworkUrl100 || null,
+      trackUrl: hit.trackViewUrl || null,
+      itunesTrackId: hit.trackId || null,
+    };
+  };
+  const tryDeezer = async url => {
+    const j = await fetchJSON(url, 2500);
+    const hit = j && j.data && j.data.find(x => x.preview && isMatch(song, x.artist && x.artist.name, x.title));
+    if (!hit) throw new Error('miss');
+    return {
+      platform: 'Deezer',
+      url: hit.preview,
+      artwork: (hit.album && hit.album.cover_medium) || null,
+      trackUrl: hit.link || null,
+    };
+  };
+  const tryQQ = async q => {
+    const j = await fetchJSON(`https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&w=${q}&p=1&n=5`, 2500);
+    const list = j && j.data && j.data.song && j.data.song.list;
+    const hit = list && list.find(x => isMatch(song, x.singer && x.singer[0] && x.singer[0].name, x.songname));
+    if (!hit || !hit.songmid) throw new Error('miss');
+    const v = await fetchJSON(`https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data=${encodeURIComponent(JSON.stringify({ req: { module: 'vkey.GetVkeyServer', method: 'CgiGetVkey', param: { guid: '10000', songmid: [hit.songmid], songtype: [0], uin: '0', loginflag: 1, platform: '20' } } }))}`, 2500);
+    const info = v && v.req && v.req.data && v.req.data.midurlinfo && v.req.data.midurlinfo[0];
+    if (!info || !info.purl) throw new Error('miss');
+    return {
+      platform: 'QQ Music',
+      url: 'https://ws.stream.qqmusic.qq.com/' + info.purl,
+      artwork: null,
+      trackUrl: `https://y.qq.com/n/ryqq/songDetail/${hit.songmid}`,
+    };
+  };
+
+  for (const rawQ of queries) {
+    const q = encodeURIComponent(rawQ);
+    const tasks = [];
+    if (sources.includes('Apple Music')) {
+      tasks.push(tryApple(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15&country=${country}`));
+      tasks.push(tryApple(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15`));
     }
+    if (sources.includes('Deezer')) {
+      tasks.push(tryDeezer(`https://api.deezer.com/search?q=${q}&limit=10`));
+    }
+    if (sources.includes('QQ Music')) {
+      tasks.push(tryQQ(q));
+    }
+    if (!tasks.length) continue;
+    try {
+      const winner = await Promise.any(tasks);
+      if (winner) return remember(winner);
+    } catch {}
   }
   return null;
+}
+
+function prefetchRoomPreviews(room, fromIdx = 0, count = 3) {
+  if (!room || !Array.isArray(room.rounds)) return;
+  for (let i = fromIdx; i < Math.min(room.rounds.length, fromIdx + count); i++) {
+    const rd = room.rounds[i];
+    if (!rd || rd.preview || rd._prefetching) continue;
+    rd._prefetching = true;
+    const s = songById(rd.songId);
+    if (!s) continue;
+    preview(s).then(pv => {
+      if (pv && !rd.preview) rd.preview = pv;
+    }).catch(() => {}).finally(() => { rd._prefetching = false; });
+  }
 }
 
 function body(req) {
@@ -642,6 +660,7 @@ const server = http.createServer(async (req, res) => {
             });
           }
           touch(room);
+          prefetchRoomPreviews(room, 0, 3);
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'preview') {
@@ -660,6 +679,7 @@ const server = http.createServer(async (req, res) => {
             const stage = room.settings.mode === 'challenge' ? Math.floor(room.current / 5) : 0;
             r.deadline = r.startedAt + Math.max(clip, room.settings.seconds * 1000 - stage * 3000);
             touch(room);
+            prefetchRoomPreviews(room, room.current + 1, 2);
           }
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
@@ -765,20 +785,48 @@ const server = http.createServer(async (req, res) => {
       return send(res, 404, { error: 'not found' });
     }
 
-    // static
+    // static (in-memory cache + gzip)
     const file = p === '/' ? 'index.html' : p.slice(1);
     const full = path.join(PUB, file);
     if (!(full === PUB || full.startsWith(PUB + path.sep)) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
       res.writeHead(404);
       return res.end('404');
     }
-    res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream' });
-    fs.createReadStream(full).pipe(res);
+    const ext = path.extname(full);
+    const stat = fs.statSync(full);
+    let entry = staticCache.get(full);
+    if (!entry || entry.mtimeMs !== stat.mtimeMs) {
+      const raw = fs.readFileSync(full);
+      const gz = zlib.gzipSync(raw);
+      entry = { raw, gz, mtimeMs: stat.mtimeMs, mime: MIME[ext] || 'application/octet-stream' };
+      staticCache.set(full, entry);
+    }
+    const acceptGz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    const cacheCtrl = ext === '.html' ? 'no-cache' : 'public, max-age=3600';
+    if (acceptGz) {
+      res.writeHead(200, {
+        'content-type': entry.mime,
+        'content-encoding': 'gzip',
+        'cache-control': cacheCtrl,
+        'content-length': entry.gz.length,
+        'vary': 'Accept-Encoding',
+      });
+      return res.end(entry.gz);
+    }
+    res.writeHead(200, {
+      'content-type': entry.mime,
+      'cache-control': cacheCtrl,
+      'content-length': entry.raw.length,
+      'vary': 'Accept-Encoding',
+    });
+    return res.end(entry.raw);
   } catch (e) {
     console.error(e);
     send(res, 500, { error: 'server error' });
   }
 });
+
+const staticCache = new Map();
 
 if (require.main === module) {
   server.listen(PORT, () => console.log(`金曲猜歌王 http://localhost:${PORT} songs=${songs.length}`));
