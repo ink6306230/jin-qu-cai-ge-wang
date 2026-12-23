@@ -201,18 +201,58 @@ function normTitleKey(title) {
     .trim();
 }
 
-function pickDiverse(cand, need, seenIds) {
-  // Shuffle first, then push recently-seen songs to the back (true randomness inside the tier pool)
+function decadeOf(y) {
+  return y < 2000 ? '1990s' : y < 2010 ? '2000s' : y < 2020 ? '2010s' : '2020s';
+}
+
+function pickDiverse(cand, need, seenIds, balanceDecades = false) {
+  // Shuffle first, then push recently-seen songs to the back
   const ordered = shuffle(cand).sort((a, b) =>
     (seenIds.has(a.id) ? 1 : 0) - (seenIds.has(b.id) ? 1 : 0)
   );
-  // Group by normalized artist (merges e.g. "블랙핑크（BLACKPINK）" and "블랙핑크 (BLACKPINK)")
-  const byArtist = new Map();
+  // Deduplicate normalized titles & limit artist repetition
+  const unique = [];
   const usedTitles = new Set();
   for (const s of ordered) {
     const tk = normTitleKey(s.title);
     if (tk && usedTitles.has(tk)) continue;
     if (tk) usedTitles.add(tk);
+    unique.push(s);
+  }
+
+  if (balanceDecades) {
+    // Spread across 1990s / 2000s / 2010s / 2020s round-robin while still respecting artist diversity
+    const byDec = new Map();
+    for (const s of unique) {
+      const d = decadeOf(s.year || 2020);
+      if (!byDec.has(d)) byDec.set(d, []);
+      byDec.get(d).push(s);
+    }
+    const decKeys = shuffle([...byDec.keys()]);
+    const picked = [];
+    const artistCount = new Map();
+    let progressed = true;
+    while (picked.length < need && progressed) {
+      progressed = false;
+      for (const d of decKeys) {
+        if (picked.length >= need) break;
+        const list = byDec.get(d);
+        if (!list || !list.length) continue;
+        // Prefer an artist not yet picked in this match
+        let idx = list.findIndex(s => !artistCount.has(normArtistKey(s.artist)));
+        if (idx === -1) idx = 0;
+        const [s] = list.splice(idx, 1);
+        const ak = normArtistKey(s.artist);
+        artistCount.set(ak, (artistCount.get(ak) || 0) + 1);
+        picked.push(s);
+        progressed = true;
+      }
+    }
+    return shuffle(picked);
+  }
+
+  const byArtist = new Map();
+  for (const s of unique) {
     const k = normArtistKey(s.artist);
     if (!byArtist.has(k)) byArtist.set(k, []);
     byArtist.get(k).push(s);
@@ -220,7 +260,6 @@ function pickDiverse(cand, need, seenIds) {
   const artistKeys = shuffle([...byArtist.keys()]);
   const picked = [];
   let pass = 0;
-  // Round-robin: max 1 song per artist first, then 2nd only if not enough unique artists
   while (picked.length < need) {
     let addedThisPass = 0;
     for (const k of artistKeys) {
@@ -237,17 +276,18 @@ function pickDiverse(cand, need, seenIds) {
   return shuffle(picked);
 }
 
-// Calibrated tier mix ratios per difficulty so each level feels clearly distinct while no song is unreachable
+// Strict upward-only difficulty mixes: Medium/Hard/India NEVER leak easier Tier 1 hits!
 const TIER_MIX = {
-  1: [[1, 1.00]],                               // 輕度：100% Top 100 國民金曲
-  2: [[2, 0.75], [3, 0.15], [1, 0.10]],         // 中度：75% Top 200/次主打 + 15% 重度 + 10% 暖場
-  3: [[3, 0.70], [4, 0.20], [2, 0.10]],         // 重度：70% 專輯曲/side track + 20% 印度 + 10% 中度
-  4: [[4, 0.80], [3, 0.20]],                    // 印度：80% 深水區冷門 + 20% 重度
+  1: [[1, 1.00]],                 // 輕度：100% 真・超熱門（高知名度歌手 AND 高知名度神曲）
+  2: [[2, 0.75], [3, 0.25]],      // 中度：75% 次主打/人氣B-side/歌紅人唔紅 + 25% 專輯曲（0% Tier 1）
+  3: [[3, 0.75], [4, 0.25]],      // 重度：75% 專輯曲/side track + 25% 深水區（0% Tier 1/2）
+  4: [[4, 1.00]],                 // 印度：100% 深水區冷門（唔夠先補 Tier 3）
 };
 
 function pickByDifficulty(st, need, seenIds) {
   const isHot = HOT.test(st.collection) || st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
+  const balanceDecades = (st.yearTo - st.yearFrom) >= 20;
   const base = songs.filter(x =>
     x.language === st.language &&
     x.year >= st.yearFrom &&
@@ -267,7 +307,7 @@ function pickByDifficulty(st, need, seenIds) {
     if (rem <= 0) break;
     const take = Math.min(quota, rem);
     const bucket = base.filter(x => x.tier === tierVal && !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
-    const got = pickDiverse(bucket, take, seenIds);
+    const got = pickDiverse(bucket, take, seenIds, balanceDecades);
     for (const s of got) {
       chosen.push(s);
       chosenIds.add(s.id);
@@ -277,7 +317,7 @@ function pickByDifficulty(st, need, seenIds) {
   }
   if (chosen.length < need) {
     const fallback = pool(st).filter(x => !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
-    for (const s of pickDiverse(fallback, need - chosen.length, seenIds)) {
+    for (const s of pickDiverse(fallback, need - chosen.length, seenIds, balanceDecades)) {
       chosen.push(s);
       chosenIds.add(s.id);
     }
