@@ -13,7 +13,7 @@ async function main(){await new Promise(r=>server.listen(0,r));
   return{status:r.status,j:await r.json()};};
  try{
   const home=await(await fetch(base+'/')).text();
-  ok('首頁',home.includes('金曲猜歌王'));
+  ok('首頁',home.includes('無敵估歌仔'));
   const stats=await(await fetch(base+'/api/stats')).json();
   ok('歌庫 stats total>0',stats.total>0);console.log('seed songs',stats.total,stats.byLanguage);
   const settings={language:'yue',tier:4,questions:5,options:4,segment:'intro',clipSeconds:5};

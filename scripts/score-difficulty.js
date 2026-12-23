@@ -122,6 +122,8 @@ const ARTIST_FAME = {
       '安室奈美恵', 'namieamuro', '浜崎あゆみ', 'ayumihamasaki',
       'サザンオールスターズ', 'southernallstars', 'スピッツ', 'spitz', 'ずっと真夜中', 'zutomayo',
       'mrchildren', 'bz', 'larcenciel', 'zard', 'exile', 'いきものがかり', 'ゆず',
+      'dreamscometrue', 'globe', 'everylittlething', 'speed', 'judyandmary', 'lunasea',
+      '槇原敬之', '小田和正', '大黒摩季', 'wands', '福山雅治', 'trf', '松任谷由実', '広瀬香美',
     ],
     A: [
       'aimer', 'eve', 'creepynuts', 'spyair', 'kanaboon', 'flow', 'bumpofchicken',
@@ -536,7 +538,7 @@ function matchesRuleSet(song, ruleMap) {
   return false;
 }
 
-const OBSCURE_TITLE = /\b(remix|mix|demo|acoustic|version|ver\.|edit|extended|rework|dub|live|session|take\s*\d|part\s*\d|pt\.?\s*\d|interlude|skit|bonus|hidden|from\s*the\s*first\s*take|clean)\b|〜|～/i;
+const OBSCURE_TITLE = /\b(remix|mix|demo|acoustic|version|ver\.?|edit|extended|rework|dub|live|session|take\s*\d|part\s*\d|pt\.?\s*\d|interlude|skit|bonus|hidden|from\s*the\s*first\s*take|clean|tv\s*size|movie\s*size|album\s*ver|single\s*ver|off\s*vocal|inst\.?|instrumental|karaoke)\b|〜|～|[〈⟨《]\s*(?:part|pt\.?|ver\.?)\s*\d/i;
 const CLEAN_REMASTER = /\(\s*\d{4}\s*remaster(?:ed)?\s*\)|\[\s*\d{4}\s*remaster(?:ed)?\s*\]|\(\s*remastered\s*\d{4}\s*\)/i;
 
 const groups = new Map();
@@ -568,11 +570,8 @@ for (const list of groups.values()) {
     return rankScore(b) - rankScore(a);
   });
 
-  let tier1ExtraUsed = 0;
   let tier2Used = 0;
   const topFame = ranked[0] ? ranked[0].artistFame : 30;
-  // Don't rely ONLY on hardcoded chart lists: allow top clean signature tracks of S/A artists into Tier 1
-  const tier1ExtraCap = topFame >= 90 ? 4 : topFame >= 74 ? 2 : 0;
   const tier2Cap = topFame >= 90 ? 14 : topFame >= 74 ? 9 : topFame >= 55 ? 5 : 1;
 
   ranked.forEach((x, idx) => {
@@ -589,8 +588,8 @@ for (const list of groups.values()) {
       trackRank = x.artistFame >= 74 ? 76 : x.artistFame >= 55 ? 60 : 38;
     } else {
       const pct = idx / n;
-      if (idx < 6 && pct < 0.25) trackRank = 82 - idx * 2;
-      else if (idx < 16 && pct < 0.45) trackRank = 68 - pct * 22;
+      if (idx < 6 && pct < 0.25) trackRank = 78 - idx * 2;
+      else if (idx < 16 && pct < 0.45) trackRank = 66 - pct * 22;
       else if (pct < 0.75) trackRank = 48 - pct * 18;
       else trackRank = 28 - pct * 12;
     }
@@ -599,26 +598,24 @@ for (const list of groups.values()) {
     if (x.isTop100 && !x.isAlt) chartScore = 95;
     else if (x.isExplicitT2 && !x.isAlt) chartScore = 76;
     else if (x.isTop100 && x.isAlt) chartScore = 72;
-    else if (x.isSeed && !x.isAlt) chartScore = 80;
+    else if (x.isSeed && !x.isAlt) chartScore = 82;
 
     const baseScore = 0.45 * x.artistFame + 0.55 * trackRank;
     const finalScore = chartScore != null
       ? Math.max(baseScore, 0.25 * x.artistFame + 0.75 * chartScore)
       : baseScore;
 
-    // Tier 1 (輕度): High Artist Fame (S/A) AND (Flagship Top 100 OR top clean catalog hits of that S/A artist)
-    // Tier 2 (中度): Explicit T2 OR "歌紅人唔紅" Top 100 OR broad secondary hits/popular B-sides (S:14, A:9, B:5)
+    // Tier 1 (輕度): STRICTLY High Artist Fame (S/A) AND verified flagship hit (TOP100_RULES or curated seed)
+    // No unverified origIdx album tracks allowed into Tier 1!
+    // Tier 2 (中度): Explicit T2 OR "歌紅人唔紅" Top 100 OR secondary hits/popular B-sides (S:14, A:9, B:5)
     // Tier 3 (重度): Album cuts / side tracks
     // Tier 4 (印度): Obscure artists / deep cuts
     let tier;
     if (x.isExplicitT2 && !x.isAlt) {
       tier = 2;
       tier2Used++;
-    } else if (x.artistFame >= 74 && x.isTop100 && !x.isAlt && finalScore >= 82) {
+    } else if (x.artistFame >= 74 && (x.isTop100 || x.isSeed) && !x.isAlt && finalScore >= 80) {
       tier = 1;
-    } else if (x.artistFame >= 74 && !x.isAlt && finalScore >= 79 && tier1ExtraUsed < tier1ExtraCap) {
-      tier = 1;
-      tier1ExtraUsed++;
     } else if (x.isTop100 && !x.isAlt) {
       // "歌紅人唔紅" protected in Tier 2
       tier = 2;

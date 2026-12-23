@@ -419,6 +419,7 @@ function forceExitToHome() {
 async function leaveRoomSafely(action = 'leave', extra = {}) {
   clearInterval(poll);
   resetAudioFlow();
+  document.body.classList.remove('in-game');
   try {
     if (code && playerId) {
       await Promise.race([
@@ -484,6 +485,7 @@ function updateLiveGameHUD() {
 
 function renderRoom() {
   if (!room) return;
+  document.body.classList.toggle('in-game', room.phase === 'playing');
   const el = $('#room');
   const me = room.players.find(p => p.id === playerId);
   const isHost = room.hostId === playerId;

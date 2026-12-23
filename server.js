@@ -80,7 +80,45 @@ const shuffle = a => {
   }
   return a;
 };
-const songById = i => songs.find(x => x.id === i);
+const songMap = new Map(songs.map(s => [s.id, s]));
+const songsByLang = Object.fromEntries(LANGS.map(l => [l, songs.filter(s => s.language === l)]));
+const songById = i => songMap.get(i);
+
+const META_FILE = path.join(DATA_DIR, 'catalog-meta.json');
+let cachedMeta = null;
+let cachedStatsBuf = null;
+let cachedStatsGz = null;
+
+function rebuildStatsCache() {
+  if (!cachedMeta) {
+    try {
+      cachedMeta = JSON.parse(fs.readFileSync(META_FILE, 'utf8'));
+    } catch {
+      cachedMeta = {
+        total: songs.length,
+        previewTracked: songs.filter(s => s.previewSource).length,
+        byLanguage: Object.fromEntries(LANGS.map(l => [l, (songsByLang[l] || []).length])),
+        collections: Object.fromEntries(LANGS.map(l => [l, [...new Set((songsByLang[l] || []).map(s => s.collection))]])),
+        genresByLanguage: Object.fromEntries(LANGS.map(l => {
+          const counts = {};
+          for (const s of (songsByLang[l] || [])) counts[s.genre] = (counts[s.genre] || 0) + 1;
+          return [l, Object.entries(counts).filter(([, c]) => c >= 5).map(([g]) => g)];
+        })),
+      };
+    }
+  }
+  const payload = {
+    total: songs.length,
+    previewTracked: songs.filter(s => s.previewSource).length,
+    fallbackNote: FALLBACK_NOTE,
+    byLanguage: cachedMeta.byLanguage,
+    collections: cachedMeta.collections,
+    genresByLanguage: cachedMeta.genresByLanguage,
+  };
+  cachedStatsBuf = Buffer.from(JSON.stringify(payload), 'utf8');
+  cachedStatsGz = zlib.gzipSync(cachedStatsBuf);
+}
+rebuildStatsCache();
 
 function settings(s = {}) {
   const seg = s.segment === 'chorus' ? 'chorus' : 'intro';
@@ -278,10 +316,10 @@ function pickDiverse(cand, need, seenIds, balanceDecades = false) {
 
 // Rebalanced difficulty mixes: deep replayable pools + clear difficulty step-up across 輕 / 中 / 重 / 印度
 const TIER_MIX = {
-  1: [[1, 0.85], [2, 0.15]],               // 輕度：85% 超熱門大歌 + 15% 熱門次主打（耐玩唔易重複）
-  2: [[2, 0.70], [3, 0.25], [1, 0.05]],    // 中度：70% 次主打/人氣B-side/歌紅人唔紅 + 25% 專輯曲 + 5% 暖場
-  3: [[3, 0.70], [4, 0.25], [2, 0.05]],    // 重度：70% 專輯曲/side track + 25% 深水區 + 5% 中度
-  4: [[4, 0.80], [3, 0.20]],               // 印度：80% 深水區冷門 + 20% 罕見專輯曲
+  1: [[1, 1.0]],                           // 輕度：100% 純 Tier 1（目標命中率 ~7–8/10）
+  2: [[2, 0.90], [3, 0.10]],               // 中度：90% Tier 2 + 10% Tier 3（目標命中率 ~5–6/10，零 Tier 1 稀釋）
+  3: [[3, 0.75], [4, 0.25]],               // 重度：75% 專輯曲／side track + 25% 深水區（目標 ~3–4/10）
+  4: [[4, 0.85], [3, 0.15]],               // 印度：85% 深水區冷門 + 15% 罕見專輯曲（目標 ~1–2/10）
 };
 
 function pickByDifficulty(st, need, seenIds) {
@@ -660,19 +698,23 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p.startsWith('/api/')) {
       if (p === '/api/stats') {
-        const previewTracked = songs.filter(s => s.previewSource).length;
-        return send(res, 200, {
-          total: songs.length,
-          previewTracked,
-          fallbackNote: FALLBACK_NOTE,
-          byLanguage: Object.fromEntries(LANGS.map(l => [l, songs.filter(s => s.language === l).length])),
-          collections: Object.fromEntries(LANGS.map(l => [l, [...new Set(songs.filter(s => s.language === l).map(s => s.collection))]])),
-          genresByLanguage: Object.fromEntries(LANGS.map(l => {
-            const counts = {};
-            for (const s of songs) if (s.language === l) counts[s.genre] = (counts[s.genre] || 0) + 1;
-            return [l, Object.entries(counts).filter(([, c]) => c >= 5).map(([g]) => g)];
-          })),
+        const acceptGz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+        if (acceptGz && cachedStatsGz) {
+          res.writeHead(200, {
+            'content-type': 'application/json; charset=utf-8',
+            'content-encoding': 'gzip',
+            'cache-control': 'public, max-age=300',
+            'content-length': cachedStatsGz.length,
+            'vary': 'Accept-Encoding',
+          });
+          return res.end(cachedStatsGz);
+        }
+        res.writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'public, max-age=300',
+          'content-length': cachedStatsBuf.length,
         });
+        return res.end(cachedStatsBuf);
       }
       if (p === '/api/count') {
         const st = settings(Object.fromEntries(u.searchParams));
@@ -967,7 +1009,7 @@ async function hydrateFromFirestore() {
 
 if (require.main === module) {
   server.listen(PORT, () => {
-    console.log(`金曲猜歌王 http://localhost:${PORT} songs=${songs.length}`);
+    console.log(`無敵估歌仔 http://localhost:${PORT} songs=${songs.length}`);
     hydrateFromFirestore();
   });
 }
