@@ -20,11 +20,12 @@ const path = require('path');
 const FILE = path.join(__dirname, '..', 'data', 'songs.json');
 const rawSongs = JSON.parse(fs.readFileSync(FILE, 'utf8'));
 
-// 0. Clean out bogus American rapper "K-Drama"/"K‐Drama" in ko and live/festival date-stamped recordings
+// 0. Clean out bogus American rapper "K-Drama"/"K‐Drama" in ko, live/festival date-stamped recordings, and "City Pop" keyword-scraped junk
 const LIVE_DATE_RE = /\b(festival|world\s*tour|asia\s*tour|live\s*at|budokan|tokyo\s*dome)\b.*\d{4}|\(\s*\d{4}\.\d{1,2}\.\d{1,2}\s*\)|\[\s*[^\]]*\d{4}\.\d{1,2}\.\d{1,2}[^\]]*\]/i;
 const songs = rawSongs.filter(s => {
   if (s.language === 'ko' && /^k[\-\u2010\u2011]drama$/i.test(String(s.artist || '').trim())) return false;
   if (LIVE_DATE_RE.test(String(s.title || ''))) return false;
+  if (s.collection === 'City Pop 復古精選' && /city\s*pop/i.test(String(s.title || ''))) return false;
   return true;
 });
 
@@ -463,11 +464,20 @@ for (const list of groups.values()) {
       ? Math.max(baseScore, 0.25 * x.artistFame + 0.75 * chartScore)
       : baseScore;
 
+    // Tier 1 (輕度) strictly requires BOTH:
+    //   1) High Artist/Group/Band Fame (S/A-tier >= 74)
+    //   2) High Song Fame (Top 100 mega-hit, clean studio version)
+    // "歌紅人唔紅" (B/C-tier artist with a Top 100 hit) is protected in Tier 2 (中度), never buried in Tier 4!
     let tier;
-    if (finalScore >= 82) tier = 1;
-    else if (finalScore >= 66) tier = 2;
-    else if (finalScore >= 46) tier = 3;
-    else tier = 4;
+    if (x.artistFame >= 74 && x.isTop100 && !x.isAlt && finalScore >= 82) {
+      tier = 1;
+    } else if (finalScore >= 66 || (x.isTop100 && !x.isAlt)) {
+      tier = 2;
+    } else if (finalScore >= 46) {
+      tier = 3;
+    } else {
+      tier = 4;
+    }
 
     x.s.tier = tier;
     x.s.popularity = Math.round(finalScore);
