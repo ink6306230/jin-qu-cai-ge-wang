@@ -339,6 +339,9 @@ async function refresh() {
       removed = new Set();
       stopClip();
       autoPlayAttemptedRound = -1;
+      autoPlayedCountdownRound = -1;
+      prefetchingRounds.delete(room.current);
+      autoSwapTries.delete(room.current);
     }
     // Avoid nuking lobby focus while host is typing/selecting in <select>
     if (room.phase === 'lobby' && document.activeElement && document.activeElement.closest('#hostSettings')) {
@@ -363,13 +366,13 @@ $('#solo').onclick = async () => {
   if (friendSelected) {
     const nm = $('#name');
     if (!nm.value.trim()) { nm.focus(); return toast('多人一定要填暱稱'); }
-    try { enter(await api('/api/rooms', { name: nm.value.trim(), settings: S })); } catch (e) { toast(e.message); }
+    try { resetAudioFlow(); enter(await api('/api/rooms', { name: nm.value.trim(), settings: S })); } catch (e) { toast(e.message); }
     return;
   }
   try {
     const j = await api('/api/rooms', { solo: true, name: $('#name').value, settings: S });
+    resetAudioFlow();
     await enter(j);
-    autoPlayAttemptedRound = -1;
     await act('start');
   } catch (e) { toast(e.message); }
 };
@@ -500,7 +503,7 @@ function renderRoom() {
     $('#ready').onclick = () => act('ready');
     $('#leave').onclick = () => act('leave');
     const stBtn = $('#start');
-    if (stBtn) stBtn.onclick = () => { unlockAudio(); autoPlayAttemptedRound = -1; act('start').catch(e => toast(e.message)); };
+    if (stBtn) stBtn.onclick = () => { unlockAudio(); resetAudioFlow(); act('start').catch(e => toast(e.message)); };
     if (isHost) {
       el.querySelectorAll('[data-hs]').forEach(sel => {
         sel.onchange = async () => {
@@ -663,12 +666,30 @@ function renderRoom() {
     try { await act('answer', { choice: +b.dataset.i }); } catch (e) { toast(e.message); }
   });
 
-  const play = () => playClip().catch(() => { const h = $('#audioHelp'); if (h) h.open = true; });
+  const setStatus = msg => { const el = $('#gameStatus'); if (el) el.textContent = msg; };
+  const play = () => playClip().catch(err => {
+    if (err && err.name === 'NotAllowedError') {
+      setStatus('撳一下黑膠唱片開始播放 🎵');
+    } else if (err && err.name === 'AbortError') {
+      // Harmless interruption from rapid swap/retry; don't pop open error box
+      return;
+    } else {
+      setStatus('試聽載入失敗，可撳黑膠重試、「換歌」或「跳過」');
+      const h = $('#audioHelp'); if (h) h.open = true;
+    }
+  });
   $('#disc').onclick = play;
   $('#replayBtn').onclick = play;
   $('#retry').onclick = play;
   $('#diagBeep').onclick = playTestBeep;
-  $('#swap').onclick = () => { stopClip(); act('swap').catch(e => toast(e.message)); };
+  $('#swap').onclick = () => {
+    stopClip();
+    prefetchingRounds.delete(room.current);
+    previewPromises.delete(room.current);
+    autoPlayAttemptedRound = -1;
+    autoPlayedCountdownRound = -1;
+    act('swap').catch(e => toast(e.message));
+  };
   $('#skip').onclick = () => { stopClip(); act('skip').catch(e => toast(e.message)); };
   const ext = $('#extendBtn');
   if (ext) ext.onclick = async () => {
@@ -686,52 +707,100 @@ function renderRoom() {
   const td = $('#toolDouble');
   if (td) td.onclick = () => act('tool', { tool: 'double' });
 
-  // Pre-fetch preview URL silently so clicking disc plays instantly inside user gesture
-  if (r.phase === 'waiting' && !r.preview && !prefetchingRounds.has(room.current)) {
-    prefetchingRounds.add(room.current);
-    api(`/api/rooms/${code}/preview`, { playerId }).then(j => {
-      if (room && room.round && !room.round.preview) {
-        room.round.preview = j.preview;
-        if (audio.src !== j.preview.url) {
-          audio.src = j.preview.url;
-          audio.load();
-        }
-        renderRoom();
+  // Single-flight preview prefetch so clicking disc or auto-play never races on audio.load()
+  const roundIdx = room.current;
+  if (r.phase === 'waiting' && !r.preview && !prefetchingRounds.has(roundIdx)) {
+    prefetchingRounds.add(roundIdx);
+    fetchRoundPreview(roundIdx).then(pv => {
+      if (!room || room.current !== roundIdx || !room.round) return;
+      if (!room.round.preview) room.round.preview = pv;
+      if (!playInFlight && audio.src !== pv.url) {
+        audio.src = pv.url;
+        audio.load();
+      }
+      // Re-try auto-play if solo/post-countdown waiting and not yet playing
+      if (room.round.phase === 'waiting' && !isCounting && !playInFlight && autoPlayAttemptedRound !== roundIdx) {
+        autoPlayAttemptedRound = roundIdx;
+        play();
       }
     }).catch(() => {
-      // No exact-matching preview found for this song: auto-swap (max 3 tries per round)
-      const tries = (autoSwapTries.get(room.current) || 0) + 1;
-      autoSwapTries.set(room.current, tries);
-      if (tries <= 3 && room && room.round && room.round.phase === 'waiting' && !room.round.myAnswer) {
-        prefetchingRounds.delete(room.current);
+      if (!room || room.current !== roundIdx || !room.round || room.round.phase !== 'waiting' || room.round.myAnswer) return;
+      const tries = (autoSwapTries.get(roundIdx) || 0) + 1;
+      autoSwapTries.set(roundIdx, tries);
+      if (tries <= 3) {
+        setStatus(`搵唔到試聽，自動換歌中（${tries}/3）…`);
+        prefetchingRounds.delete(roundIdx);
+        previewPromises.delete(roundIdx);
         autoPlayAttemptedRound = -1;
-        act('swap').catch(() => {});
+        autoPlayedCountdownRound = -1;
+        act('swap').catch(() => {
+          setStatus('搵唔到試聽，請撳「換歌」或「跳過」');
+        });
+      } else {
+        setStatus('搵唔到試聽，請撳「換歌」或「跳過」');
+        toast('連續 3 首搵唔到試聽，請手動「換歌」或「跳過」');
       }
     });
   }
 
   // Auto-play immediately in solo (no manual click needed) and after countdown in multiplayer
-  if (r.phase === 'waiting' && !isCounting && autoPlayAttemptedRound !== room.current) {
-    autoPlayAttemptedRound = room.current;
-    play().catch(() => {});
-  } else if (isCounting && autoPlayedCountdownRound !== room.current) {
-    autoPlayedCountdownRound = room.current;
+  if (r.phase === 'waiting' && !isCounting && r.preview && autoPlayAttemptedRound !== roundIdx) {
+    autoPlayAttemptedRound = roundIdx;
+    play();
+  } else if (isCounting && autoPlayedCountdownRound !== roundIdx) {
+    autoPlayedCountdownRound = roundIdx;
     clearTimeout(countdownTimer);
     countdownTimer = setTimeout(() => {
-      if (room && room.round && room.round.phase === 'waiting') {
-        autoPlayAttemptedRound = room.current;
+      if (room && room.round && room.round.phase === 'waiting' && room.current === roundIdx) {
+        autoPlayAttemptedRound = roundIdx;
         play();
       }
     }, Math.max(200, r.countdownUntil - Date.now()));
   }
-  if (r.phase === 'reveal' && playedRound !== room.current) {
-    playedRound = room.current;
+  if (r.phase === 'reveal' && playedRound !== roundIdx) {
+    playedRound = roundIdx;
     playClip(8000).catch(() => {});
   }
 }
 
 const prefetchingRounds = new Set();
 const autoSwapTries = new Map();
+const previewPromises = new Map();
+let playInFlight = false;
+
+function resetAudioFlow() {
+  prefetchingRounds.clear();
+  autoSwapTries.clear();
+  previewPromises.clear();
+  autoPlayAttemptedRound = -1;
+  autoPlayedCountdownRound = -1;
+  playedRound = -1;
+  playInFlight = false;
+  clearTimeout(countdownTimer);
+  stopClip();
+}
+
+function fetchRoundPreview(roundIdx) {
+  if (previewPromises.has(roundIdx)) return previewPromises.get(roundIdx);
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('preview timeout')), 10000);
+  });
+  const p = Promise.race([
+    api(`/api/rooms/${code}/preview`, { playerId }).then(j => {
+      if (!j || !j.preview || !j.preview.url) throw new Error('no preview');
+      return j.preview;
+    }),
+    timeout,
+  ]).finally(() => {
+    clearTimeout(timer);
+  }).catch(err => {
+    previewPromises.delete(roundIdx);
+    throw err;
+  });
+  previewPromises.set(roundIdx, p);
+  return p;
+}
 
 function primeAudio() {
   try {
@@ -757,39 +826,48 @@ async function seekAudio(targetTime) {
 }
 
 async function playClip(ms) {
-  if (muted || vol === 0) toast('提醒：依家係靜音／音量 0%，撳右上角調高音量');
-  const r = room.round;
-  let pv = r.preview;
-  if (!pv) {
-    const j = await api(`/api/rooms/${code}/preview`, { playerId });
-    pv = j.preview;
-    room.round.preview = pv;
-    renderRoom();
-  }
-  audio.volume = vol;
-  audio.muted = muted;
-  if (audio.src !== pv.url) {
-    audio.src = pv.url;
-    audio.load();
-  }
-  if (audio.readyState >= 1 && audio.currentTime > 0.2) {
-    try { audio.currentTime = 0; } catch {}
-  }
+  if (playInFlight) return;
+  playInFlight = true;
+  const targetRound = room && room.current;
   try {
-    await audio.play();
-  } catch (err) {
-    if (err && err.name === 'NotAllowedError') {
-      toast('瀏覽器擋咗自動播放，請再撳一下黑膠唱片 🎵');
-    } else {
-      toast('播放失敗，已展開「播唔到？」');
+    if (muted || vol === 0) toast('提醒：依家係靜音／音量 0%，撳右上角調高音量');
+    const r = room && room.round;
+    if (!r) return;
+    let pv = r.preview;
+    if (!pv) {
+      pv = await fetchRoundPreview(targetRound);
+      if (!room || room.current !== targetRound || !room.round) return;
+      room.round.preview = pv;
     }
-    throw err;
+    audio.volume = vol;
+    audio.muted = muted;
+    if (audio.src !== pv.url) {
+      audio.src = pv.url;
+      audio.load();
+    }
+    if (audio.readyState >= 1 && audio.currentTime > 0.2) {
+      try { audio.currentTime = 0; } catch {}
+    }
+    try {
+      await audio.play();
+    } catch (err) {
+      if (err && err.name === 'NotAllowedError') {
+        toast('瀏覽器擋咗自動播放，請再撳一下黑膠唱片 🎵');
+      } else if (!(err && err.name === 'AbortError')) {
+        toast('播放失敗，已展開「播唔到？」');
+      }
+      throw err;
+    }
+    if (room && room.current === targetRound && room.round && room.round.phase === 'waiting') {
+      await act('begin');
+    }
+    clipStartedAt = Date.now();
+    clipDurationMs = ms || room.settings.clipSeconds * 1000;
+    clearTimeout(clipTimer);
+    clipTimer = setTimeout(() => { audio.pause(); clipDurationMs = 0; }, clipDurationMs);
+  } finally {
+    playInFlight = false;
   }
-  if (room.round.phase === 'waiting') await act('begin');
-  clipStartedAt = Date.now();
-  clipDurationMs = ms || room.settings.clipSeconds * 1000;
-  clearTimeout(clipTimer);
-  clipTimer = setTimeout(() => { audio.pause(); clipDurationMs = 0; }, clipDurationMs);
 }
 
 // Keyboard shortcuts
