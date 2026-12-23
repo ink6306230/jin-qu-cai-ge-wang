@@ -1,0 +1,765 @@
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+
+const ROOT = __dirname;
+const PUB = path.join(ROOT, 'public');
+const DATA_DIR = path.join(ROOT, 'data');
+const SONGS_FILE = path.join(DATA_DIR, 'songs.json');
+const LB_FILE = path.join(DATA_DIR, 'leaderboard.json');
+const ROOMS_FILE = path.join(DATA_DIR, 'rooms.json');
+const PORT = process.env.PORT || 3000;
+
+let songs = [];
+try { songs = JSON.parse(fs.readFileSync(SONGS_FILE, 'utf8')); } catch (e) { console.error('songs.json missing', e.message); }
+let leaderboard = [];
+try { leaderboard = JSON.parse(fs.readFileSync(LB_FILE, 'utf8')); } catch {}
+
+const rooms = new Map();
+const recent = new Map(); // playerKey -> [songIds]
+try {
+  const saved = JSON.parse(fs.readFileSync(ROOMS_FILE, 'utf8'));
+  const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+  if (Array.isArray(saved)) {
+    for (const r of saved) {
+      if (r && r.code && r.updatedAt > cutoff && r.players && r.players.length > 0) {
+        rooms.set(r.code, r);
+      }
+    }
+  }
+} catch {}
+
+let roomsTimer = null;
+function saveRooms() {
+  clearTimeout(roomsTimer);
+  roomsTimer = setTimeout(() => {
+    try {
+      const list = [...rooms.values()].filter(r => r.players && r.players.length > 0).slice(-200);
+      fs.writeFile(ROOMS_FILE, JSON.stringify(list), () => {});
+    } catch {}
+  }, 400);
+}
+
+let songsTimer = null;
+function saveSongs() {
+  clearTimeout(songsTimer);
+  songsTimer = setTimeout(() => {
+    try { fs.writeFile(SONGS_FILE, JSON.stringify(songs, null, 1), () => {}); } catch {}
+  }, 1500);
+}
+
+function saveLB() {
+  fs.writeFile(LB_FILE, JSON.stringify(leaderboard, null, 1), () => {});
+}
+
+const LANGS = ['en', 'yue', 'zh', 'ja', 'ko'];
+const HOT = /熱門|Hits|金曲/i;
+const FALLBACK_NOTE = '主要試聽：Apple Music／Deezer／QQ Music（按語言智能排序；其餘平台暫無免授權原唱直連）';
+const previewCache = new Map(); // songId -> { data, exp }
+const PREVIEW_TTL_MS = 15 * 60 * 1000;
+const ITUNES_COUNTRY = { yue: 'HK', zh: 'TW', ja: 'JP', ko: 'KR', en: 'US' };
+const LANG_SOURCES = {
+  yue: ['Apple Music', 'QQ Music', 'Deezer'],
+  zh: ['Apple Music', 'QQ Music', 'Deezer'],
+  en: ['Apple Music', 'Deezer', 'QQ Music'],
+  ja: ['Apple Music', 'Deezer', 'QQ Music'],
+  ko: ['Apple Music', 'Deezer', 'QQ Music'],
+};
+const id = () => crypto.randomBytes(6).toString('hex');
+const code = () => {
+  let c;
+  do { c = String(Math.floor(1000 + Math.random() * 9000)); } while (rooms.has(c));
+  return c;
+};
+const shuffle = a => {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const songById = i => songs.find(x => x.id === i);
+
+function settings(s = {}) {
+  const seg = s.segment === 'chorus' ? 'chorus' : 'intro';
+  let yearFrom = Math.max(1990, Math.min(2026, +s.yearFrom || 1990));
+  let yearTo = Math.max(1990, Math.min(2026, +s.yearTo || 2026));
+  if (yearFrom > yearTo) [yearFrom, yearTo] = [yearTo, yearFrom];
+  return {
+    mode: ['classic', 'survival', 'challenge'].includes(s.mode) ? s.mode : 'classic',
+    play: s.play === 'artist' ? 'artist' : 'title',
+    language: LANGS.includes(s.language) ? s.language : 'yue',
+    tier: [1, 2, 3, 4].includes(+s.tier) ? +s.tier : 2,
+    genre: s.genre || 'all',
+    collection: s.collection || 'all',
+    segment: 'intro',
+    clipSeconds: [3, 5, 8, 10, 15, 20].includes(+s.clipSeconds) ? +s.clipSeconds : 10,
+    seconds: [10, 15, 20, 30].includes(+s.seconds) ? +s.seconds : 15,
+    questions: [5, 10, 15, 20].includes(+s.questions) ? +s.questions : 10,
+    options: [4, 6, 8].includes(+s.options) ? +s.options : 8,
+    yearFrom,
+    yearTo,
+  };
+}
+
+function pool(st) {
+  const tier = HOT.test(st.collection) || st.genre === 'tophits' ? 1 : st.tier;
+  return songs.filter(x =>
+    x.language === st.language &&
+    x.tier <= tier &&
+    x.year >= st.yearFrom &&
+    x.year <= st.yearTo &&
+    (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
+    (st.collection === 'all' || x.collection === st.collection)
+  );
+}
+
+function similar(song, st, n, used) {
+  const val = x => st.play === 'artist' ? x.artist : x.title;
+  const base = songs.filter(x => x.language === song.language && x.id !== song.id && !used.has(val(x)));
+  const score = x =>
+    (x.genre === song.genre ? 3 : 0) +
+    (x.collection === song.collection ? 5 : 0) +
+    (Math.abs(x.year - song.year) <= 5 ? 2 : 0) +
+    (Math.abs(val(x).length - val(song).length) <= 2 ? 1 : 0) +
+    (x.tier === song.tier ? 1 : 0);
+
+  // Strongly keep distractors inside selected collection / genre first
+  let primary = base;
+  if (st.collection && st.collection !== 'all') {
+    const inCol = base.filter(x => x.collection === st.collection);
+    if (inCol.length >= n) primary = inCol;
+    else {
+      const rest = shuffle(base.filter(x => x.collection !== st.collection)).sort((a, b) => score(b) - score(a));
+      return [...shuffle(inCol).sort((a, b) => score(b) - score(a)), ...rest].slice(0, n);
+    }
+  } else if (st.genre && st.genre !== 'all' && st.genre !== 'tophits') {
+    const inGen = base.filter(x => x.genre === st.genre);
+    if (inGen.length >= n) primary = inGen;
+  }
+  return shuffle(primary).sort((a, b) => score(b) - score(a)).slice(0, n);
+}
+
+function makeRound(room, song, idx) {
+  const st = room.settings;
+  const val = x => st.play === 'artist' ? x.artist : x.title;
+  const opts = shuffle([song, ...similar(song, st, st.options - 1, new Set([val(song)]))]);
+  const isFinal = !room.solo && room.players.length > 1 && idx === totalQ(st) - 1;
+  return {
+    songId: song.id,
+    options: opts.map(x => ({ songId: x.id, label: val(x) })),
+    startedAt: 0,
+    countdownUntil: !room.solo ? Date.now() + 3000 : 0,
+    deadline: 0,
+    phase: 'waiting',
+    answers: {},
+    toolsUsed: {},
+    extendsUsed: {},
+    revealUntil: 0,
+    preview: null,
+    isFinal,
+  };
+}
+
+function totalQ(st) {
+  return st.mode === 'survival' ? 20 : st.mode === 'challenge' ? 15 : st.questions;
+}
+
+function normArtistKey(artist) {
+  return String(artist || '')
+    .toLowerCase()
+    .replace(/[\(\[（【].*?[\)\]）】]/g, '')
+    .replace(/feat\.?.*$|ft\.?.*$|&.*$/i, '')
+    .replace(/[\s\-_.,·・]+/g, '')
+    .trim() || String(artist || '').toLowerCase();
+}
+
+function pickDiverse(cand, need, seenIds) {
+  // Shuffle first, then push recently-seen songs to the back
+  const ordered = shuffle(cand).sort((a, b) => (seenIds.has(a.id) ? 1 : 0) - (seenIds.has(b.id) ? 1 : 0));
+  // Group by normalized artist (merges e.g. "블랙핑크（BLACKPINK）" and "블랙핑크 (BLACKPINK)")
+  const byArtist = new Map();
+  for (const s of ordered) {
+    const k = normArtistKey(s.artist);
+    if (!byArtist.has(k)) byArtist.set(k, []);
+    byArtist.get(k).push(s);
+  }
+  const artistKeys = shuffle([...byArtist.keys()]);
+  const picked = [];
+  let pass = 0;
+  // Round-robin: max 1 song per artist first, then 2nd only if not enough unique artists
+  while (picked.length < need) {
+    let addedThisPass = 0;
+    for (const k of artistKeys) {
+      if (picked.length >= need) break;
+      const list = byArtist.get(k);
+      if (list && list[pass]) {
+        picked.push(list[pass]);
+        addedThisPass++;
+      }
+    }
+    if (addedThisPass === 0) break;
+    pass++;
+  }
+  return shuffle(picked);
+}
+
+function publicRoom(room, playerId) {
+  const r = room.rounds[room.current];
+  const me = room.players.find(p => p.id === playerId);
+  const reveal = r && (r.phase === 'reveal' || room.phase === 'finished');
+  return {
+    code: room.code,
+    solo: room.solo,
+    phase: room.phase,
+    hostId: room.hostId,
+    settings: room.settings,
+    players: room.players.map(p => ({
+      id: p.id, name: p.name, ready: p.ready, score: p.score,
+      lives: p.lives, alive: p.alive, streak: p.streak, bestStreak: p.bestStreak,
+      correct: p.correct, answered: p.answered, totalMs: p.totalMs,
+      isHost: p.id === room.hostId,
+    })),
+    current: room.current,
+    total: room.rounds.length,
+    round: r ? {
+      phase: r.phase,
+      startedAt: r.startedAt,
+      countdownUntil: r.countdownUntil || 0,
+      deadline: r.deadline,
+      revealUntil: r.revealUntil,
+      isFinal: !!r.isFinal,
+      options: r.options.map(o => ({ label: o.label })),
+      preview: r.preview,
+      myAnswer: me ? r.answers[me.id] || null : null,
+      myExtends: me ? (r.extendsUsed && r.extendsUsed[me.id]) || 0 : 0,
+      tools: me ? me.tools : null,
+      song: reveal ? songById(r.songId) : null,
+      settlement: reveal
+        ? room.players
+          .map(p => ({
+            playerId: p.id,
+            name: p.name,
+            totalScore: p.score,
+            ...(r.answers[p.id] || { choice: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0 }),
+          }))
+          .sort((a, b) => b.points - a.points || b.totalScore - a.totalScore)
+        : null,
+    } : null,
+    history: room.history,
+    fallbackNote: FALLBACK_NOTE,
+  };
+}
+
+function touch(room) {
+  room.updatedAt = Date.now();
+  saveRooms();
+}
+
+function finish(room) {
+  if (room.phase === 'finished') return;
+  room.phase = 'finished';
+  for (const p of room.players) {
+    if (p.recorded) continue;
+    p.recorded = true;
+    leaderboard.push({
+      name: p.name,
+      score: p.score,
+      correct: p.correct,
+      answered: p.answered,
+      bestStreak: p.bestStreak,
+      mode: room.settings.mode,
+      language: room.settings.language,
+      at: new Date().toISOString(),
+    });
+  }
+  leaderboard = leaderboard.sort((a, b) => b.score - a.score).slice(0, 100);
+  saveLB();
+  touch(room);
+}
+
+function nextRound(room) {
+  const r = room.rounds[room.current];
+  if (r && r.phase !== 'reveal') return;
+  const alive = room.players.filter(p => p.alive);
+  if (room.current + 1 >= room.rounds.length || (room.settings.mode === 'survival' && alive.length === 0)) {
+    return finish(room);
+  }
+  if (room.settings.mode === 'challenge' && (room.current + 1) % 5 === 0) {
+    const stageCorrect = room.history.slice(-5).reduce((a, h) => a + (h.anyCorrect ? 1 : 0), 0);
+    if (stageCorrect < 3) return finish(room);
+  }
+  room.current++;
+  const next = room.rounds[room.current];
+  if (next && !room.solo) next.countdownUntil = Date.now() + 3000;
+  touch(room);
+}
+
+function reveal(room) {
+  const r = room.rounds[room.current];
+  if (!r || r.phase === 'reveal') return;
+  r.phase = 'reveal';
+  r.revealUntil = Date.now() + 8000;
+  const song = songById(r.songId);
+  let any = false;
+  for (const p of room.players) {
+    const a = r.answers[p.id];
+    if (!a) {
+      r.answers[p.id] = { choice: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0 };
+      if (room.settings.mode === 'survival' && p.alive) {
+        p.lives--;
+        if (p.lives <= 0) p.alive = false;
+      }
+    } else if (a.correct) any = true;
+    else if (room.settings.mode === 'survival' && p.alive) {
+      p.lives--;
+      if (p.lives <= 0) p.alive = false;
+    }
+  }
+  room.history.push({
+    song: { title: song.title, artist: song.artist, year: song.year },
+    results: room.players.map(p => ({ name: p.name, ...r.answers[p.id] })),
+    anyCorrect: any,
+  });
+  touch(room);
+}
+
+async function fetchJSON(url, ms = 3500) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: c.signal, headers: { 'user-agent': 'jin-qu-cai-ge-wang-repo' } });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+function buildPreviewSources(song) {
+  const base = LANG_SOURCES[song.language] || ['Apple Music', 'Deezer', 'QQ Music'];
+  if (song.previewSource && base.includes(song.previewSource)) {
+    return [song.previewSource, ...base.filter(s => s !== song.previewSource)];
+  }
+  return base;
+}
+
+function buildSearchQueries(song) {
+  const cleanArtist = String(song.artist || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  const list = [
+    song.search || `${song.artist} ${song.title}`,
+    `${cleanArtist} ${song.title}`.trim(),
+    song.title,
+  ];
+  return [...new Set(list.filter(Boolean))];
+}
+
+// ---- Strict artist + title matching so we never play the wrong song ----
+function normText(t) {
+  return String(t || '')
+    .toLowerCase()
+    .replace(/[\(\[（【].*?[\)\]）】]/g, ' ')
+    .replace(/feat\.?.*$|ft\.?.*$/i, ' ')
+    .replace(/[\s\-_.,'"!?~、。！？·・&＆:：\/]+/g, '')
+    .trim();
+}
+function artistTokens(song) {
+  const raw = String(song.artist || '');
+  const tokens = new Set();
+  tokens.add(normText(raw));
+  const paren = raw.match(/[\(（]([^\)）]+)[\)）]/);
+  if (paren) tokens.add(normText(paren[1]));
+  tokens.add(normText(raw.replace(/[\(（].*?[\)）]/g, '')));
+  // Query artist stored in `search` (e.g. "IVE 化かし愛" -> "IVE")
+  if (song.search && song.title && song.search.endsWith(song.title)) {
+    tokens.add(normText(song.search.slice(0, song.search.length - song.title.length)));
+  }
+  return [...tokens].filter(t => t && t.length >= 2);
+}
+function isMatch(song, resArtist, resTitle) {
+  const ra = normText(resArtist);
+  const rt = normText(resTitle);
+  const st = normText(song.title);
+  if (!ra || !rt || !st) return false;
+  const artistOk = artistTokens(song).some(tok => ra.includes(tok) || tok.includes(ra));
+  const titleOk = rt === st || (st.length >= 2 && (rt.includes(st) || st.includes(rt)));
+  return artistOk && titleOk;
+}
+
+async function preview(song) {
+  const cached = previewCache.get(song.id);
+  if (cached && cached.exp > Date.now()) return cached.data;
+
+  const sources = buildPreviewSources(song);
+  const queries = buildSearchQueries(song);
+  const country = ITUNES_COUNTRY[song.language] || 'US';
+
+  const remember = data => {
+    previewCache.set(song.id, { data, exp: Date.now() + PREVIEW_TTL_MS });
+    let dirty = false;
+    if (song.previewSource !== data.platform) { song.previewSource = data.platform; dirty = true; }
+    if (data.trackUrl && song.trackUrl !== data.trackUrl) { song.trackUrl = data.trackUrl; dirty = true; }
+    if (data.itunesTrackId && song.itunesTrackId !== data.itunesTrackId) { song.itunesTrackId = data.itunesTrackId; dirty = true; }
+    if (dirty) saveSongs();
+    return data;
+  };
+
+  // Exact lookup fast path when we already know the iTunes trackId
+  if (song.itunesTrackId) {
+    const j = await fetchJSON(`https://itunes.apple.com/lookup?id=${encodeURIComponent(song.itunesTrackId)}&country=${country}`);
+    const hit = (j && j.results && j.results.find(x => x.previewUrl && isMatch(song, x.artistName, x.trackName))) || null;
+    if (!hit) {
+      // Stale / wrong cached id: drop it so we re-search properly
+      delete song.itunesTrackId;
+      saveSongs();
+    }
+    if (hit) {
+      return remember({
+        platform: 'Apple Music',
+        url: hit.previewUrl,
+        artwork: hit.artworkUrl100 || null,
+        trackUrl: hit.trackViewUrl || null,
+        itunesTrackId: hit.trackId || song.itunesTrackId,
+      });
+    }
+  }
+
+  for (const src of sources) {
+    for (const rawQ of queries) {
+      const q = encodeURIComponent(rawQ);
+      try {
+        if (src === 'Apple Music') {
+          const urls = [
+            `https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15&country=${country}`,
+            `https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15`,
+          ];
+          for (const u of urls) {
+            const j = await fetchJSON(u);
+            const hit = j && j.results && j.results.find(x => x.previewUrl && isMatch(song, x.artistName, x.trackName));
+            if (hit) {
+              return remember({
+                platform: src,
+                url: hit.previewUrl,
+                artwork: hit.artworkUrl100 || null,
+                trackUrl: hit.trackViewUrl || null,
+                itunesTrackId: hit.trackId || null,
+              });
+            }
+          }
+        }
+        if (src === 'Deezer') {
+          const j = await fetchJSON(`https://api.deezer.com/search?q=${q}&limit=10`);
+          const hit = j && j.data && j.data.find(x => x.preview && isMatch(song, x.artist && x.artist.name, x.title));
+          if (hit) {
+            return remember({
+              platform: src,
+              url: hit.preview,
+              artwork: (hit.album && hit.album.cover_medium) || null,
+              trackUrl: hit.link || null,
+            });
+          }
+        }
+        if (src === 'QQ Music') {
+          const j = await fetchJSON(`https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&w=${q}&p=1&n=5`);
+          const list = j && j.data && j.data.song && j.data.song.list;
+          const hit = list && list.find(x => isMatch(song, x.singer && x.singer[0] && x.singer[0].name, x.songname));
+          if (hit && hit.songmid) {
+            const v = await fetchJSON(`https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data=${encodeURIComponent(JSON.stringify({ req: { module: 'vkey.GetVkeyServer', method: 'CgiGetVkey', param: { guid: '10000', songmid: [hit.songmid], songtype: [0], uin: '0', loginflag: 1, platform: '20' } } }))}`);
+            const info = v && v.req && v.req.data && v.req.data.midurlinfo && v.req.data.midurlinfo[0];
+            if (info && info.purl) {
+              return remember({
+                platform: src,
+                url: 'https://ws.stream.qqmusic.qq.com/' + info.purl,
+                artwork: null,
+                trackUrl: `https://y.qq.com/n/ryqq/songDetail/${hit.songmid}`,
+              });
+            }
+          }
+        }
+      } catch {}
+    }
+  }
+  return null;
+}
+
+function body(req) {
+  return new Promise((res, rej) => {
+    let d = '';
+    req.on('data', c => { d += c; if (d.length > 1e6) req.destroy(); });
+    req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch { res({}); } });
+    req.on('error', rej);
+  });
+}
+
+function send(res, status, obj) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(obj));
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+};
+
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const p = u.pathname;
+  try {
+    if (p.startsWith('/api/')) {
+      if (p === '/api/stats') {
+        const previewTracked = songs.filter(s => s.previewSource).length;
+        return send(res, 200, {
+          total: songs.length,
+          previewTracked,
+          fallbackNote: FALLBACK_NOTE,
+          byLanguage: Object.fromEntries(LANGS.map(l => [l, songs.filter(s => s.language === l).length])),
+          collections: Object.fromEntries(LANGS.map(l => [l, [...new Set(songs.filter(s => s.language === l).map(s => s.collection))]])),
+        });
+      }
+      if (p === '/api/count') {
+        const st = settings(Object.fromEntries(u.searchParams));
+        return send(res, 200, { count: pool(st).length });
+      }
+      if (p === '/api/leaderboard') {
+        return send(res, 200, { entries: leaderboard.slice(0, 50) });
+      }
+      if (p === '/api/rooms' && req.method === 'POST') {
+        const b = await body(req);
+        const solo = !!b.solo;
+        const name = (b.name || '').trim();
+        if (!solo && !name) return send(res, 400, { error: '多人一定要填名' });
+        const room = {
+          code: code(),
+          solo,
+          hostId: null,
+          players: [],
+          settings: settings(b.settings),
+          phase: 'lobby',
+          rounds: [],
+          current: 0,
+          history: [],
+          updatedAt: Date.now(),
+        };
+        const player = {
+          id: id(), name: name || '玩家', ready: solo, score: 0, lives: 3, alive: true,
+          streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
+          tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
+        };
+        room.players.push(player);
+        room.hostId = player.id;
+        rooms.set(room.code, room);
+        touch(room);
+        return send(res, 200, { code: room.code, playerId: player.id, room: publicRoom(room, player.id) });
+      }
+
+      const m = p.match(/^\/api\/rooms\/(\d{4})(\/(\w+))?$/);
+      if (m) {
+        const room = rooms.get(m[1]);
+        if (!room) return send(res, 404, { error: '房間唔存在' });
+        const action = m[3] || 'state';
+        const b = req.method === 'POST' ? await body(req) : {};
+        const playerId = b.playerId || u.searchParams.get('playerId');
+        const me = room.players.find(x => x.id === playerId);
+
+        if (action === 'join') {
+          const name = (b.name || '').trim();
+          if (!name) return send(res, 400, { error: '多人一定要填名' });
+          if (room.players.length >= 20) return send(res, 400, { error: '房間已滿（20人）' });
+          if (room.phase !== 'lobby') return send(res, 400, { error: '遊戲已開始' });
+          const player = {
+            id: id(), name, ready: false, score: 0, lives: 3, alive: true,
+            streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
+            tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
+          };
+          room.players.push(player);
+          touch(room);
+          return send(res, 200, { code: room.code, playerId: player.id, room: publicRoom(room, player.id) });
+        }
+
+        if (!me) return send(res, 403, { error: '玩家唔存在' });
+        const r = room.rounds[room.current];
+
+        if (action === 'state') {
+          if (r && r.phase === 'playing' && Date.now() > r.deadline) reveal(room);
+          if (r && r.phase === 'reveal' && Date.now() > r.revealUntil) nextRound(room);
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'ready') {
+          me.ready = !me.ready;
+          touch(room);
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'settings') {
+          if (me.id !== room.hostId) return send(res, 403, { error: '只有房主可以改設定' });
+          room.settings = settings({ ...room.settings, ...(b.settings || {}) });
+          touch(room);
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'start') {
+          if (me.id !== room.hostId) return send(res, 403, { error: '只有房主可以開始' });
+          const st = room.settings;
+          let cand = pool(st);
+          const need = totalQ(st);
+          if (cand.length < need) return send(res, 400, { error: `呢個範圍得 ${cand.length} 首，唔夠 ${need} 題` });
+          const seen = new Set(recent.get(me.name) || []);
+          const picked = pickDiverse(cand, need, seen);
+          recent.set(me.name, [...picked.map(x => x.id), ...(recent.get(me.name) || [])].slice(0, 100));
+          room.rounds = picked.map((s, idx) => makeRound(room, s, idx));
+          room.current = 0;
+          room.history = [];
+          room.phase = 'playing';
+          for (const pl of room.players) {
+            Object.assign(pl, {
+              score: 0, lives: 3, alive: true, streak: 0, bestStreak: 0,
+              correct: 0, answered: 0, totalMs: 0,
+              tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
+            });
+          }
+          touch(room);
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'preview') {
+          if (!r) return send(res, 400, { error: '未開始' });
+          if (!r.preview) r.preview = await preview(songById(r.songId));
+          if (!r.preview) return send(res, 502, { error: `試聽播唔到，可免費換歌或跳過（${FALLBACK_NOTE}）` });
+          touch(room);
+          return send(res, 200, { preview: r.preview });
+        }
+        if (action === 'begin') {
+          if (r && r.phase === 'waiting') {
+            r.phase = 'playing';
+            r.startedAt = Date.now();
+            r.countdownUntil = 0;
+            const clip = room.settings.clipSeconds * 1000;
+            const stage = room.settings.mode === 'challenge' ? Math.floor(room.current / 5) : 0;
+            r.deadline = r.startedAt + Math.max(clip, room.settings.seconds * 1000 - stage * 3000);
+            touch(room);
+          }
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'extend') {
+          if (!r || r.phase !== 'playing') return send(res, 400, { error: '未播放' });
+          if (!r.extendsUsed) r.extendsUsed = {};
+          r.extendsUsed[me.id] = (r.extendsUsed[me.id] || 0) + 1;
+          touch(room);
+          return send(res, 200, { extendsUsed: r.extendsUsed[me.id], room: publicRoom(room, me.id) });
+        }
+        if (action === 'answer') {
+          if (!r || r.phase !== 'playing') return send(res, 400, { error: '未播放，唔可以作答' });
+          if (r.answers[me.id]) return send(res, 400, { error: '已經答咗' });
+          if (!me.alive) return send(res, 400, { error: '已出局，觀戰中' });
+          const choice = +b.choice;
+          const opt = r.options[choice];
+          if (!opt) return send(res, 400, { error: '選項唔啱' });
+          const correct = opt.songId === r.songId;
+          const ms = Math.max(0, Date.now() - r.startedAt);
+          const stage = room.settings.mode === 'challenge' ? Math.floor(room.current / 5) : 0;
+          const mult = [1, 1.5, 2][stage] || 1;
+          let breakdown = null, points = 0;
+          if (correct) {
+            const base = 100;
+            const speed = Math.max(0, Math.round(100 * (1 - ms / Math.max(1000, r.deadline - r.startedAt))));
+            me.streak++;
+            me.bestStreak = Math.max(me.bestStreak, me.streak);
+            me.correct++;
+            const streakBonus = Math.min(50, (me.streak - 1) * 10);
+            const isFirstCorrect = !room.solo && room.players.length > 1 && !Object.values(r.answers).some(a => a.correct);
+            const firstBonus = isFirstCorrect ? 50 : 0;
+            const usedTools = Array.isArray(r.toolsUsed[me.id]) ? r.toolsUsed[me.id] : [];
+            const dbl = (usedTools.includes('double') ? 2 : 1) * (r.isFinal ? 2 : 1);
+            const extCount = (r.extendsUsed && r.extendsUsed[me.id]) || 0;
+            const extDiscount = extCount === 0 ? 1 : extCount === 1 ? 0.6 : 0.35;
+            const discount = (usedTools.includes('fifty') ? 0.8 : 1) * extDiscount;
+            points = Math.round((base + speed + streakBonus + firstBonus) * mult * dbl * discount);
+            breakdown = { base, speed, streakBonus, firstBonus, mult, double: dbl, isFinal: !!r.isFinal, discount: Number(discount.toFixed(2)) };
+          } else {
+            me.streak = 0;
+          }
+          me.answered++;
+          me.totalMs += ms;
+          me.score += points;
+          r.answers[me.id] = { choice, choiceLabel: opt.label, correct, ms, points, breakdown, streak: me.streak };
+          const alive = room.players.filter(x => x.alive);
+          if (alive.every(x => r.answers[x.id])) reveal(room);
+          else touch(room);
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'tool') {
+          if (!r || r.phase !== 'playing') return send(res, 400, { error: '播放後先用得道具' });
+          const t = b.tool;
+          if (!['fifty', 'extra', 'double'].includes(t)) return send(res, 400, { error: '未知道具' });
+          if (!me.tools[t]) return send(res, 400, { error: '道具用晒' });
+          me.tools[t]--;
+          if (!Array.isArray(r.toolsUsed[me.id])) r.toolsUsed[me.id] = [];
+          if (!r.toolsUsed[me.id].includes(t)) r.toolsUsed[me.id].push(t);
+          let removed = [];
+          if (t === 'fifty') {
+            const wrong = r.options.map((o, i) => i).filter(i => r.options[i].songId !== r.songId);
+            removed = shuffle(wrong).slice(0, Math.floor(wrong.length / 2));
+          }
+          if (t === 'extra') r.deadline += 5000;
+          touch(room);
+          return send(res, 200, { removed, room: publicRoom(room, me.id) });
+        }
+        if (action === 'swap' || action === 'skip') {
+          if (!r || Object.keys(r.answers).length) return send(res, 400, { error: '有人答咗，唔可以換' });
+          if (action === 'skip') {
+            reveal(room);
+          } else {
+            const used = new Set(room.rounds.map(x => x.songId));
+            const cand = shuffle(pool(room.settings).filter(x => !used.has(x.id)));
+            if (!cand.length) return send(res, 400, { error: '冇其他歌可換' });
+            room.rounds[room.current] = makeRound(room, cand[0], room.current);
+            touch(room);
+          }
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'advance') {
+          if (r && r.phase === 'reveal') nextRound(room);
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'quit') {
+          if (b.record) finish(room);
+          else {
+            rooms.delete(room.code);
+            saveRooms();
+            return send(res, 200, { left: true });
+          }
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'leave') {
+          room.players = room.players.filter(x => x.id !== me.id);
+          if (!room.players.length) rooms.delete(room.code);
+          else if (room.hostId === me.id) room.hostId = room.players[0].id;
+          saveRooms();
+          return send(res, 200, { left: true });
+        }
+        return send(res, 404, { error: 'unknown action' });
+      }
+      return send(res, 404, { error: 'not found' });
+    }
+
+    // static
+    const file = p === '/' ? 'index.html' : p.slice(1);
+    const full = path.join(PUB, file);
+    if (!(full === PUB || full.startsWith(PUB + path.sep)) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      res.writeHead(404);
+      return res.end('404');
+    }
+    res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream' });
+    fs.createReadStream(full).pipe(res);
+  } catch (e) {
+    console.error(e);
+    send(res, 500, { error: 'server error' });
+  }
+});
+
+if (require.main === module) {
+  server.listen(PORT, () => console.log(`金曲猜歌王 http://localhost:${PORT} songs=${songs.length}`));
+}
+module.exports = { server, rooms };

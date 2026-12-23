@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: jin-qu-cai-ge-wang
+    runtime: node
+    plan: free
+    buildCommand: "echo no dependencies"
+    startCommand: "npm start"
+    envVars:
+      - key: NODE_ENV
+        value: production

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>金曲猜歌王</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mini-disc" aria-hidden="true"></span>
+      <div>
+        <div class="brand-title">金曲猜歌王</div>
+        <div class="brand-sub" id="totalBadge">載入歌庫中…</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <a href="#leaderboard" class="top-pill">🏆 排行榜</a>
+      <div id="vol" class="vol-wrap"></div>
+    </div>
+  </header>
+
+  <main id="app">
+    <section id="invite" hidden></section>
+
+    <section id="home">
+      <div class="step-layout">
+        <!-- LAYER 1: 01 選擇玩法（最大視覺焦點） -->
+        <section class="layer-1">
+          <div class="step-head lg"><span class="step-num">01</span><span>選擇玩法</span></div>
+          <div class="group-sublabel">一個人玩</div>
+          <div class="mode-stack" id="mode"></div>
+          <div class="group-sublabel" style="margin-top:14px">一齊玩</div>
+          <button id="modeFriendBtn" class="mode-card-lg friend-mode-btn" type="button">
+            <div class="mc-top">
+              <span class="mc-title">👥 好友對戰</span>
+              <span class="mc-tag">最多 20 人</span>
+            </div>
+            <div class="mc-desc">開房分享邀請連結，同步 3 秒倒數一齊聽、即時結算排名。</div>
+          </button>
+
+          <!-- Expands only when 好友對戰 is selected -->
+          <div id="friendPanel" class="friend-panel" hidden>
+            <label class="fp-label">你的暱稱（必填）</label>
+            <input id="name" maxlength="16" placeholder="輸入暱稱">
+            <div class="fp-grid">
+              <button id="create" class="btn-primary">建立對戰房</button>
+              <div class="join-inline">
+                <input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號">
+                <button id="join" class="btn-accent">入房</button>
+              </div>
+            </div>
+          </div>
+          <p id="modeDesc" class="muted tiny" style="margin:8px 4px 0"></p>
+        </section>
+
+        <!-- RIGHT COLUMN: LAYER 2 → LAYER 3 -->
+        <div class="step-right">
+          <!-- LAYER 2: 02 出題範圍（中層級） -->
+          <section class="layer-card layer-2">
+            <div class="l2-head">
+              <div class="step-head md"><span class="step-num">02</span><span>出題範圍</span></div>
+              <div id="count" class="count-pill">— 首</div>
+            </div>
+            <div class="lang-bar" id="language"></div>
+            <div class="two-col" style="margin-top:10px">
+              <div class="sub-field">
+                <h3>難度（會出該級或以下）</h3>
+                <div class="row" id="tier"></div>
+                <p id="tierDesc" class="muted tiny" style="margin-top:5px"></p>
+              </div>
+              <div class="sub-field">
+                <h3>年代範圍</h3>
+                <div class="year-presets" id="yearPresets"></div>
+                <div id="yearRangeLabel" class="year-label-big">1990 – 2026 年</div>
+                <div class="dual-slider">
+                  <div class="dual-track"><div id="yearFill" class="dual-fill"></div></div>
+                  <input id="yearFrom" type="range" min="1990" max="2026" value="1990" aria-label="開始年份">
+                  <input id="yearTo" type="range" min="1990" max="2026" value="2026" aria-label="結束年份">
+                </div>
+              </div>
+            </div>
+            <div class="two-col" style="margin-top:8px">
+              <div class="sub-field"><h3>音樂風格</h3><select id="genre"></select></div>
+              <div class="sub-field"><h3>主題合集</h3><select id="collection"></select></div>
+            </div>
+            <p id="warn" class="warn"></p>
+            <p id="sourceNote" class="muted tiny"></p>
+          </section>
+
+          <!-- LAYER 3: 03 答題設定（精簡層級） -->
+          <section class="layer-card layer-3">
+            <div class="step-head sm"><span class="step-num">03</span><span>答題設定</span></div>
+            <div class="l3-grid">
+              <div class="sub-field"><h3>玩法</h3><div class="seg-row" id="play"></div></div>
+              <div class="sub-field"><h3>題數</h3><div class="seg-row" id="questions"></div></div>
+              <div class="sub-field"><h3>選項數</h3><div class="seg-row" id="options"></div></div>
+              <div class="sub-field"><h3>每題秒數</h3><div class="seg-row" id="seconds"></div></div>
+            </div>
+            <div class="sub-field" style="margin-top:10px"><h3>片段長度</h3><div class="seg-row" id="clip"></div></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Leaderboard kept cleanly below fold -->
+      <section id="leaderboard" class="layer-card lb-card">
+        <div class="step-head sm" style="margin-bottom:10px"><span>🏆 排行榜</span></div>
+        <ol id="lb" class="lb-list"></ol>
+      </section>
+
+      <!-- LAYER 4: Sticky Full-Width Bottom Action Bar -->
+      <div class="action-bar">
+        <div class="ab-inner">
+          <div id="barSummary" class="ab-summary">經典 · 粵語 · 10 題 · 8 選 1</div>
+          <button id="solo" class="btn-primary ab-cta">▶ 開始 · 經典模式</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="room" hidden></section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <audio id="audio" preload="auto"></audio>
+  <script src="/app.js"></script>
+</body>
+</html>

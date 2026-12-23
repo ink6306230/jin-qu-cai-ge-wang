@@ -1,0 +1,810 @@
+'use strict';
+const $ = s => document.querySelector(s);
+const audio = $('#audio');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+// Volume popover (default 100%, remembered)
+const rawVol = localStorage.getItem('vol');
+let vol = rawVol === null ? 1 : parseFloat(rawVol);
+if (isNaN(vol)) vol = 1;
+let muted = localStorage.getItem('muted') === '1';
+let volOpen = false;
+
+function renderVol() {
+  audio.volume = vol;
+  audio.muted = muted;
+  const pct = Math.round(vol * 100);
+  $('#vol').innerHTML = `
+    <button id="volToggle" class="vol-btn">${muted ? '🔇' : '🔊'} ${muted ? '靜音' : pct + '%'}</button>
+    <div id="volPop" class="vol-pop" ${volOpen ? '' : 'hidden'}>
+      <div class="row" style="justify-content:space-between">
+        <span class="muted small" style="margin:0">遊戲音量 ${pct}%</span>
+        <button id="muteBtn">${muted ? '解除靜音' : '靜音'}</button>
+      </div>
+      <input id="vslider" type="range" min="0" max="100" value="${pct}">
+      <div class="row nowrap" style="justify-content:space-between">
+        <button id="vdn">−10%</button>
+        <button id="testBeep">🔊 測試音</button>
+        <button id="vup">+10%</button>
+      </div>
+    </div>`;
+  $('#volToggle').onclick = e => {
+    e.stopPropagation();
+    volOpen = !volOpen;
+    $('#volPop').hidden = !volOpen;
+  };
+  $('#volPop').onclick = e => e.stopPropagation();
+  const setV = v => { vol = Math.max(0, Math.min(1, v)); localStorage.setItem('vol', String(vol)); renderVol(); };
+  $('#muteBtn').onclick = () => { muted = !muted; localStorage.setItem('muted', muted ? '1' : '0'); renderVol(); };
+  $('#vdn').onclick = () => setV(vol - 0.1);
+  $('#vup').onclick = () => setV(vol + 0.1);
+  $('#vslider').oninput = e => { vol = e.target.value / 100; localStorage.setItem('vol', String(vol)); audio.volume = vol; $('#volToggle').textContent = `${muted ? '🔇' : '🔊'} ${muted ? '靜音' : Math.round(vol * 100) + '%'}`; };
+  $('#testBeep').onclick = playTestBeep;
+}
+document.addEventListener('click', () => { if (volOpen) { volOpen = false; const p = $('#volPop'); if (p) p.hidden = true; } });
+renderVol();
+
+function playTestBeep() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+    gain.gain.setValueAtTime(muted ? 0 : Math.max(0.05, vol * 0.2), ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.36);
+    toast('已播放測試音');
+  } catch {
+    toast('此瀏覽器唔支援測試音');
+  }
+}
+
+// Settings state
+const S = {
+  mode: 'classic', play: 'title', language: 'yue', tier: 2,
+  genre: 'all', collection: 'all', segment: 'intro', clipSeconds: 10,
+  seconds: 15, questions: 10, options: 8, yearFrom: 1990, yearTo: 2026,
+};
+let stats = { total: 0, previewTracked: 0, fallbackNote: '', collections: {} };
+
+const MODE_LABELS = { classic: '經典模式', survival: '生存模式', challenge: '闖關模式' };
+const PLAY_LABELS = { title: '估歌名', artist: '估歌手' };
+const LANG_LABELS = { yue: '粵語', zh: '華語', en: '英語', ja: 'J-POP', ko: 'K-POP' };
+const TIER_LABELS = { 1: '輕度', 2: '中度', 3: '重度', 4: '印度' };
+const GENRES = [
+  ['all', '全部風格'], ['tophits', '熱門精選 (Top Hits)'], ['pop', '流行 (Pop)'],
+  ['rock', '搖滾／樂隊 (Rock)'], ['hiphop', '嘻哈／說唱 (Hip-Hop)'],
+  ['rnb', '節奏藍調 (R&B / Soul)'], ['electronic', '電子舞曲 (Electronic / Dance)'],
+  ['ballad', '抒情慢歌 (Ballad / Chill)'], ['soundtrack', '影視原聲 (OST / Soundtrack)'],
+  ['anime', '動畫音樂 (Anime / Anisong)'], ['citypop', '復古／City Pop'],
+];
+
+function summarizeSettings(st) {
+  const q = st.mode === 'survival' ? '最多20題' : st.mode === 'challenge' ? '3關×5題' : `${st.questions}題`;
+  return `${MODE_LABELS[st.mode] || st.mode} · ${q} · ${PLAY_LABELS[st.play] || st.play} · ${LANG_LABELS[st.language] || st.language} · ${TIER_LABELS[st.tier] || st.tier} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1 · ${st.yearFrom}–${st.yearTo}`;
+}
+
+function chips(el, items, key, after) {
+  el.innerHTML = items.map(([v, l, tag]) =>
+    `<button data-v="${v}" class="${String(S[key]) === String(v) ? 'sel' : ''}"><span>${l}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</button>`
+  ).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    S[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;
+    if (after) after();
+    renderSettings();
+  });
+}
+
+let friendSelected = false;
+function renderSettings() {
+  const modeItems = [
+    ['classic', '🎧 經典模式', '照題數計分', '照揀題數打完計分，輕鬆開局。'],
+    ['survival', '❤️ 生存模式', '3 條命', '答錯扣 1 命，最多 20 題。'],
+    ['challenge', '⚡ 闖關模式', '3 關 × 5 題', '每關答啱 3 題過關，越後越高分。'],
+  ];
+  const modeEl = $('#mode');
+  modeEl.innerHTML = modeItems.map(([v, l, tag, desc]) =>
+    `<button type="button" data-v="${v}" class="mode-card-lg ${!friendSelected && S.mode === v ? 'sel' : ''}">
+      <div class="mc-top"><span class="mc-title">${l}</span><span class="mc-tag">${tag}</span></div>
+      <div class="mc-desc">${desc}</div>
+    </button>`
+  ).join('');
+  modeEl.querySelectorAll('button').forEach(b => b.onclick = () => {
+    friendSelected = false;
+    S.mode = b.dataset.v;
+    renderSettings();
+  });
+  const mf = $('#modeFriendBtn');
+  if (mf) {
+    mf.classList.toggle('sel', friendSelected);
+    mf.onclick = () => { friendSelected = true; renderSettings(); };
+  }
+  const fp = $('#friendPanel');
+  if (fp) fp.hidden = !friendSelected;
+  $('#modeDesc').textContent = friendSelected ? '填寫暱稱後即可建立房間或輸入房號加入。' : '';
+  chips($('#play'), [['title', '估歌名'], ['artist', '估歌手']], 'play');
+  chips($('#language'), Object.entries(LANG_LABELS), 'language', () => { S.collection = 'all'; });
+const TIER_DESC = {
+  1: '輕度：歌手大熱主打、排行榜高位、超高收聽，人人都聽過。',
+  2: '中度：排行榜前列歌曲、高下載／高收聽。',
+  3: '重度：唔太熱門、中收聽、多為 side track 或排行榜尾部。',
+  4: '印度：side track、唔入榜，得真 fans 先識。',
+};
+  chips($('#tier'), [[1, '輕度'], [2, '中度'], [3, '重度'], [4, '印度']], 'tier');
+  const tdEl = $('#tierDesc');
+  if (tdEl) tdEl.textContent = TIER_DESC[S.tier] || '';
+  chips($('#questions'), [5, 10, 15, 20].map(n => [n, n + '題']), 'questions');
+  chips($('#clip'), [3, 5, 8, 10, 15].map(n => [n, n + '秒']), 'clipSeconds');
+  chips($('#seconds'), [10, 15, 20, 30].map(n => [n, n + '秒']), 'seconds');
+  chips($('#options'), [4, 6, 8].map(n => [n, n + '個']), 'options');
+  $('#genre').innerHTML = GENRES.map(([v, l]) => `<option value="${v}" ${S.genre === v ? 'selected' : ''}>${l}</option>`).join('');
+  const cols = stats.collections[S.language] || [];
+  $('#collection').innerHTML = `<option value="all">全部合集</option>` + cols.map(c =>
+    `<option ${S.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const YEAR_PRESETS = [
+    ['全部', 1990, 2026],
+    ['1990s', 1990, 1999],
+    ['2000s', 2000, 2009],
+    ['2010s', 2010, 2019],
+    ['2020s', 2020, 2026],
+  ];
+  const yp = $('#yearPresets');
+  if (yp) {
+    yp.innerHTML = YEAR_PRESETS.map(([lbl, a, b]) =>
+      `<button type="button" data-a="${a}" data-b="${b}" class="${S.yearFrom === a && S.yearTo === b ? 'sel' : ''}">${lbl}</button>`
+    ).join('');
+    yp.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+      S.yearFrom = +btn.dataset.a;
+      S.yearTo = +btn.dataset.b;
+      syncYearSlider();
+      renderSettings();
+    });
+  }
+  syncYearSlider();
+  updateCount();
+}
+
+function syncYearSlider() {
+  const min = 1990, max = 2026;
+  const yf = $('#yearFrom'), yt = $('#yearTo'), fill = $('#yearFill'), lbl = $('#yearRangeLabel');
+  if (yf) yf.value = String(S.yearFrom);
+  if (yt) yt.value = String(S.yearTo);
+  if (lbl) lbl.textContent = `${S.yearFrom} – ${S.yearTo} 年`;
+  if (fill) {
+    const left = ((S.yearFrom - min) / (max - min)) * 100;
+    const right = ((S.yearTo - min) / (max - min)) * 100;
+    fill.style.left = `${left}%`;
+    fill.style.width = `${Math.max(0, right - left)}%`;
+  }
+  const yp = $('#yearPresets');
+  if (yp) {
+    yp.querySelectorAll('button').forEach(btn => {
+      btn.classList.toggle('sel', S.yearFrom === +btn.dataset.a && S.yearTo === +btn.dataset.b);
+    });
+  }
+}
+
+$('#genre').onchange = e => { S.genre = e.target.value; updateCount(); };
+$('#collection').onchange = e => { S.collection = e.target.value; updateCount(); };
+$('#yearFrom').oninput = e => {
+  S.yearFrom = Math.min(parseInt(e.target.value, 10), S.yearTo);
+  syncYearSlider();
+  updateCount();
+};
+$('#yearTo').oninput = e => {
+  S.yearTo = Math.max(parseInt(e.target.value, 10), S.yearFrom);
+  syncYearSlider();
+  updateCount();
+};
+
+async function updateCount() {
+  try {
+    const q = new URLSearchParams(S);
+    const { count } = await api('/api/count?' + q);
+    const need = S.mode === 'survival' ? 20 : S.mode === 'challenge' ? 15 : S.questions;
+    $('#count').textContent = `共 ${count} 首`;
+    const barSum = $('#barSummary');
+    if (barSum) barSum.textContent = `${friendSelected ? '好友對戰' : MODE_LABELS[S.mode]} · ${LANG_LABELS[S.language]} · ${need} 題 · ${S.options} 選 1 · ${count} 首`;
+    const soloBtn = $('#solo');
+    if (soloBtn) soloBtn.textContent = friendSelected ? '▶ 建立好友對戰房' : `▶ 開始 · ${MODE_LABELS[S.mode]}`;
+    $('#warn').textContent = count < need ? `⚠️ 得 ${count} 首，唔夠 ${need} 題。揀多啲範圍或者擴充歌庫。` : '';
+    $('#solo').disabled = $('#create').disabled = count < need;
+  } catch {}
+}
+
+async function loadLB() {
+  const { entries } = await api('/api/leaderboard');
+  const medal = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+  $('#lb').innerHTML = entries.length
+    ? entries.slice(0, 12).map((e, i) => `<li><span>${medal(i)} ${esc(e.name)} <span class="muted tiny">（${e.correct}/${e.answered}）</span></span><strong>${e.score} 分</strong></li>`).join('')
+    : '<li class="muted" style="justify-content:center">未有紀錄，開一局搶頭位！</li>';
+}
+
+// Check ?room=XXXX invite link
+const urlParams = new URLSearchParams(location.search);
+const inviteRoom = urlParams.get('room');
+if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
+  $('#home').hidden = true;
+  const inv = $('#invite');
+  inv.hidden = false;
+  inv.innerHTML = `
+    <div class="card invite-card">
+      <div class="side-label">收到好友對戰邀請</div>
+      <div class="code">${esc(inviteRoom)}</div>
+      <p class="muted small">輸入暱稱即刻加入房間</p>
+      <label class="field" style="text-align:left;margin-top:14px">
+        <span>你個名</span>
+        <input id="invName" maxlength="16" placeholder="輸入暱稱" autofocus>
+      </label>
+      <button id="invJoin" class="btn-primary big">加入房間 ${esc(inviteRoom)}</button>
+      <button id="invHome" class="btn-ghost big">回到首頁</button>
+    </div>`;
+  $('#invJoin').onclick = async () => {
+    const name = $('#invName').value.trim();
+    if (!name) return toast('一定要填暱稱');
+    try {
+      const j = await api(`/api/rooms/${inviteRoom}/join`, { name });
+      inv.hidden = true;
+      enter(j);
+    } catch (e) { toast(e.message); }
+  };
+  $('#invHome').onclick = () => { location.href = '/'; };
+}
+
+(async () => {
+  try {
+    stats = await api('/api/stats');
+    $('#totalBadge').textContent = `${stats.total} 首 · Apple / Deezer / QQ`;
+    $('#sourceNote').textContent = stats.fallbackNote || '';
+  } catch {}
+  renderSettings();
+  loadLB();
+})();
+
+// Room state
+let code = null, playerId = null, room = null, poll = null;
+let removed = new Set(), playedRound = -1, clipTimer = null, clipStartedAt = 0, clipDurationMs = 0;
+let countdownTimer = null, autoPlayedCountdownRound = -1, autoPlayAttemptedRound = -1;
+let audioUnlocked = false;
+
+function unlockAudio() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {
+      const ctx = new Ctx();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    }
+    // Brief silent play on the <audio> element to satisfy iOS/Safari autoplay policy
+    const prevMuted = audio.muted;
+    audio.muted = true;
+    const p = audio.play();
+    if (p && p.then) {
+      p.then(() => { audio.pause(); audio.muted = prevMuted; }).catch(() => { audio.muted = prevMuted; });
+    } else {
+      audio.muted = prevMuted;
+    }
+  } catch {}
+}
+
+async function enter(j) {
+  code = j.code; playerId = j.playerId; room = j.room;
+  $('#home').hidden = true; $('#invite').hidden = true; $('#room').hidden = false;
+  history.replaceState(null, '', room.solo ? '/' : `/?room=${code}`);
+  renderRoom();
+  clearInterval(poll);
+  poll = setInterval(refresh, 1000);
+}
+
+async function refresh() {
+  if (!code) return;
+  try {
+    const j = await api(`/api/rooms/${code}?playerId=${playerId}`);
+    const before = room && room.current;
+    const beforePhase = room && room.round && room.round.phase;
+    room = j.room;
+    if (before !== room.current) {
+      removed = new Set();
+      stopClip();
+      autoPlayAttemptedRound = -1;
+    }
+    // Avoid nuking lobby focus while host is typing/selecting in <select>
+    if (room.phase === 'lobby' && document.activeElement && document.activeElement.closest('#hostSettings')) {
+      return;
+    }
+    if (beforePhase !== (room.round && room.round.phase) || room.phase !== 'playing' || !$('#room .game-wrap')) {
+      renderRoom();
+    } else {
+      updateLiveGameHUD();
+    }
+  } catch { clearInterval(poll); }
+}
+
+function stopClip() {
+  clearTimeout(clipTimer);
+  clipDurationMs = 0;
+  audio.pause();
+}
+
+$('#solo').onclick = async () => {
+  unlockAudio();
+  if (friendSelected) {
+    const nm = $('#name');
+    if (!nm.value.trim()) { nm.focus(); return toast('多人一定要填暱稱'); }
+    try { enter(await api('/api/rooms', { name: nm.value.trim(), settings: S })); } catch (e) { toast(e.message); }
+    return;
+  }
+  try {
+    const j = await api('/api/rooms', { solo: true, name: $('#name').value, settings: S });
+    await enter(j);
+    autoPlayAttemptedRound = -1;
+    await act('start');
+  } catch (e) { toast(e.message); }
+};
+$('#create').onclick = async () => {
+  const name = $('#name').value.trim();
+  if (!name) return toast('多人一定要填名');
+  try { enter(await api('/api/rooms', { name, settings: S })); } catch (e) { toast(e.message); }
+};
+$('#join').onclick = async () => {
+  const name = $('#name').value.trim();
+  if (!name) return toast('多人一定要填名');
+  const jc = $('#joinCode').value.trim();
+  if (!/^\d{4}$/.test(jc)) return toast('請輸入 4 位房間碼');
+  try { enter(await api(`/api/rooms/${jc}/join`, { name })); } catch (e) { toast(e.message); }
+};
+
+async function act(action, extra = {}) {
+  const j = await api(`/api/rooms/${code}/${action}`, { playerId, ...extra });
+  if (j.room) room = j.room;
+  if (j.left) { location.href = '/'; return j; }
+  renderRoom();
+  return j;
+}
+
+const PRAISE = s => s >= 8 ? '大癲' : s >= 6 ? '橄欖firm' : s >= 4 ? 'Legendary' : s >= 3 ? 'Godlike' : s >= 2 ? 'Excellent' : '';
+
+function renderHostSettingsHTML(st) {
+  return `
+    <div id="hostSettings" class="card">
+      <div class="side-label">房主即時改設定（全場同步）</div>
+      <div class="two-col">
+        <div class="group"><h3>模式</h3><select data-hs="mode">${Object.entries(MODE_LABELS).map(([k, v]) => `<option value="${k}" ${st.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="group"><h3>玩法</h3><select data-hs="play">${Object.entries(PLAY_LABELS).map(([k, v]) => `<option value="${k}" ${st.play === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      </div>
+      <div class="two-col">
+        <div class="group"><h3>歌曲語言</h3><select data-hs="language">${Object.entries(LANG_LABELS).map(([k, v]) => `<option value="${k}" ${st.language === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="group"><h3>難度</h3><select data-hs="tier">${Object.entries(TIER_LABELS).map(([k, v]) => `<option value="${k}" ${String(st.tier) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      </div>
+      <div class="two-col">
+        <div class="group"><h3>題數</h3><select data-hs="questions">${[5, 10, 15, 20].map(n => `<option value="${n}" ${st.questions === n ? 'selected' : ''}>${n} 題</option>`).join('')}</select></div>
+        <div class="group"><h3>答案選項</h3><select data-hs="options">${[4, 6, 8].map(n => `<option value="${n}" ${st.options === n ? 'selected' : ''}>${n} 個</option>`).join('')}</select></div>
+      </div>
+      <div class="two-col">
+        <div class="group"><h3>片段長度</h3><select data-hs="clipSeconds">${[3, 5, 8, 10, 15].map(n => `<option value="${n}" ${st.clipSeconds === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></div>
+        <div class="group"><h3>每題秒數</h3><select data-hs="seconds">${[10, 15, 20, 30].map(n => `<option value="${n}" ${st.seconds === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></div>
+      </div>
+    </div>`;
+}
+
+function updateLiveGameHUD() {
+  if (!room || !room.round) return;
+  const r = room.round;
+  const statusEl = $('#gameStatus');
+  if (r.phase === 'waiting' && r.countdownUntil > Date.now()) {
+    const sec = Math.max(1, Math.ceil((r.countdownUntil - Date.now()) / 1000));
+    const disc = $('#disc');
+    if (disc && !r.song) disc.textContent = String(sec);
+    if (statusEl) statusEl.textContent = `準備好！${sec} 秒後大家一齊開播`;
+  } else if (r.phase === 'playing') {
+    const remain = Math.max(0, (r.deadline - Date.now()) / 1000);
+    const bar = $('#room .bar i');
+    if (bar) bar.style.width = `${Math.min(100, (remain / room.settings.seconds) * 100)}%`;
+    if (statusEl) statusEl.innerHTML = `<span class="eq"><i></i><i></i><i></i></span>剩 ${remain.toFixed(1)} 秒`;
+  } else if (r.phase === 'reveal') {
+    const nx = $('#next');
+    if (nx) nx.textContent = `下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))}）`;
+  }
+  const ring = $('#ringFg');
+  if (ring && clipDurationMs > 0) {
+    const circ = 2 * Math.PI * 92;
+    const p = Math.min(1, (Date.now() - clipStartedAt) / clipDurationMs);
+    ring.style.strokeDashoffset = String(circ * (1 - p));
+    if (p >= 1) ring.style.strokeDashoffset = String(circ);
+  }
+}
+
+function renderRoom() {
+  if (!room) return;
+  const el = $('#room');
+  const me = room.players.find(p => p.id === playerId);
+  const isHost = room.hostId === playerId;
+  const helpWasOpen = Boolean($('#audioHelp') && $('#audioHelp').open);
+
+  if (room.phase === 'lobby') {
+    const inviteUrl = `${location.origin}/?room=${room.code}`;
+    el.innerHTML = `
+      <div class="card">
+        <div class="lobby-head">
+          <div>
+            <div class="side-label">對戰房間</div>
+            <div class="code">${room.code}</div>
+          </div>
+          <div class="row">
+            <button id="copyInvite" class="btn-accent">🔗 複製邀請連結</button>
+            <button id="leave" class="btn-ghost">離開房間</button>
+          </div>
+        </div>
+        <div class="summary-box" style="margin-top:12px">
+          <strong>這局的設定：</strong>${esc(summarizeSettings(room.settings))}
+          ${!isHost ? '<div class="muted tiny">等房主調整設定或開始對戰…</div>' : ''}
+        </div>
+      </div>
+      <div class="lobby-grid">
+        <div class="card">
+          <div class="side-label">玩家（${room.players.length}/20）</div>
+          <table>
+            ${room.players.map(p => `<tr><td>${p.isHost ? '👑 ' : '🎧 '}${esc(p.name)}${p.id === playerId ? ' <span class="muted small">（你）</span>' : ''}</td><td>${p.ready ? '✅ 已準備' : '⏳ 未準備'}</td></tr>`).join('')}
+          </table>
+          <button class="big" id="ready">${me.ready ? '取消準備' : '準備'}</button>
+          ${isHost
+            ? `<button class="btn-primary big" id="start">${room.players.length > 1 ? `開始對戰 · ${room.players.length} 人` : '開始（朋友未入，可先試玩）'}</button>`
+            : '<p class="muted small" style="text-align:center">等房主按開始…</p>'}
+        </div>
+        ${isHost ? renderHostSettingsHTML(room.settings) : `
+          <div class="card">
+            <div class="side-label">對戰規則</div>
+            <p class="muted small">• 每題開始前 3 秒同步倒數，大家一齊聽。</p>
+            <p class="muted small">• 速度＋連擊加分，最快答啱額外 +50 分。</p>
+            <p class="muted small">• 多人最後一題雙倍分！</p>
+            <p class="muted small">• 聽長一點會有分數折扣（×0.6／×0.35）。</p>
+            <p class="muted tiny">${esc(inviteUrl)}</p>
+          </div>`}
+      </div>`;
+    $('#copyInvite').onclick = async () => {
+      try { await navigator.clipboard.writeText(inviteUrl); toast('已複製邀請連結！'); }
+      catch { prompt('複製呢條連結俾朋友：', inviteUrl); }
+    };
+    $('#ready').onclick = () => act('ready');
+    $('#leave').onclick = () => act('leave');
+    const stBtn = $('#start');
+    if (stBtn) stBtn.onclick = () => { unlockAudio(); autoPlayAttemptedRound = -1; act('start').catch(e => toast(e.message)); };
+    if (isHost) {
+      el.querySelectorAll('[data-hs]').forEach(sel => {
+        sel.onchange = async () => {
+          const k = sel.dataset.hs;
+          const v = ['tier', 'questions', 'options', 'seconds', 'clipSeconds'].includes(k) ? +sel.value : sel.value;
+          const patch = { [k]: v };
+          try { await act('settings', { settings: patch }); toast('已同步設定'); }
+          catch (e) { toast(e.message); }
+        };
+      });
+    }
+    return;
+  }
+
+  if (room.phase === 'finished') {
+    stopClip();
+    el.innerHTML = `
+      <div class="card" style="max-width:760px;margin:0 auto">
+        <div class="side-label">🏆 最終結算</div>
+        <table>
+          <tr><th>排名</th><th>玩家</th><th>稱號</th><th>總分</th><th>答對</th><th>最佳連擊</th><th>平均用時</th></tr>
+          ${[...room.players].sort((a, b) => b.score - a.score).map((p, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${esc(p.name)}</td>
+              <td>${p.correct >= 8 ? '金曲之王' : p.correct >= 5 ? '耳熟能詳' : p.correct >= 3 ? '有啲料' : '再接再厲'}</td>
+              <td><strong>${p.score}</strong></td>
+              <td>${p.correct}/${p.answered}</td>
+              <td>${p.bestStreak}</td>
+              <td>${p.answered ? (p.totalMs / p.answered / 1000).toFixed(1) + '秒' : '-'}</td>
+            </tr>`).join('')}
+        </table>
+        <h3 style="margin-top:16px;font-size:14px;color:var(--gold)">逐題回顧</h3>
+        ${room.history.map((h, i) => `<p class="small" style="margin:5px 0">${i + 1}. ${h.results.some(x => x.correct) ? '✅' : '❌'} ${esc(h.song.title)} — ${esc(h.song.artist)}（${h.song.year}）</p>`).join('')}
+        <button class="btn-primary big" id="backHome">回主選單</button>
+      </div>`;
+    $('#backHome').onclick = () => { location.href = '/'; };
+    return;
+  }
+
+  const r = room.round;
+  const song = r.song;
+  const remain = r.phase === 'playing' ? Math.max(0, (r.deadline - Date.now()) / 1000) : room.settings.seconds;
+  const circ = 2 * Math.PI * 92;
+  const extDisc = r.myExtends === 0 ? '×0.6' : '×0.35';
+  const isCounting = r.phase === 'waiting' && r.countdownUntil > Date.now();
+  const countSec = isCounting ? Math.max(1, Math.ceil((r.countdownUntil - Date.now()) / 1000)) : 0;
+
+  el.innerHTML = `
+    <div class="game-wrap">
+      <div class="game-hud">
+        <button id="quit" class="btn-ghost">✕ 離開</button>
+        <span>第 <strong>${room.current + 1}/${room.total}</strong> 題</span>
+        ${r.isFinal ? '<span class="final-badge">尾題雙倍</span>' : ''}
+        <span>分數 <strong>${me.score}</strong></span>
+        <span>連擊 ${me.streak} ${PRAISE(me.streak)}</span>
+        ${room.settings.mode === 'survival' ? `<span>❤️ ${me.lives}</span>` : ''}
+      </div>
+      <div class="bar"><i style="width:${r.phase === 'playing' ? Math.min(100, (remain / room.settings.seconds) * 100) : 100}%"></i></div>
+      <div class="game-split">
+        <div class="game-stage-col">
+          <p id="gameStatus" class="muted small" style="text-align:center">${isCounting ? `準備好！${countSec} 秒後大家一齊開播` : r.phase === 'waiting' ? '自動開播中…（或撳黑膠）' : r.phase === 'playing' ? `<span class="eq"><i></i><i></i><i></i></span>剩 ${remain.toFixed(1)} 秒` : '開估'}</p>
+
+          <div class="disc-stage">
+            <svg class="disc-ring" viewBox="0 0 196 196">
+              <circle class="bg" cx="98" cy="98" r="92"></circle>
+              <circle id="ringFg" class="fg" cx="98" cy="98" r="92" stroke-dasharray="${circ}" stroke-dashoffset="${circ}"></circle>
+            </svg>
+            <div class="disc ${r.phase === 'playing' ? 'spin' : ''}" id="disc">
+              ${song && r.preview && r.preview.artwork ? `<img class="art-disc" src="${r.preview.artwork}" alt="">` : `<span class="disc-center">${isCounting ? countSec : '?'}</span>`}
+            </div>
+          </div>
+
+          ${song ? `
+            <div class="reveal-meta">
+              <h2>《${esc(song.title)}》</h2>
+              <p class="muted" style="margin:2px 0 6px">${esc(song.artist)}（${song.year}）</p>
+              ${r.preview && r.preview.trackUrl ? `<a href="${esc(r.preview.trackUrl)}" target="_blank" rel="noopener">${esc(r.preview.platform)} 聽完整版 ↗</a>` : ''}
+            </div>` : ''}
+
+          <p class="muted tiny" style="text-align:center">
+            ${r.preview ? `試聽來源：${esc(r.preview.platform)}` : '試聽來源：Apple Music / Deezer / QQ Music'} · 其他平台：後備
+          </p>
+
+          <div class="helper-row">
+            <button id="replayBtn" class="btn-ghost">↺ 重播</button>
+            ${r.phase === 'playing' && !r.myAnswer ? `<button id="extendBtn" class="btn-ghost">＋ 聽長一點（${extDisc}）</button>` : ''}
+          </div>
+          <div class="kbd-hint">快捷鍵：<kbd>Space</kbd> 重播 · <kbd>1–8</kbd> 作答 · <kbd>E</kbd> 聽長 · <kbd>Enter</kbd> 下一首</div>
+        </div>
+
+        <div class="game-deck-col">
+          <div class="opts">${r.options.map((o, i) => {
+            let cls = removed.has(i) ? 'removed' : '';
+            if (song) {
+              const right = room.settings.play === 'artist' ? o.label === song.artist : o.label === song.title;
+              if (right) cls = 'right';
+              else if (r.myAnswer && r.myAnswer.choice === i) cls = 'wrong';
+            }
+            return `<button data-i="${i}" class="${cls}" ${r.phase !== 'playing' || r.myAnswer || removed.has(i) ? 'disabled' : ''}><span class="opt-num">${i + 1}</span><span>${esc(o.label)}</span></button>`;
+          }).join('')}</div>
+
+          ${r.phase === 'playing' && !r.myAnswer && room.solo ? `
+            <div class="helper-row">
+              <button id="toolFifty" ${!r.tools.fifty ? 'disabled' : ''}>✂ 刪錯一半（${r.tools.fifty}）</button>
+              <button id="toolExtra" ${!r.tools.extra ? 'disabled' : ''}>⏱ 加時 5 秒（${r.tools.extra}）</button>
+              <button id="toolDouble" ${!r.tools.double ? 'disabled' : ''}>×2 雙倍分（${r.tools.double}）</button>
+            </div>` : ''}
+
+          <details id="audioHelp">
+            <summary>播唔到／沒聲音？</summary>
+            <div class="helper-row" style="margin-top:8px">
+              <button id="retry">重試播放</button>
+              <button id="diagBeep">播放測試音</button>
+              <button id="swap">免費換一首</button>
+              <button id="skip">跳過開估</button>
+            </div>
+            <div class="diag-box">
+              來源：${r.preview ? esc(r.preview.platform) : '未載入'} ｜ 音量：${Math.round(vol * 100)}%（${muted ? '已靜音' : '未靜音'}） ｜ 狀態：readyState=${audio.readyState} ｜ 位置：${audio.currentTime.toFixed(1)}s<br>
+              ${esc(room.fallbackNote || '')}
+            </div>
+          </details>
+
+          ${r.settlement ? `
+            <div class="card">
+              <div class="side-label">本題結算</div>
+              <table>
+                <tr><th>#</th><th>玩家</th><th>啱錯</th><th>秒數</th><th>揀咗</th><th>加分</th></tr>
+                ${r.settlement.map((s, i) => `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td>${esc(s.name)}</td>
+                    <td>${s.correct ? '✅' : '❌'} ${PRAISE(s.streak || 0)}</td>
+                    <td>${s.ms == null ? '-' : (s.ms / 1000).toFixed(1)}</td>
+                    <td>${esc(s.choiceLabel || '冇答')}</td>
+                    <td>+${s.points}${s.breakdown ? `<br><small class="muted">基${s.breakdown.base}+速${s.breakdown.speed}+連${s.breakdown.streakBonus}${s.breakdown.firstBonus ? `+搶${s.breakdown.firstBonus}` : ''}${s.breakdown.double > 1 ? ` ×${s.breakdown.double}` : ''}${s.breakdown.discount < 1 ? ` ×${s.breakdown.discount}` : ''}</small>` : ''}</td>
+                  </tr>`).join('')}
+              </table>
+              <button class="btn-primary big" id="next">下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))}）</button>
+            </div>` : ''}
+
+          ${!room.solo ? `
+            <div class="card">
+              <div class="side-label">玩家排名</div>
+              ${[...room.players].sort((a, b) => b.score - a.score).map((p, i) => `<p class="small" style="margin:4px 0">${i + 1}. ${p.isHost ? '👑 ' : ''}${esc(p.name)} — <strong>${p.score}</strong> 分 ${p.alive ? '' : '（出局觀戰）'}</p>`).join('')}
+            </div>` : ''}
+        </div>
+      </div>
+    </div>`;
+
+  if (helpWasOpen) { const h = $('#audioHelp'); if (h) h.open = true; }
+
+  $('#quit').onclick = async () => {
+    if (room.solo) {
+      const record = confirm('結束並計分入排行榜？\n取消＝離開唔計分');
+      await act('quit', { record });
+    } else await act('leave');
+  };
+  el.querySelectorAll('.opts button').forEach(b => b.onclick = async () => {
+    try { await act('answer', { choice: +b.dataset.i }); } catch (e) { toast(e.message); }
+  });
+
+  const play = () => playClip().catch(() => { const h = $('#audioHelp'); if (h) h.open = true; });
+  $('#disc').onclick = play;
+  $('#replayBtn').onclick = play;
+  $('#retry').onclick = play;
+  $('#diagBeep').onclick = playTestBeep;
+  $('#swap').onclick = () => { stopClip(); act('swap').catch(e => toast(e.message)); };
+  $('#skip').onclick = () => { stopClip(); act('skip').catch(e => toast(e.message)); };
+  const ext = $('#extendBtn');
+  if (ext) ext.onclick = async () => {
+    try {
+      const j = await act('extend');
+      await playClip((room.settings.clipSeconds + j.extendsUsed * 3) * 1000);
+    } catch (e) { toast(e.message); }
+  };
+  const nx = $('#next');
+  if (nx) nx.onclick = () => { stopClip(); act('advance'); };
+  const tf = $('#toolFifty');
+  if (tf) tf.onclick = async () => { const j = await act('tool', { tool: 'fifty' }); removed = new Set(j.removed || []); renderRoom(); };
+  const te = $('#toolExtra');
+  if (te) te.onclick = () => act('tool', { tool: 'extra' });
+  const td = $('#toolDouble');
+  if (td) td.onclick = () => act('tool', { tool: 'double' });
+
+  // Pre-fetch preview URL silently so clicking disc plays instantly inside user gesture
+  if (r.phase === 'waiting' && !r.preview && !prefetchingRounds.has(room.current)) {
+    prefetchingRounds.add(room.current);
+    api(`/api/rooms/${code}/preview`, { playerId }).then(j => {
+      if (room && room.round && !room.round.preview) {
+        room.round.preview = j.preview;
+        if (audio.src !== j.preview.url) {
+          audio.src = j.preview.url;
+          audio.load();
+        }
+        renderRoom();
+      }
+    }).catch(() => {
+      // No exact-matching preview found for this song: auto-swap (max 3 tries per round)
+      const tries = (autoSwapTries.get(room.current) || 0) + 1;
+      autoSwapTries.set(room.current, tries);
+      if (tries <= 3 && room && room.round && room.round.phase === 'waiting' && !room.round.myAnswer) {
+        prefetchingRounds.delete(room.current);
+        autoPlayAttemptedRound = -1;
+        act('swap').catch(() => {});
+      }
+    });
+  }
+
+  // Auto-play immediately in solo (no manual click needed) and after countdown in multiplayer
+  if (r.phase === 'waiting' && !isCounting && autoPlayAttemptedRound !== room.current) {
+    autoPlayAttemptedRound = room.current;
+    play().catch(() => {});
+  } else if (isCounting && autoPlayedCountdownRound !== room.current) {
+    autoPlayedCountdownRound = room.current;
+    clearTimeout(countdownTimer);
+    countdownTimer = setTimeout(() => {
+      if (room && room.round && room.round.phase === 'waiting') {
+        autoPlayAttemptedRound = room.current;
+        play();
+      }
+    }, Math.max(200, r.countdownUntil - Date.now()));
+  }
+  if (r.phase === 'reveal' && playedRound !== room.current) {
+    playedRound = room.current;
+    playClip(8000).catch(() => {});
+  }
+}
+
+const prefetchingRounds = new Set();
+const autoSwapTries = new Map();
+
+function primeAudio() {
+  try {
+    audio.muted = muted;
+    audio.volume = vol;
+    if (audio.paused && audio.src) {
+      const p = audio.play();
+      if (p && p.then) p.catch(() => {});
+    }
+  } catch {}
+}
+
+async function seekAudio(targetTime) {
+  if (targetTime <= 0) return;
+  if (audio.readyState >= 1) { try { audio.currentTime = targetTime; } catch {} return; }
+  await new Promise(resolve => {
+    const done = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', done); resolve(); };
+    audio.addEventListener('loadedmetadata', done, { once: true });
+    audio.addEventListener('error', done, { once: true });
+    setTimeout(done, 2500);
+  });
+  try { audio.currentTime = targetTime; } catch {}
+}
+
+async function playClip(ms) {
+  if (muted || vol === 0) toast('提醒：依家係靜音／音量 0%，撳右上角調高音量');
+  const r = room.round;
+  let pv = r.preview;
+  if (!pv) {
+    const j = await api(`/api/rooms/${code}/preview`, { playerId });
+    pv = j.preview;
+    room.round.preview = pv;
+    renderRoom();
+  }
+  audio.volume = vol;
+  audio.muted = muted;
+  if (audio.src !== pv.url) {
+    audio.src = pv.url;
+    audio.load();
+  }
+  if (audio.readyState >= 1 && audio.currentTime > 0.2) {
+    try { audio.currentTime = 0; } catch {}
+  }
+  try {
+    await audio.play();
+  } catch (err) {
+    if (err && err.name === 'NotAllowedError') {
+      toast('瀏覽器擋咗自動播放，請再撳一下黑膠唱片 🎵');
+    } else {
+      toast('播放失敗，已展開「播唔到？」');
+    }
+    throw err;
+  }
+  if (room.round.phase === 'waiting') await act('begin');
+  clipStartedAt = Date.now();
+  clipDurationMs = ms || room.settings.clipSeconds * 1000;
+  clearTimeout(clipTimer);
+  clipTimer = setTimeout(() => { audio.pause(); clipDurationMs = 0; }, clipDurationMs);
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (!room || room.phase !== 'playing' || !room.round) return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const r = room.round;
+  if (e.code === 'Space') { e.preventDefault(); const b = $('#replayBtn'); if (b) b.click(); }
+  else if (e.key === 'Enter' && r.phase === 'reveal') { const b = $('#next'); if (b) b.click(); }
+  else if ((e.key === 'e' || e.key === 'E') && r.phase === 'playing') { const b = $('#extendBtn'); if (b) b.click(); }
+  else if (/^[1-8]$/.test(e.key) && r.phase === 'playing' && !r.myAnswer) {
+    const idx = +e.key - 1;
+    const btn = document.querySelector(`.opts button[data-i="${idx}"]`);
+    if (btn && !btn.disabled) btn.click();
+  }
+});
+
+setInterval(updateLiveGameHUD, 150);
