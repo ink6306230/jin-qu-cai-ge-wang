@@ -6,6 +6,7 @@ const PUB = path.join(ROOT, 'public');
 const DATA_DIR = path.join(ROOT, 'data');
 const SONGS_FILE = path.join(DATA_DIR, 'songs.json');
 const zlib = require('zlib');
+const fsStore = require('./firestore-store');
 const LB_FILE = path.join(DATA_DIR, 'leaderboard.json');
 const ROOMS_FILE = path.join(DATA_DIR, 'rooms.json');
 const PORT = process.env.PORT || 3000;
@@ -284,7 +285,7 @@ function finish(room) {
   for (const p of room.players) {
     if (p.recorded) continue;
     p.recorded = true;
-    leaderboard.push({
+    const entry = {
       name: p.name,
       score: p.score,
       correct: p.correct,
@@ -293,7 +294,9 @@ function finish(room) {
       mode: room.settings.mode,
       language: room.settings.language,
       at: new Date().toISOString(),
-    });
+    };
+    leaderboard.push(entry);
+    fsStore.saveLeaderboardEntry(entry).catch(() => {});
   }
   leaderboard = leaderboard.sort((a, b) => b.score - a.score).slice(0, 100);
   saveLB();
@@ -423,7 +426,13 @@ async function preview(song) {
     if (song.previewSource !== data.platform) { song.previewSource = data.platform; dirty = true; }
     if (data.trackUrl && song.trackUrl !== data.trackUrl) { song.trackUrl = data.trackUrl; dirty = true; }
     if (data.itunesTrackId && song.itunesTrackId !== data.itunesTrackId) { song.itunesTrackId = data.itunesTrackId; dirty = true; }
-    if (dirty) saveSongs();
+    if (dirty) {
+      saveSongs();
+      fsStore.savePreviewCacheEntry(song.id, {
+        previewSource: song.previewSource,
+        itunesTrackId: song.itunesTrackId,
+      }).catch(() => {});
+    }
     return data;
   };
 
@@ -558,6 +567,11 @@ const server = http.createServer(async (req, res) => {
           fallbackNote: FALLBACK_NOTE,
           byLanguage: Object.fromEntries(LANGS.map(l => [l, songs.filter(s => s.language === l).length])),
           collections: Object.fromEntries(LANGS.map(l => [l, [...new Set(songs.filter(s => s.language === l).map(s => s.collection))]])),
+          genresByLanguage: Object.fromEntries(LANGS.map(l => {
+            const counts = {};
+            for (const s of songs) if (s.language === l) counts[s.genre] = (counts[s.genre] || 0) + 1;
+            return [l, Object.entries(counts).filter(([, c]) => c >= 5).map(([g]) => g)];
+          })),
         });
       }
       if (p === '/api/count') {
@@ -828,7 +842,32 @@ const server = http.createServer(async (req, res) => {
 
 const staticCache = new Map();
 
+async function hydrateFromFirestore() {
+  try {
+    const cacheMap = await fsStore.loadPreviewCache();
+    let applied = 0;
+    for (const s of songs) {
+      const hit = cacheMap.get(s.id);
+      if (!hit) continue;
+      if (hit.previewSource && !s.previewSource) { s.previewSource = hit.previewSource; applied++; }
+      if (hit.itunesTrackId && !s.itunesTrackId) s.itunesTrackId = hit.itunesTrackId;
+    }
+    const lb = await fsStore.loadLeaderboard();
+    if (lb && lb.length) {
+      leaderboard = lb;
+    }
+    if (applied || (lb && lb.length)) {
+      console.log(`Firestore hydrated: previewCache=${cacheMap.size} (applied=${applied}), leaderboard=${lb ? lb.length : 0}`);
+    }
+  } catch (e) {
+    console.warn('Firestore hydrate skipped:', e && e.message);
+  }
+}
+
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`金曲猜歌王 http://localhost:${PORT} songs=${songs.length}`));
+  server.listen(PORT, () => {
+    console.log(`金曲猜歌王 http://localhost:${PORT} songs=${songs.length}`);
+    hydrateFromFirestore();
+  });
 }
 module.exports = { server, rooms };

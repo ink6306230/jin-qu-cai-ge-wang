@@ -149,7 +149,13 @@ function renderSettings() {
   if (fp) fp.hidden = !friendSelected;
   $('#modeDesc').textContent = friendSelected ? '填寫暱稱後即可建立房間或輸入房號加入。' : '';
   chips($('#play'), [['title', '估歌名'], ['artist', '估歌手']], 'play');
-  chips($('#language'), Object.entries(LANG_LABELS), 'language', () => { S.collection = 'all'; });
+  chips($('#language'), Object.entries(LANG_LABELS), 'language', () => {
+    S.collection = 'all';
+    const avail = stats.genresByLanguage && stats.genresByLanguage[S.language];
+    if (avail && S.genre !== 'all' && S.genre !== 'tophits' && !avail.includes(S.genre)) {
+      S.genre = 'all';
+    }
+  });
 const TIER_DESC = {
   1: '輕度：歌手大熱主打、排行榜高位、超高收聽，人人都聽過。',
   2: '中度：排行榜前列歌曲、高下載／高收聽。',
@@ -163,7 +169,11 @@ const TIER_DESC = {
   chips($('#clip'), [3, 5, 8, 10, 15].map(n => [n, n + '秒']), 'clipSeconds');
   chips($('#seconds'), [10, 15, 20, 30].map(n => [n, n + '秒']), 'seconds');
   chips($('#options'), [4, 6, 8].map(n => [n, n + '個']), 'options');
-  $('#genre').innerHTML = GENRES.map(([v, l]) => `<option value="${v}" ${S.genre === v ? 'selected' : ''}>${l}</option>`).join('');
+  const availGenres = stats.genresByLanguage && stats.genresByLanguage[S.language];
+  const visibleGenres = availGenres
+    ? GENRES.filter(([v]) => v === 'all' || v === 'tophits' || availGenres.includes(v))
+    : GENRES;
+  $('#genre').innerHTML = visibleGenres.map(([v, l]) => `<option value="${v}" ${S.genre === v ? 'selected' : ''}>${l}</option>`).join('');
   const cols = stats.collections[S.language] || [];
   $('#collection').innerHTML = `<option value="all">全部合集</option>` + cols.map(c =>
     `<option ${S.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('');

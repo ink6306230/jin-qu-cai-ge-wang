@@ -8,7 +8,9 @@
     "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
-    "search": "Beyond 海闊天空"
+    "search": "Beyond 海闊天空",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 201575679
   },
   {
     "id": 2,
@@ -19,7 +21,9 @@
     "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
-    "search": "Beyond 光輝歲月"
+    "search": "Beyond 光輝歲月",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1464504134
   },
   {
     "id": 3,
@@ -30,7 +34,9 @@
     "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
-    "search": "Beyond 情人"
+    "search": "Beyond 情人",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 201576167
   },
   {
     "id": 4,
@@ -41,7 +47,9 @@
     "tier": 1,
     "genre": "rock",
     "collection": "香港樂隊",
-    "search": "Beyond 不再猶豫"
+    "search": "Beyond 不再猶豫",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1464504141
   },
   {
     "id": 5,
@@ -63,7 +71,9 @@
     "tier": 1,
     "genre": "pop",
     "collection": "90s 粵語經典",
-    "search": "張學友 吻別"
+    "search": "張學友 吻別",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1443431915
   },
   {
     "id": 7,
@@ -107,7 +117,9 @@
     "tier": 1,
     "genre": "pop",
     "collection": "港產影視原聲",
-    "search": "張國榮 追"
+    "search": "張國榮 追",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 160063866
   },
   {
     "id": 11,
@@ -162,7 +174,9 @@
     "tier": 1,
     "genre": "pop",
     "collection": "90s 粵語經典",
-    "search": "王菲 容易受傷的女人"
+    "search": "王菲 容易受傷的女人",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1463501768
   },
   {
     "id": 16,
@@ -173,7 +187,9 @@
     "tier": 1,
     "genre": "pop",
     "collection": "90s 粵語經典",
-    "search": "王菲 約定"
+    "search": "王菲 約定",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1721329449
   },
   {
     "id": 17,
@@ -184,7 +200,9 @@
     "tier": 1,
     "genre": "pop",
     "collection": "90s 粵語經典",
-    "search": "王菲 曖昧"
+    "search": "王菲 曖昧",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1721329441
   },
   {
     "id": 18,
@@ -195,7 +213,9 @@
     "tier": 1,
     "genre": "pop",
     "collection": "90s 粵語經典",
-    "search": "王菲 棋子"
+    "search": "王菲 棋子",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1443889917
   },
   {
     "id": 19,
@@ -217,7 +237,9 @@
     "tier": 1,
     "genre": "ballad",
     "collection": "Cantopop 抒情精選",
-    "search": "陳奕迅 富士山下"
+    "search": "陳奕迅 富士山下",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1720091290
   },
   {
     "id": 21,
@@ -228,7 +250,9 @@
     "tier": 1,
     "genre": "ballad",
     "collection": "Cantopop 抒情精選",
-    "search": "陳奕迅 明年今日"
+    "search": "陳奕迅 明年今日",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 651449678
   },
   {
     "id": 22,
@@ -239,7 +263,9 @@
     "tier": 1,
     "genre": "ballad",
     "collection": "Cantopop 抒情精選",
-    "search": "陳奕迅 K歌之王"
+    "search": "陳奕迅 K歌之王",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 651449679
   },
   {
     "id": 23,
@@ -250,7 +276,9 @@
     "tier": 1,
     "genre": "ballad",
     "collection": "Cantopop 抒情精選",
-    "search": "陳奕迅 單車"
+    "search": "陳奕迅 單車",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 667921841
   },
   {
     "id": 24,
@@ -261,7 +289,9 @@
     "tier": 1,
     "genre": "ballad",
     "collection": "Cantopop 抒情精選",
-    "search": "陳奕迅 浮誇"
+    "search": "陳奕迅 浮誇",
+    "previewSource": "Apple Music",
+    "itunesTrackId": 1442967096
   },
   {
     "id": 25,
