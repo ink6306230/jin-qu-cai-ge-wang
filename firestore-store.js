@@ -113,25 +113,34 @@ async function savePreviewCacheEntry(songId, info) {
 }
 
 async function loadLeaderboard() {
-  const j = await fsFetch(`${BASE}/leaderboard?pageSize=100`);
-  if (!j || !Array.isArray(j.documents)) return null;
-  return j.documents
-    .map(doc => fromFields(doc.fields))
-    .filter(e => e && typeof e.score === 'number')
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 100);
+  const doc = await fsFetch(`${BASE}/leaderboard/top10`);
+  if (doc && doc.fields && doc.fields.entriesJson && doc.fields.entriesJson.stringValue) {
+    try {
+      const parsed = JSON.parse(doc.fields.entriesJson.stringValue);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter(e => e && typeof e.score === 'number')
+          .sort((a, b) => b.score - a.score || String(b.at || '').localeCompare(String(a.at || '')))
+          .slice(0, 10);
+      }
+    } catch {}
+  }
+  return [];
 }
 
-async function saveLeaderboardEntry(entry) {
-  if (!entry) return;
-  const fields = {};
-  for (const [k, v] of Object.entries(entry)) {
-    fields[k] = toValue(v);
-  }
-  const docId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  await fsFetch(`${BASE}/leaderboard/${docId}`, {
+async function saveLeaderboardTop10(entries) {
+  const top10 = (Array.isArray(entries) ? entries : [])
+    .filter(e => e && typeof e.score === 'number')
+    .sort((a, b) => b.score - a.score || String(b.at || '').localeCompare(String(a.at || '')))
+    .slice(0, 10);
+  await fsFetch(`${BASE}/leaderboard/top10`, {
     method: 'PATCH',
-    body: JSON.stringify({ fields }),
+    body: JSON.stringify({
+      fields: {
+        entriesJson: toValue(JSON.stringify(top10)),
+        updatedAt: toValue(Date.now()),
+      },
+    }),
   });
 }
 
@@ -139,5 +148,5 @@ module.exports = {
   loadPreviewCache,
   savePreviewCacheEntry,
   loadLeaderboard,
-  saveLeaderboardEntry,
+  saveLeaderboardTop10,
 };

@@ -252,7 +252,7 @@ async function loadLB() {
   const { entries } = await api('/api/leaderboard');
   const medal = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
   $('#lb').innerHTML = entries.length
-    ? entries.slice(0, 12).map((e, i) => `<li><span>${medal(i)} ${esc(e.name)} <span class="muted tiny">（${e.correct}/${e.answered}）</span></span><strong>${e.score} 分</strong></li>`).join('')
+    ? entries.slice(0, 10).map((e, i) => `<li><span>${medal(i)} ${esc(e.name)} <span class="muted tiny">（${e.correct}/${e.answered}）</span></span><strong>${e.score} 分</strong></li>`).join('')
     : '<li class="muted" style="justify-content:center">未有紀錄，開一局搶頭位！</li>';
 }
 

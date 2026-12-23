@@ -394,10 +394,12 @@ function finish(room) {
       at: new Date().toISOString(),
     };
     leaderboard.push(entry);
-    fsStore.saveLeaderboardEntry(entry).catch(() => {});
   }
-  leaderboard = leaderboard.sort((a, b) => b.score - a.score).slice(0, 100);
+  leaderboard = leaderboard
+    .sort((a, b) => b.score - a.score || String(b.at || '').localeCompare(String(a.at || '')))
+    .slice(0, 10);
   saveLB();
+  fsStore.saveLeaderboardTop10(leaderboard).catch(() => {});
   touch(room);
 }
 
@@ -677,7 +679,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { count: pool(st).length });
       }
       if (p === '/api/leaderboard') {
-        return send(res, 200, { entries: leaderboard.slice(0, 50) });
+        return send(res, 200, { entries: leaderboard.slice(0, 10) });
       }
       if (p === '/api/rooms' && req.method === 'POST') {
         const b = await body(req);
