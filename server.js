@@ -237,6 +237,54 @@ function pickDiverse(cand, need, seenIds) {
   return shuffle(picked);
 }
 
+// Calibrated tier mix ratios per difficulty so each level feels clearly distinct while no song is unreachable
+const TIER_MIX = {
+  1: [[1, 1.00]],                               // 輕度：100% Top 100 國民金曲
+  2: [[2, 0.75], [3, 0.15], [1, 0.10]],         // 中度：75% Top 200/次主打 + 15% 重度 + 10% 暖場
+  3: [[3, 0.70], [4, 0.20], [2, 0.10]],         // 重度：70% 專輯曲/side track + 20% 印度 + 10% 中度
+  4: [[4, 0.80], [3, 0.20]],                    // 印度：80% 深水區冷門 + 20% 重度
+};
+
+function pickByDifficulty(st, need, seenIds) {
+  const isHot = HOT.test(st.collection) || st.genre === 'tophits';
+  const target = isHot ? 1 : st.tier;
+  const base = songs.filter(x =>
+    x.language === st.language &&
+    x.year >= st.yearFrom &&
+    x.year <= st.yearTo &&
+    (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
+    (st.collection === 'all' || x.collection === st.collection)
+  );
+  if (base.length < need) return [];
+  const mix = TIER_MIX[target] || [[target, 1.0]];
+  const chosen = [];
+  const chosenIds = new Set();
+  const chosenTitles = new Set();
+
+  for (const [tierVal, ratio] of mix) {
+    const quota = Math.max(1, Math.round(need * ratio));
+    const rem = need - chosen.length;
+    if (rem <= 0) break;
+    const take = Math.min(quota, rem);
+    const bucket = base.filter(x => x.tier === tierVal && !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
+    const got = pickDiverse(bucket, take, seenIds);
+    for (const s of got) {
+      chosen.push(s);
+      chosenIds.add(s.id);
+      const tk = normTitleKey(s.title);
+      if (tk) chosenTitles.add(tk);
+    }
+  }
+  if (chosen.length < need) {
+    const fallback = pool(st).filter(x => !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
+    for (const s of pickDiverse(fallback, need - chosen.length, seenIds)) {
+      chosen.push(s);
+      chosenIds.add(s.id);
+    }
+  }
+  return shuffle(chosen).slice(0, need);
+}
+
 function publicRoom(room, playerId) {
   const r = room.rounds[room.current];
   const me = room.players.find(p => p.id === playerId);
@@ -670,7 +718,8 @@ const server = http.createServer(async (req, res) => {
           const need = totalQ(st);
           if (cand.length < need) return send(res, 400, { error: `呢個範圍得 ${cand.length} 首，唔夠 ${need} 題` });
           const seen = new Set(recent.get(me.name) || []);
-          const picked = pickDiverse(cand, need, seen);
+          const picked = pickByDifficulty(st, need, seen);
+          if (picked.length < need) return send(res, 400, { error: `呢個範圍得 ${picked.length} 首，唔夠 ${need} 題` });
           recent.set(me.name, [...picked.map(x => x.id), ...(recent.get(me.name) || [])].slice(0, 100));
           room.rounds = picked.map((s, idx) => makeRound(room, s, idx));
           room.current = 0;
