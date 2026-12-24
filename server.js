@@ -204,12 +204,12 @@ function pool(st) {
   );
   // Each tier draws from its OWN difficulty band first; widen only when a narrow filter is short
   const orderByTier = {
-    1: [1, 2, 3, 4],
-    2: [2, 3, 1, 4],
-    3: [3, 4, 2, 1],
-    4: [4, 3, 2, 1],
+    1: [1, 2, 3, 4, 5],
+    2: [2, 1, 3, 4, 5],
+    3: [3, 4, 2, 5, 1],
+    4: [5, 4, 3, 2, 1],
   };
-  const order = orderByTier[target] || [target, 2, 3, 1, 4];
+  const order = orderByTier[target] || [target, 2, 3, 1, 4, 5];
   const out = [];
   for (const t of order) {
     for (const s of base) {
@@ -244,20 +244,20 @@ function similar(song, st, n, used) {
 
   // Hard tier filtering rules so players cannot eliminate fake answers by fame gap
   const tierMatch = t => {
-    if (targetTier === 4) return t === 4;           // 印度：優先純 Tier 4
-    if (targetTier === 3) return t === 3;           // 重度：優先純 Tier 3
-    if (targetTier === 2) return t === 2;           // 中度：優先純 Tier 2
-    return t === 1;                                  // 輕度：優先純 Tier 1
+    if (targetTier === 4) return t >= 4;             // 印度：優先 Tier 4/5
+    if (targetTier === 3) return t === 3;            // 重度：優先純 Tier 3
+    if (targetTier === 2) return t === 2;            // 中度：優先純 Tier 2
+    return t === 1;                                   // 輕度：優先純 Tier 1
   };
   const tierCompat = t => {
-    if (targetTier === 4) return t >= 3;            // 印度：嚴禁出現 Tier 1/2
-    if (targetTier === 3) return t >= 3;            // 重度：優先 Tier 3/4，唔出 Tier 1
-    if (targetTier === 2) return t === 2 || t === 3;// 中度：優先 Tier 2/3，唔出 Tier 1/4
-    return t <= 2;                                   // 輕度：優先 Tier 1/2，唔出 Tier 3/4
+    if (targetTier === 4) return t >= 3;             // 印度：優先 Tier 3/4/5，唔出 Tier 1/2
+    if (targetTier === 3) return t === 3 || t === 4; // 重度：優先 Tier 3/4，唔出 Tier 1
+    if (targetTier === 2) return t === 1 || t === 2; // 中度：優先 Tier 1/2
+    return t <= 2;                                    // 輕度：優先 Tier 1/2，唔出 Tier 3/4/5
   };
   const tierSafe = t => {
-    if (targetTier >= 3) return t >= 2;             // 重度／印度最後防線仍盡量唔出 Tier 1
-    return t <= 3;                                   // 輕度／中度盡量唔出 Tier 4
+    if (targetTier >= 3) return t >= 2;              // 重度／印度最後防線仍唔出 Tier 1
+    return t <= 3;                                    // 輕度／中度盡量唔出 Tier 4/5
   };
 
   const tiers = [
@@ -457,10 +457,10 @@ function pickDiverse(cand, need, seenIds, balanceDecades = false) {
 
 // Rebalanced difficulty mixes: deep replayable pools + clear difficulty step-up across 輕 / 中 / 重 / 印度
 const TIER_MIX = {
-  1: [[1, 1.0]],                           // 輕度：100% 純 Tier 1（真正主打／最多人識）
-  2: [[2, 0.70], [1, 0.25], [3, 0.05]],    // 中度：減少 T2、加多 T1 主打，少量 T3 專輯曲
-  3: [[3, 0.80], [4, 0.20]],               // 重度：80% 專輯曲／side track + 20% 深水區
-  4: [[4, 0.85], [3, 0.15]],               // 印度：85% 深水區冷門 + 15% 罕見專輯曲
+  1: [[1, 1.0]],                           // 輕度：100% Tier 1（主流 Top 100 歌手首 34 首）
+  2: [[2, 0.75], [1, 0.25]],               // 中度：主力 Tier 2（主流 Top 200／第 35–70 首）+ 25% Tier 1
+  3: [[3, 0.70], [4, 0.30]],               // 重度：主力 Tier 3（任意榜單 Top 100 首 34 首）+ 30% Tier 4
+  4: [[5, 0.60], [4, 0.40]],               // 印度：主力 Tier 5（第 70 首打後）+ 40% Tier 4
 };
 
 function pickForLang(langBase, need, mix, seenIds, balanceDecades, chosenIds, chosenTitles) {
@@ -479,9 +479,9 @@ function pickForLang(langBase, need, mix, seenIds, balanceDecades, chosenIds, ch
     }
   }
   if (gotAll.length < need) {
-    // Fall back strictly by nearest tier (e.g. for Tier 1: T2 -> T3 -> T4), preferring highest popularity
+    // Fall back strictly by nearest tier (across 1..5), preferring highest popularity
     const primaryTier = mix[0] ? mix[0][0] : 2;
-    const tierOrder = [1, 2, 3, 4].sort((a, b) => Math.abs(a - primaryTier) - Math.abs(b - primaryTier) || a - b);
+    const tierOrder = [1, 2, 3, 4, 5].sort((a, b) => Math.abs(a - primaryTier) - Math.abs(b - primaryTier) || a - b);
     for (const t of tierOrder) {
       const rem = need - gotAll.length;
       if (rem <= 0) break;
