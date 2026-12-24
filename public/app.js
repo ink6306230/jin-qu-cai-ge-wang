@@ -1130,7 +1130,16 @@ function renderRoom() {
           <div class="helper-row">
             <button id="replayBtn" class="btn-ghost">↺ 重播</button>
             ${r.phase === 'playing' && !r.myAnswer ? `<button id="extendBtn" class="btn-ghost">＋ 聽長一點（${extDisc}）</button>` : ''}
+            ${isReveal && song ? `<button id="reportBtn" class="btn-ghost">🚩 報錯</button>` : ''}
           </div>
+          ${isReveal && song ? `
+            <div id="reportMenu" class="report-menu" hidden>
+              <div class="muted tiny" style="width:100%;text-align:center;margin-bottom:4px">揀問題類型（一撳即送）：</div>
+              <button type="button" data-rr="wrong_lang">錯語言（粵/華）</button>
+              <button type="button" data-rr="wrong_audio">播錯歌／封面</button>
+              <button type="button" data-rr="wrong_tier">難度唔啱／太冷門</button>
+              <button type="button" data-rr="bad_option">重複／標題有問題</button>
+            </div>` : ''}
           <div class="kbd-hint">快捷鍵：<kbd>Space</kbd> 重播 · <kbd>1–8</kbd> 作答 · <kbd>E</kbd> 聽長 · <kbd>Enter</kbd> 下一首</div>
         </div>
 
@@ -1226,6 +1235,34 @@ function renderRoom() {
   $('#disc').onclick = play;
   $('#replayBtn').onclick = play;
   $('#retry').onclick = play;
+  const rpBtn = $('#reportBtn');
+  const rpMenu = $('#reportMenu');
+  if (rpBtn && rpMenu && song) {
+    rpBtn.onclick = () => { rpMenu.hidden = !rpMenu.hidden; };
+    rpMenu.querySelectorAll('[data-rr]').forEach(btn => {
+      btn.onclick = async () => {
+        rpMenu.hidden = true;
+        rpBtn.disabled = true;
+        rpBtn.textContent = '✓ 已回報';
+        try {
+          await api('/api/report', {
+            songId: song.id,
+            title: song.title,
+            artist: song.artist,
+            language: song.language,
+            tier: song.tier,
+            reason: btn.dataset.rr,
+            previewUrl: (r.preview && r.preview.trackUrl) || '',
+          });
+          toast('多謝回報！已記錄，我哋會自動更新 🙏');
+        } catch (e) {
+          rpBtn.disabled = false;
+          rpBtn.textContent = '🚩 報錯';
+          toast('回報失敗：' + e.message);
+        }
+      };
+    });
+  }
   $('#diagBeep').onclick = playTestBeep;
   $('#swap').onclick = () => {
     stopClip();

@@ -506,77 +506,93 @@ input:focus, select:focus { outline: none; border-color: var(--mint); box-shadow
 .opts button.removed { opacity: 0.22; text-decoration: line-through; }
 
 .helper-row { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+/* Hide top brand banner during active gameplay to maximize vertical space */
+body.in-game .topbar { display: none; }
+body.in-game main { padding-top: 10px; padding-bottom: 18px; }
 /* Desktop PC balanced large answer cards + full 下一首 visibility + viewport breathing room */
 @media (min-width: 1024px) {
   body.in-game main {
-    padding: clamp(16px, 2.4vh, 30px) clamp(28px, 3.5vw, 56px) clamp(18px, 2.6vh, 34px);
-  }
-  body.in-game #room {
-    min-height: calc(100vh - clamp(36px, 5vh, 64px));
+    padding: clamp(14px, 2vh, 26px) clamp(28px, 3vw, 52px) clamp(16px, 2.2vh, 28px);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
     justify-content: center;
   }
-  .game-wrap { width: 100%; max-width: min(92vw, 1720px); }
+  body.in-game #room {
+    width: 100%;
+    min-height: calc(100vh - clamp(30px, 4.2vh, 54px));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .game-wrap { width: 100%; max-width: min(94vw, 1760px); margin: 0 auto; }
   .game-split {
-    grid-template-columns: clamp(380px, 30vw, 480px) 1fr;
-    gap: clamp(24px, 2.6vw, 44px);
+    grid-template-columns: clamp(390px, 30vw, 500px) 1fr;
+    gap: clamp(24px, 2.4vw, 42px);
     align-items: stretch;
-    margin-top: 12px;
+    margin-top: 14px;
   }
   .game-stage-col {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: clamp(20px, 2.2vh, 32px) clamp(20px, 2vw, 32px);
+    padding: clamp(24px, 3vh, 42px) clamp(22px, 2vw, 34px);
     border-radius: 26px;
   }
   .game-deck-col {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    gap: clamp(8px, 1vh, 14px);
   }
   .disc-stage {
-    width: clamp(190px, 22vh, 270px);
-    height: clamp(190px, 22vh, 270px);
-    margin: 10px auto 12px;
+    width: clamp(220px, 28vh, 320px);
+    height: clamp(220px, 28vh, 320px);
+    margin: 12px auto 14px;
   }
   .disc-ring {
-    width: clamp(190px, 22vh, 270px);
-    height: clamp(190px, 22vh, 270px);
+    width: clamp(220px, 28vh, 320px);
+    height: clamp(220px, 28vh, 320px);
   }
-  .disc { inset: 14px; font-size: clamp(48px, 4vw, 72px); }
-  .disc-stage::after { inset: 14px; }
-  .opts { gap: clamp(10px, 1.1vh, 14px) clamp(12px, 1.2vw, 18px); margin: 0 0 10px; }
+  .disc { inset: 16px; font-size: clamp(54px, 4.5vw, 82px); }
+  .disc-stage::after { inset: 16px; }
+  .opts { gap: clamp(12px, 1.4vh, 18px) clamp(14px, 1.4vw, 22px); margin: 0 0 8px; }
   .opts button {
-    min-height: clamp(68px, 8.2vh, 94px);
-    padding: clamp(10px, 1.1vh, 16px) clamp(16px, 1.5vw, 24px);
-    font-size: clamp(17px, 1.25vw, 22px);
+    min-height: clamp(86px, 12.2vh, 132px);
+    padding: clamp(14px, 1.6vh, 22px) clamp(18px, 1.8vw, 28px);
+    font-size: clamp(19px, 1.45vw, 26px);
     font-weight: 700;
-    border-radius: 16px;
-    gap: 14px;
-    line-height: 1.22;
+    border-radius: 18px;
+    gap: 16px;
+    line-height: 1.24;
   }
   .opts button .opt-num {
-    width: clamp(30px, 2.1vw, 38px);
-    height: clamp(30px, 2.1vw, 38px);
-    border-radius: 9px;
-    font-size: clamp(13px, 0.95vw, 16px);
+    width: clamp(34px, 2.4vw, 44px);
+    height: clamp(34px, 2.4vw, 44px);
+    border-radius: 10px;
+    font-size: clamp(14px, 1.05vw, 18px);
   }
-  .reveal-meta h2 { font-size: clamp(22px, 1.8vw, 32px); margin: 2px 0; }
-  .reveal-meta p { font-size: clamp(14px, 1vw, 16px); }
-  .helper-row { gap: 10px; margin: 6px 0; }
+  .reveal-meta h2 { font-size: clamp(24px, 1.9vw, 34px); margin: 2px 0; }
+  .reveal-meta p { font-size: clamp(14px, 1.05vw, 17px); }
+  .helper-row { gap: 10px; margin: 8px 0; }
   .helper-row button {
-    padding: clamp(9px, 0.9vh, 13px) clamp(18px, 1.5vw, 24px);
+    padding: clamp(9px, 1vh, 13px) clamp(18px, 1.5vw, 24px);
     font-size: clamp(14px, 1vw, 17px);
     border-radius: 12px;
   }
-  .game-deck-col details { margin: 6px 0 8px; }
-  .game-deck-col .card { padding: 12px 16px; margin-bottom: 0; border-radius: 16px; }
-  .game-deck-col table td, .game-deck-col table th { padding: 5px 6px; font-size: clamp(12.5px, 0.9vw, 14.5px); }
-  .game-deck-col .big { padding: 10px 14px; font-size: 15px; margin-top: 8px; border-radius: 12px; }
+  .game-deck-col details { margin: 4px 0 6px; }
+  .game-deck-col .card { padding: 12px 18px; margin-bottom: 0; border-radius: 16px; }
+  .game-deck-col table td, .game-deck-col table th { padding: 6px 8px; font-size: clamp(13px, 0.95vw, 15px); }
+  .game-deck-col .big { padding: 12px 16px; font-size: 16px; margin-top: 8px; border-radius: 12px; }
+  /* Compact smoothly during reveal so 本題結算 + full 下一首 button always fit with breathing room */
+  .game-wrap.is-reveal .disc-stage,
+  .game-wrap.is-reveal .disc-ring { width: clamp(165px, 20vh, 225px); height: clamp(165px, 20vh, 225px); }
+  .game-wrap.is-reveal .opts button {
+    min-height: clamp(60px, 8.2vh, 92px);
+    padding: clamp(10px, 1.1vh, 14px) clamp(16px, 1.5vw, 24px);
+    font-size: clamp(16.5px, 1.22vw, 22px);
+  }
 }
-/* Hide top brand banner during active gameplay to maximize vertical space */
-body.in-game .topbar { display: none; }
-body.in-game main { padding-top: 10px; padding-bottom: 18px; }
 @media (max-width: 640px) {
   .topbar { padding: 8px 14px; }
   .mini-disc { width: 28px; height: 28px; }
@@ -856,4 +872,27 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   .confetti-burst { display: none; }
   .hud-lives.life-lost { animation: none; }
 }
+
+.report-menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(15, 22, 42, 0.85);
+  border: 1px solid rgba(255, 196, 87, 0.35);
+}
+.report-menu[hidden] { display: none; }
+.report-menu button {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.14);
+  border: 1px solid rgba(255, 209, 102, 0.4);
+  color: #ffe9ad;
+  cursor: pointer;
+}
+.report-menu button:hover { background: rgba(255, 209, 102, 0.28); }
 

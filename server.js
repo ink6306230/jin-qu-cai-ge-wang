@@ -620,9 +620,15 @@ function artistTokens(song) {
   }
   return [...tokens].filter(t => t && t.length >= 2);
 }
+const ZH_VER_RE = /[(（\[【\s](?:國|國語|國語版|mandarin(?:\s*version)?|中文版)[)）\]】\s$]|(?:國語版|Mandarin\s*Version|\(國\)|\(國語\))/i;
+const YUE_VER_RE = /[(（\[【\s](?:粵|粵語|粵語版|cantonese(?:\s*version)?|廣東版|廣東話)[)）\]】\s$]|(?:粵語版|Cantonese\s*Version|\(粵\)|\(粵語\))/i;
+
 function isMatch(song, resArtist, resTitle) {
+  const rawTitle = String(resTitle || '');
+  if (song.language === 'yue' && ZH_VER_RE.test(rawTitle)) return false;
+  if (song.language === 'zh' && YUE_VER_RE.test(rawTitle)) return false;
   const ra = normText(resArtist);
-  const rt = normText(resTitle);
+  const rt = normText(rawTitle);
   const st = normText(song.title);
   if (!ra || !rt || !st) return false;
   const artistOk = artistTokens(song).some(tok => ra.includes(tok) || tok.includes(ra));
@@ -827,6 +833,42 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/api/leaderboard') {
         return send(res, 200, { entries: leaderboard.slice(0, 10) });
+      }
+      if (p === '/api/report' && req.method === 'POST') {
+        const b = await body(req);
+        const VALID_REASONS = new Set(['wrong_lang', 'wrong_audio', 'wrong_tier', 'bad_option', 'other']);
+        const reason = VALID_REASONS.has(b.reason) ? b.reason : 'other';
+        const songId = Number(b.songId) || 0;
+        const s = songId ? songById(songId) : null;
+        const entry = {
+          songId,
+          title: String((s && s.title) || b.title || '').slice(0, 120),
+          artist: String((s && s.artist) || b.artist || '').slice(0, 80),
+          language: String((s && s.language) || b.language || '').slice(0, 8),
+          tier: (s && s.tier) || Number(b.tier) || 0,
+          reason,
+          previewUrl: String(b.previewUrl || '').slice(0, 300),
+          note: String(b.note || '').slice(0, 200),
+          at: new Date().toISOString(),
+        };
+        const reportsFile = path.join(__dirname, 'data', 'reports.json');
+        let list = [];
+        try { list = JSON.parse(fs.readFileSync(reportsFile, 'utf8')); } catch {}
+        if (!Array.isArray(list)) list = [];
+        list.unshift(entry);
+        list = list.slice(0, 500);
+        try { fs.writeFileSync(reportsFile, JSON.stringify(list, null, 2)); } catch {}
+        if (reason === 'wrong_audio' && s) {
+          previewCache.delete(s.id);
+          delete s.itunesTrackId;
+        }
+        return send(res, 200, { ok: true, count: list.length });
+      }
+      if (p === '/api/reports') {
+        const reportsFile = path.join(__dirname, 'data', 'reports.json');
+        let list = [];
+        try { list = JSON.parse(fs.readFileSync(reportsFile, 'utf8')); } catch {}
+        return send(res, 200, { reports: Array.isArray(list) ? list : [] });
       }
       if (p === '/api/solo/start' && req.method === 'POST') {
         const b = await body(req);
