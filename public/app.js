@@ -221,7 +221,7 @@ function syncYearSlider() {
   }
 }
 
-$('#genre').onchange = e => { S.genre = e.target.value; updateCount(); };
+if ($('#genre')) $('#genre').onchange = e => { S.genre = e.target.value; updateCount(); };
 $('#collection').onchange = e => { S.collection = e.target.value; updateCount(); };
 $('#yearFrom').oninput = e => {
   S.yearFrom = Math.min(parseInt(e.target.value, 10), S.yearTo);
@@ -253,9 +253,9 @@ async function updateCount() {
       const wy = $('#widenYear');
       if (wy) wy.onclick = () => {
         S.yearFrom = 1990; S.yearTo = 2026;
-        if ($('#yFrom')) $('#yFrom').value = '1990';
-        if ($('#yTo')) $('#yTo').value = '2026';
-        syncYearUI(); updateCount();
+        if ($('#yearFrom')) $('#yearFrom').value = '1990';
+        if ($('#yearTo')) $('#yearTo').value = '2026';
+        syncYearSlider(); updateCount();
       };
       const wc = $('#widenCol');
       if (wc) wc.onclick = () => {
