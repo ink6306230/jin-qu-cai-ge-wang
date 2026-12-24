@@ -263,11 +263,37 @@ function similar(song, st, n, used) {
     base,
   ];
 
-  const normKey = x => st.play === 'artist' ? normArtistKey(x.artist) : normTitleKey(x.title);
+  const normKeys = x => {
+    if (st.play !== 'artist') {
+      const tk = normTitleKey(x.title);
+      return tk ? [tk] : [];
+    }
+    const raw = String(x.artist || '').toLowerCase();
+    const out = new Set();
+    const base = normArtistKey(raw);
+    if (base) out.add(base);
+    const re = /[\(\[（【]([^\)\]）】]+)[\)\]）】]/g;
+    let m;
+    while ((m = re.exec(raw))) {
+      const inner = m[1].replace(/feat\.?.*$|ft\.?.*$/i, '').replace(/[\s\-_.,·・'’]+/g, '').trim();
+      if (inner && inner.length >= 2) out.add(inner);
+    }
+    return [...out];
+  };
+  const labelKeys = s => {
+    if (st.play !== 'artist') {
+      const tk = normTitleKey(s);
+      return tk ? [tk] : [];
+    }
+    return normKeys({ artist: s });
+  };
   const picked = [];
   const pickedIds = new Set([song.id]);
-  const seenLabels = new Set([...used].map(s => st.play === 'artist' ? normArtistKey(s) : normTitleKey(s)).filter(Boolean));
-  for (const s of used) seenLabels.add(s);
+  const seenLabels = new Set();
+  for (const s of used) {
+    seenLabels.add(s);
+    for (const k of labelKeys(s)) seenLabels.add(k);
+  }
 
   for (const cand of tiers) {
     if (picked.length >= n) break;
@@ -275,12 +301,12 @@ function similar(song, st, n, used) {
     for (const x of ranked) {
       if (picked.length >= n) break;
       const lbl = val(x);
-      const key = normKey(x);
-      if (pickedIds.has(x.id) || (key && seenLabels.has(key)) || seenLabels.has(lbl)) continue;
+      const keys = normKeys(x);
+      if (pickedIds.has(x.id) || seenLabels.has(lbl) || keys.some(k => seenLabels.has(k))) continue;
       picked.push(x);
       pickedIds.add(x.id);
-      if (key) seenLabels.add(key);
       seenLabels.add(lbl);
+      for (const k of keys) seenLabels.add(k);
     }
   }
   return picked;

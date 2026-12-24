@@ -2035,8 +2035,25 @@ async function playClip(ms) {
       audio.src = pv.url;
       audio.load();
     }
-    if (audio.readyState >= 1 && audio.currentTime > 0.2) {
-      try { audio.currentTime = 0; } catch {}
+    const isArtistQuiz = room.settings.play === 'artist';
+    const targetClipSec = (ms || room.settings.clipSeconds * 1000) / 1000;
+    const getVocalOffset = () => {
+      if (!isArtistQuiz) return 0;
+      const dur = (audio.duration && isFinite(audio.duration) && audio.duration > 5) ? audio.duration : 30;
+      return Math.max(0, Math.min(8, Math.floor(dur - targetClipSec - 1)));
+    };
+    if (audio.readyState >= 1) {
+      const off = getVocalOffset();
+      if (off > 0 || audio.currentTime > 0.2) {
+        try { audio.currentTime = off; } catch {}
+      }
+    } else if (isArtistQuiz) {
+      const onMeta = () => {
+        if (myGen !== playGen) return;
+        const off = getVocalOffset();
+        if (off > 0) { try { audio.currentTime = off; } catch {} }
+      };
+      audio.addEventListener('loadedmetadata', onMeta, { once: true });
     }
     try {
       await audio.play();
