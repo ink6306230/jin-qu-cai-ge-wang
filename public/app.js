@@ -325,6 +325,7 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
 
 // Room state
 let code = null, playerId = null, room = null, poll = null;
+let soloMode = null; // non-null when playing true roomless solo mode
 let removed = new Set(), playedRound = -1, clipTimer = null, clipStartedAt = 0, clipDurationMs = 0;
 let countdownTimer = null, autoPlayedCountdownRound = -1, autoPlayAttemptedRound = -1;
 let audioUnlocked = false;
@@ -355,7 +356,313 @@ function unlockAudio() {
   } catch {}
 }
 
+// ---- True Roomless Solo Engine (100% client-side gameplay, zero polling) ----
+function soloPrefetchUpcoming() {
+  if (!soloMode || !room) return;
+  for (let offset = 1; offset <= 2; offset++) {
+    const idx = room.current + offset;
+    const rd = soloMode.rounds[idx];
+    if (!rd || rd.preview || rd._fetching) continue;
+    rd._fetching = true;
+    api('/api/solo/preview', { songId: rd.songId }).then(j => {
+      if (j && j.preview && j.preview.url) {
+        rd.preview = j.preview;
+        if (idx === room.current + 1) preloadNextSong(j.preview.url);
+      }
+    }).catch(() => {}).finally(() => { rd._fetching = false; });
+  }
+  const nxt = soloMode.rounds[room.current + 1];
+  if (nxt && nxt.preview && nxt.preview.url) preloadNextSong(nxt.preview.url);
+}
+
+function soloSyncRoundView() {
+  if (!soloMode || !room) return;
+  const rd = soloMode.rounds[room.current];
+  const me = room.players[0];
+  const isReveal = rd.phase === 'reveal' || room.phase === 'finished';
+  room.total = soloMode.rounds.length;
+  room.round = {
+    phase: rd.phase,
+    startedAt: rd.startedAt || 0,
+    countdownUntil: 0,
+    deadline: rd.deadline || 0,
+    revealUntil: rd.revealUntil || 0,
+    isFinal: !!rd.isFinal,
+    options: rd.options.map(o => ({ label: o.label })),
+    preview: rd.preview || null,
+    nextPreviewUrl: (soloMode.rounds[room.current + 1] && soloMode.rounds[room.current + 1].preview)
+      ? soloMode.rounds[room.current + 1].preview.url
+      : null,
+    myAnswer: rd.myAnswer || null,
+    myExtends: rd.myExtends || 0,
+    tools: me.tools,
+    song: isReveal ? rd.song : null,
+    settlement: isReveal ? [{
+      playerId: me.id,
+      name: me.name,
+      totalScore: me.score,
+      ...(rd.myAnswer || { choice: null, choiceLabel: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0 }),
+    }] : null,
+  };
+}
+
+function soloSubmitScore() {
+  if (!soloMode || soloMode.scoreSubmitted || !room) return;
+  const me = room.players[0];
+  if (!me || me.answered <= 0) return;
+  soloMode.scoreSubmitted = true;
+  api('/api/solo/score', {
+    name: me.name,
+    score: me.score,
+    correct: me.correct,
+    answered: me.answered,
+    bestStreak: me.bestStreak,
+    mode: room.settings.mode,
+    language: room.settings.language,
+  }).catch(() => {});
+}
+
+function soloReveal() {
+  if (!soloMode || !room) return;
+  const rd = soloMode.rounds[room.current];
+  if (!rd || rd.phase === 'reveal') return;
+  rd.phase = 'reveal';
+  rd.revealUntil = Date.now() + 8000;
+  const me = room.players[0];
+  if (!rd.myAnswer) {
+    rd.myAnswer = { choice: null, choiceLabel: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0 };
+    if (room.settings.mode === 'survival' && me.alive) {
+      me.lives--;
+      if (me.lives <= 0) me.alive = false;
+    }
+  } else if (!rd.myAnswer.correct && room.settings.mode === 'survival' && me.alive) {
+    me.lives--;
+    if (me.lives <= 0) me.alive = false;
+  }
+  room.history.push({
+    song: { title: rd.song.title, artist: rd.song.artist, year: rd.song.year },
+    results: [{ name: me.name, ...rd.myAnswer }],
+    anyCorrect: !!rd.myAnswer.correct,
+  });
+  soloSyncRoundView();
+}
+
+function soloFinish() {
+  if (!soloMode || !room || room.phase === 'finished') return;
+  room.phase = 'finished';
+  soloSubmitScore();
+  soloSyncRoundView();
+}
+
+function soloAdvance() {
+  if (!soloMode || !room) return;
+  const rd = soloMode.rounds[room.current];
+  if (rd && rd.phase !== 'reveal') return;
+  const me = room.players[0];
+  if (room.current + 1 >= soloMode.rounds.length || (room.settings.mode === 'survival' && !me.alive)) {
+    return soloFinish();
+  }
+  if (room.settings.mode === 'challenge' && (room.current + 1) % 5 === 0) {
+    const stageCorrect = room.history.slice(-5).reduce((a, h) => a + (h.anyCorrect ? 1 : 0), 0);
+    if (stageCorrect < 3) return soloFinish();
+  }
+  room.current++;
+  removed = new Set();
+  stopClip();
+  autoPlayAttemptedRound = -1;
+  autoPlayedCountdownRound = -1;
+  prefetchingRounds.delete(room.current);
+  autoSwapTries.delete(room.current);
+  soloSyncRoundView();
+  soloPrefetchUpcoming();
+}
+
+function startSoloLocal(data) {
+  soloMode = {
+    rounds: data.rounds.map(rd => ({
+      ...rd,
+      phase: 'waiting',
+      startedAt: 0,
+      deadline: 0,
+      revealUntil: 0,
+      myAnswer: null,
+      myExtends: 0,
+      toolsUsed: [],
+    })),
+    fallbackNote: data.fallbackNote || '',
+    scoreSubmitted: false,
+  };
+  code = 'SOLO';
+  playerId = 'solo';
+  room = {
+    code: 'SOLO',
+    solo: true,
+    phase: 'playing',
+    hostId: 'solo',
+    settings: data.settings,
+    players: [{
+      id: 'solo', name: data.name || '玩家', ready: true, score: 0, lives: 3, alive: true,
+      streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
+      tools: { fifty: 1, extra: 1, double: 1 }, isHost: true,
+    }],
+    current: 0,
+    total: soloMode.rounds.length,
+    round: null,
+    history: [],
+    fallbackNote: soloMode.fallbackNote,
+  };
+  soloSyncRoundView();
+  $('#home').hidden = true; $('#invite').hidden = true; $('#room').hidden = false;
+  history.replaceState(null, '', '/');
+  resetAudioFlow();
+  renderRoom();
+  soloPrefetchUpcoming();
+  clearInterval(poll);
+  poll = setInterval(soloTick, 250);
+}
+
+function soloTick() {
+  if (!soloMode || !room || room.phase !== 'playing') return;
+  const rd = soloMode.rounds[room.current];
+  if (!rd) return;
+  if (rd.phase === 'playing' && Date.now() >= rd.deadline) {
+    soloReveal();
+    renderRoom();
+    return;
+  }
+  if (rd.phase === 'reveal' && Date.now() >= rd.revealUntil) {
+    soloAdvance();
+    renderRoom();
+    return;
+  }
+  updateLiveGameHUD();
+}
+
+async function soloAct(action, extra = {}) {
+  if (!soloMode || !room) return null;
+  const rd = soloMode.rounds[room.current];
+  const me = room.players[0];
+
+  if (action === 'begin') {
+    if (rd && rd.phase === 'waiting') {
+      rd.phase = 'playing';
+      rd.startedAt = Date.now();
+      const clip = room.settings.clipSeconds * 1000;
+      const stage = room.settings.mode === 'challenge' ? Math.floor(room.current / 5) : 0;
+      rd.deadline = rd.startedAt + Math.max(clip, room.settings.seconds * 1000 - stage * 3000);
+      soloSyncRoundView();
+      soloPrefetchUpcoming();
+    }
+    renderRoom();
+    return { room };
+  }
+  if (action === 'extend') {
+    if (!rd || rd.phase !== 'playing') throw new Error('未播放');
+    rd.myExtends = (rd.myExtends || 0) + 1;
+    soloSyncRoundView();
+    renderRoom();
+    return { extendsUsed: rd.myExtends, room };
+  }
+  if (action === 'answer') {
+    if (!rd || rd.phase !== 'playing') throw new Error('未播放，唔可以作答');
+    if (rd.myAnswer) throw new Error('已經答咗');
+    const choice = +extra.choice;
+    const opt = rd.options[choice];
+    if (!opt) throw new Error('選項唔啱');
+    const correct = !!opt.isCorrect;
+    const ms = Math.max(0, Date.now() - rd.startedAt);
+    const stage = room.settings.mode === 'challenge' ? Math.floor(room.current / 5) : 0;
+    const mult = [1, 1.5, 2][stage] || 1;
+    let breakdown = null, points = 0;
+    if (correct) {
+      const base = 100;
+      const speed = Math.max(0, Math.round(100 * (1 - ms / Math.max(1000, rd.deadline - rd.startedAt))));
+      me.streak++;
+      me.bestStreak = Math.max(me.bestStreak, me.streak);
+      me.correct++;
+      const streakBonus = Math.min(50, (me.streak - 1) * 10);
+      const dbl = (rd.toolsUsed.includes('double') ? 2 : 1) * (rd.isFinal ? 2 : 1);
+      const extCount = rd.myExtends || 0;
+      const extDiscount = extCount === 0 ? 1 : extCount === 1 ? 0.6 : 0.35;
+      const discount = (rd.toolsUsed.includes('fifty') ? 0.8 : 1) * extDiscount;
+      points = Math.round((base + speed + streakBonus) * mult * dbl * discount);
+      breakdown = { base, speed, streakBonus, firstBonus: 0, mult, double: dbl, isFinal: !!rd.isFinal, discount: Number(discount.toFixed(2)) };
+    } else {
+      me.streak = 0;
+    }
+    me.answered++;
+    me.totalMs += ms;
+    me.score += points;
+    rd.myAnswer = { choice, choiceLabel: opt.label, correct, ms, points, breakdown, streak: me.streak };
+    soloReveal();
+    renderRoom();
+    return { room };
+  }
+  if (action === 'tool') {
+    if (!rd || rd.phase !== 'playing') throw new Error('播放後先用得道具');
+    const t = extra.tool;
+    if (!['fifty', 'extra', 'double'].includes(t)) throw new Error('未知道具');
+    if (!me.tools[t]) throw new Error('道具用晒');
+    me.tools[t]--;
+    if (!rd.toolsUsed.includes(t)) rd.toolsUsed.push(t);
+    let rem = [];
+    if (t === 'fifty') {
+      const wrong = rd.options.map((o, i) => i).filter(i => !rd.options[i].isCorrect);
+      rem = wrong.sort(() => Math.random() - 0.5).slice(0, Math.floor(wrong.length / 2));
+    }
+    if (t === 'extra') rd.deadline += 5000;
+    soloSyncRoundView();
+    renderRoom();
+    return { removed: rem, room };
+  }
+  if (action === 'skip') {
+    if (!rd || rd.phase === 'reveal') return { room };
+    soloReveal();
+    renderRoom();
+    return { room };
+  }
+  if (action === 'swap') {
+    const excludeIds = soloMode.rounds.map(x => x.songId);
+    const j = await api('/api/solo/swap', { settings: room.settings, excludeIds });
+    if (j && j.round) {
+      soloMode.rounds[room.current] = {
+        ...j.round,
+        index: room.current,
+        isFinal: rd.isFinal,
+        phase: 'waiting',
+        startedAt: 0,
+        deadline: 0,
+        revealUntil: 0,
+        myAnswer: null,
+        myExtends: 0,
+        toolsUsed: [],
+      };
+      removed = new Set();
+      stopClip();
+      autoPlayAttemptedRound = -1;
+      autoPlayedCountdownRound = -1;
+      previewPromises.delete(room.current);
+      prefetchingRounds.delete(room.current);
+      soloSyncRoundView();
+      renderRoom();
+    }
+    return { room };
+  }
+  if (action === 'advance') {
+    soloAdvance();
+    renderRoom();
+    return { room };
+  }
+  if (action === 'quit' || action === 'leave') {
+    if (extra.record) soloSubmitScore();
+    forceExitToHome();
+    return { left: true };
+  }
+  return { room };
+}
+
 async function enter(j) {
+  soloMode = null;
   code = j.code; playerId = j.playerId; room = j.room;
   $('#home').hidden = true; $('#invite').hidden = true; $('#room').hidden = false;
   history.replaceState(null, '', room.solo ? '/' : `/?room=${code}`);
@@ -365,7 +672,7 @@ async function enter(j) {
 }
 
 async function refresh() {
-  if (!code) return;
+  if (!code || soloMode) return;
   try {
     const j = await api(`/api/rooms/${code}?playerId=${playerId}`);
     const before = room && room.current;
@@ -436,10 +743,8 @@ $('#solo').onclick = async () => {
     return;
   }
   try {
-    const j = await api('/api/rooms', { solo: true, name: $('#name').value, settings: S });
-    resetAudioFlow();
-    await enter(j);
-    if (!j.room || j.room.phase !== 'playing') await act('start');
+    const j = await api('/api/solo/start', { name: $('#name').value, settings: S });
+    startSoloLocal(j);
   } catch (e) { toast(e.message); }
 };
 $('#create').onclick = async () => {
@@ -456,6 +761,7 @@ $('#join').onclick = async () => {
 };
 
 async function act(action, extra = {}) {
+  if (soloMode) return soloAct(action, extra);
   try {
     const j = await api(`/api/rooms/${code}/${action}`, { playerId, ...extra });
     if (j.room) room = j.room;
@@ -475,6 +781,7 @@ function forceExitToHome() {
   clearInterval(poll);
   resetAudioFlow();
   roomLostShown = false;
+  soloMode = null;
   code = null;
   playerId = null;
   room = null;
@@ -482,6 +789,11 @@ function forceExitToHome() {
 }
 
 async function leaveRoomSafely(action = 'leave', extra = {}) {
+  if (soloMode) {
+    if (extra.record) soloSubmitScore();
+    forceExitToHome();
+    return;
+  }
   clearInterval(poll);
   resetAudioFlow();
   document.body.classList.remove('in-game');
@@ -927,14 +1239,22 @@ function resetAudioFlow() {
 }
 
 function fetchRoundPreview(roundIdx) {
+  if (soloMode) {
+    const rd = soloMode.rounds[roundIdx];
+    if (rd && rd.preview && rd.preview.url) return Promise.resolve(rd.preview);
+  }
   if (previewPromises.has(roundIdx)) return previewPromises.get(roundIdx);
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error('preview timeout')), 10000);
   });
+  const req = soloMode
+    ? api('/api/solo/preview', { songId: soloMode.rounds[roundIdx] && soloMode.rounds[roundIdx].songId })
+    : api(`/api/rooms/${code}/preview`, { playerId });
   const p = Promise.race([
-    api(`/api/rooms/${code}/preview`, { playerId }).then(j => {
+    req.then(j => {
       if (!j || !j.preview || !j.preview.url) throw new Error('no preview');
+      if (soloMode && soloMode.rounds[roundIdx]) soloMode.rounds[roundIdx].preview = j.preview;
       return j.preview;
     }),
     timeout,

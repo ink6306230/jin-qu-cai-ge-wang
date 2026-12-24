@@ -803,6 +803,83 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/leaderboard') {
         return send(res, 200, { entries: leaderboard.slice(0, 10) });
       }
+      if (p === '/api/solo/start' && req.method === 'POST') {
+        const b = await body(req);
+        const st = settings(b.settings);
+        const name = String(b.name || '').trim().slice(0, 16) || '玩家';
+        const cand = pool(st);
+        const need = totalQ(st);
+        if (cand.length < need) return send(res, 400, { error: `呢個範圍得 ${cand.length} 首，唔夠 ${need} 題` });
+        const seen = new Set(recent.get(name) || []);
+        const picked = pickByDifficulty(st, need, seen);
+        if (picked.length < need) return send(res, 400, { error: `呢個範圍得 ${picked.length} 首，唔夠 ${need} 題` });
+        recent.set(name, [...picked.map(x => x.id), ...(recent.get(name) || [])].slice(0, 100));
+        const dummyRoom = { solo: true, settings: st, rounds: picked };
+        const rounds = picked.map((s, idx) => {
+          const rd = makeRound(dummyRoom, s, idx);
+          return {
+            index: idx,
+            songId: s.id,
+            isFinal: !!rd.isFinal,
+            options: rd.options.map(o => ({ label: o.label, isCorrect: o.songId === s.id })),
+            song: { id: s.id, title: s.title, artist: s.artist, year: s.year, language: s.language, genre: s.genre, collection: s.collection, tier: s.tier },
+            preview: null,
+          };
+        });
+        // Prefetch first 3 previews in parallel so round 1 starts quickly
+        await Promise.all(rounds.slice(0, 3).map(async rd => {
+          try {
+            const s = songById(rd.songId);
+            if (s) rd.preview = await Promise.race([preview(s), new Promise(r => setTimeout(() => r(null), 4000))]);
+          } catch {}
+        }));
+        return send(res, 200, { name, settings: st, rounds, fallbackNote: FALLBACK_NOTE });
+      }
+      if (p === '/api/solo/preview' && req.method === 'POST') {
+        const b = await body(req);
+        const s = songById(b.songId);
+        if (!s) return send(res, 404, { error: '搵唔到呢首歌' });
+        const pv = await preview(s);
+        if (!pv) return send(res, 502, { error: `試聽播唔到，可免費換歌或跳過（${FALLBACK_NOTE}）` });
+        return send(res, 200, { preview: pv });
+      }
+      if (p === '/api/solo/swap' && req.method === 'POST') {
+        const b = await body(req);
+        const st = settings(b.settings);
+        const exclude = new Set(Array.isArray(b.excludeIds) ? b.excludeIds : []);
+        const cand = pool(st).filter(x => !exclude.has(x.id));
+        if (!cand.length) return send(res, 400, { error: '無更多歌可以換' });
+        const s = cand[Math.floor(Math.random() * cand.length)];
+        const dummyRoom = { solo: true, settings: st, rounds: [s] };
+        const rd = makeRound(dummyRoom, s, 0);
+        const pv = await preview(s);
+        return send(res, 200, {
+          round: {
+            songId: s.id,
+            options: rd.options.map(o => ({ label: o.label, isCorrect: o.songId === s.id })),
+            song: { id: s.id, title: s.title, artist: s.artist, year: s.year, language: s.language, genre: s.genre, collection: s.collection, tier: s.tier },
+            preview: pv || null,
+          },
+        });
+      }
+      if (p === '/api/solo/score' && req.method === 'POST') {
+        const b = await body(req);
+        const answered = Math.max(0, Math.min(200, Math.floor(+b.answered || 0)));
+        if (answered <= 0) return send(res, 200, { saved: false, entries: leaderboard.slice(0, 10) });
+        const score = Math.max(0, Math.min(50000, Math.round(+b.score || 0)));
+        const correct = Math.max(0, Math.min(answered, Math.floor(+b.correct || 0)));
+        const bestStreak = Math.max(0, Math.min(answered, Math.floor(+b.bestStreak || 0)));
+        const mode = MODES.includes(b.mode) ? b.mode : 'classic';
+        const language = LANGS.includes(b.language) ? b.language : 'yue';
+        const name = String(b.name || '').trim().slice(0, 16) || '玩家';
+        leaderboard.push({ name, score, correct, answered, bestStreak, mode, language, at: new Date().toISOString() });
+        leaderboard = leaderboard
+          .sort((a, b) => b.score - a.score || String(b.at || '').localeCompare(String(a.at || '')))
+          .slice(0, 10);
+        saveLB();
+        fsStore.saveLeaderboardTop10(leaderboard).catch(() => {});
+        return send(res, 200, { saved: true, entries: leaderboard.slice(0, 10) });
+      }
       if (p === '/api/rooms' && req.method === 'POST') {
         const b = await body(req);
         const solo = !!b.solo;
