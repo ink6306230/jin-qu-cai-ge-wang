@@ -1104,18 +1104,22 @@ const server = http.createServer(async (req, res) => {
                 const nameTaken = room.players.some(x => x.id !== sameDev.id && x.name.trim().toLowerCase() === normName);
                 if (!nameTaken) sameDev.name = name;
               }
+              if (room.phase === 'playing') sameDev.ready = true;
               touch(room);
               return send(res, 200, { code: room.code, playerId: sameDev.id, rejoined: true, room: publicRoom(room, sameDev.id) });
             }
           }
           if (room.phase === 'finished') return send(res, 400, { error: '本局已結束，請等房主開新一局' });
-          // Mid-game fallback rejoin if same IP + same name lost session/cid
-          if (room.phase === 'playing' && ip) {
-            const sameIpName = room.players.find(x => x.ip && x.ip === ip && x.name.trim().toLowerCase() === normName);
-            if (sameIpName) {
-              if (cid) sameIpName.cid = cid;
+          // Mid-game rejoin: same IP + same name, OR reclaiming an unready seat with 0 answers (e.g. Wi-Fi <-> 5G switch)
+          if (room.phase === 'playing') {
+            const matchSeat = (ip && room.players.find(x => x.ip && x.ip === ip && x.name.trim().toLowerCase() === normName))
+              || room.players.find(x => !x.ready && x.answered === 0 && x.name.trim().toLowerCase() === normName);
+            if (matchSeat) {
+              if (cid) matchSeat.cid = cid;
+              if (ip) matchSeat.ip = ip;
+              matchSeat.ready = true;
               touch(room);
-              return send(res, 200, { code: room.code, playerId: sameIpName.id, rejoined: true, room: publicRoom(room, sameIpName.id) });
+              return send(res, 200, { code: room.code, playerId: matchSeat.id, rejoined: true, room: publicRoom(room, matchSeat.id) });
             }
           }
           if (room.players.length >= 20) return send(res, 400, { error: '房間已滿（20人）' });

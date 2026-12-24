@@ -412,6 +412,8 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
       const j = await api(`/api/rooms/${inviteRoom}/join`, { name, cid: clientId() });
       inv.hidden = true;
       enter(j);
+      if (j.rejoined) toast('已重新加入原位繼續遊戲 🎉');
+      else if (j.joinedMidGame) toast('已中途加入遊戲，一齊玩啦！');
     } catch (e) { toast(e.message); }
     finally { invBusy = false; if (btn) btn.disabled = false; }
   };
@@ -1092,7 +1094,12 @@ $('#join').onclick = async () => {
   if (!/^\d{4}$/.test(jc)) return toast('請輸入 4 位房間碼');
   roomActionBusy = true;
   const btn = $('#join'); if (btn) btn.disabled = true;
-  try { enter(await api(`/api/rooms/${jc}/join`, { name, cid: clientId() })); } catch (e) { toast(e.message); }
+  try {
+    const j = await api(`/api/rooms/${jc}/join`, { name, cid: clientId() });
+    enter(j);
+    if (j.rejoined) toast('已重新加入原位繼續遊戲 🎉');
+    else if (j.joinedMidGame) toast('已中途加入遊戲，一齊玩啦！');
+  } catch (e) { toast(e.message); }
   finally { roomActionBusy = false; if (btn) btn.disabled = false; }
 };
 
@@ -1600,6 +1607,7 @@ function renderRoom() {
     <div class="game-wrap ${isReveal ? 'is-reveal ' + outcomeCls : ''}">
       <div class="game-hud">
         <button id="quit" class="btn-ghost">✕ 離開</button>
+        ${!room.solo ? `<button id="hudRoomCode" class="btn-ghost" title="撳一下複製邀請連結">房 ${esc(room.code)}</button>` : ''}
         <span>第 <strong>${room.current + 1}/${room.total}</strong> 題</span>
         ${r.isFinal ? '<span class="final-badge">尾題雙倍</span>' : ''}
         <span>分數 <strong>${me.score}</strong></span>
@@ -1727,6 +1735,12 @@ function renderRoom() {
 
   if (helpWasOpen) { const h = $('#audioHelp'); if (h) h.open = true; }
 
+  const hrc = $('#hudRoomCode');
+  if (hrc) hrc.onclick = async () => {
+    const inviteUrl = `${location.origin}/?room=${room.code}`;
+    try { await navigator.clipboard.writeText(inviteUrl); toast(`已複製房號 ${room.code} 邀請連結`); }
+    catch { prompt('複製呢條連結俾朋友：', inviteUrl); }
+  };
   $('#quit').onclick = async () => {
     if (room.solo) {
       let record = false;
