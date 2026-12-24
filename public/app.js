@@ -243,7 +243,35 @@ async function updateCount() {
     if (barSum) barSum.textContent = `${friendSelected ? '好友對戰' : MODE_LABELS[S.mode]} · ${LANG_LABELS[S.language]} · ${need} 題 · ${S.options} 選 1 · ${count} 首`;
     const soloBtn = $('#solo');
     if (soloBtn) soloBtn.textContent = friendSelected ? '▶ 建立好友對戰房' : `▶ 開始 · ${MODE_LABELS[S.mode]}`;
-    $('#warn').textContent = count < need ? `⚠️ 得 ${count} 首，唔夠 ${need} 題。揀多啲範圍或者擴充歌庫。` : '';
+    const warnEl = $('#warn');
+    if (count < need) {
+      const btns = [];
+      if (S.yearFrom > 1990 || S.yearTo < 2026) btns.push('<button type="button" id="widenYear" class="btn-accent" style="padding:3px 9px;font-size:12px;margin-left:6px">放寬至全部年代</button>');
+      if (S.collection !== 'all') btns.push('<button type="button" id="widenCol" class="btn-accent" style="padding:3px 9px;font-size:12px;margin-left:6px">全部合集</button>');
+      if (S.genre !== 'all') btns.push('<button type="button" id="widenGenre" class="btn-accent" style="padding:3px 9px;font-size:12px;margin-left:6px">全部風格</button>');
+      warnEl.innerHTML = `⚠️ 呢個細範圍得 ${count} 首，唔夠 ${need} 題。${btns.join('')}`;
+      const wy = $('#widenYear');
+      if (wy) wy.onclick = () => {
+        S.yearFrom = 1990; S.yearTo = 2026;
+        if ($('#yFrom')) $('#yFrom').value = '1990';
+        if ($('#yTo')) $('#yTo').value = '2026';
+        syncYearUI(); updateCount();
+      };
+      const wc = $('#widenCol');
+      if (wc) wc.onclick = () => {
+        S.collection = 'all';
+        if ($('#collection')) $('#collection').value = 'all';
+        updateCount();
+      };
+      const wg = $('#widenGenre');
+      if (wg) wg.onclick = () => {
+        S.genre = 'all';
+        if ($('#genre')) $('#genre').value = 'all';
+        updateCount();
+      };
+    } else {
+      warnEl.textContent = '';
+    }
     $('#solo').disabled = $('#create').disabled = count < need;
   } catch {}
 }
