@@ -1773,23 +1773,31 @@ function renderRoom() {
 
   const setStatus = msg => { const el = $('#gameStatus'); if (el) el.textContent = msg; };
   let abortRetries = 0;
+  const showRecoveryControls = (msg) => {
+    setStatus(msg);
+    const h = $('#audioHelp');
+    if (h) h.open = true;
+  };
   const triggerAutoSwap = (targetIdx) => {
     if (!room || room.current !== targetIdx || !room.round || room.round.phase !== 'waiting' || room.round.myAnswer) return;
     const tries = (autoSwapTries.get(targetIdx) || 0) + 1;
     autoSwapTries.set(targetIdx, tries);
-    if (tries <= 3) {
-      setStatus(`搵唔到試聽，自動換歌中（${tries}/3）…`);
+    if (tries <= 5) {
+      setStatus(`搵唔到試聽，自動換歌中（${tries}/5）…`);
       stopClip();
       prefetchingRounds.delete(targetIdx);
       previewPromises.delete(targetIdx);
       autoPlayAttemptedRound = -1;
       autoPlayedCountdownRound = -1;
-      act('swap').catch(() => {
-        setStatus('搵唔到試聽，請撳「換歌」或「跳過」');
-      });
+      setTimeout(() => {
+        if (!room || room.current !== targetIdx || !room.round || room.round.phase !== 'waiting' || room.round.myAnswer) return;
+        act('swap').catch(() => {
+          showRecoveryControls('搵唔到試聽，請撳下面「免費換一首」或「跳過開估」');
+        });
+      }, 350);
     } else {
-      setStatus('搵唔到試聽，請撳「換歌」或「跳過」');
-      toast('連續 3 首搵唔到試聽，請手動「換歌」或「跳過」');
+      showRecoveryControls('連續 5 首搵唔到試聽，請撳下面「免費換一首」或「跳過開估」');
+      toast('連續 5 首搵唔到試聽，已展開「免費換一首／跳過開估」按鈕');
     }
   };
   const armAutoResume = (targetIdx) => {
@@ -1819,8 +1827,11 @@ function renderRoom() {
       }
       return;
     } else {
-      setStatus('試聽載入失敗，可撳黑膠重試、「換歌」或「跳過」');
-      const h = $('#audioHelp'); if (h) h.open = true;
+      if (room && room.round && room.round.phase === 'waiting' && !room.round.myAnswer) {
+        triggerAutoSwap(room.current);
+      } else {
+        showRecoveryControls('試聽載入失敗，可撳黑膠重試、「免費換一首」或「跳過開估」');
+      }
     }
   });
   $('#disc').onclick = play;
@@ -1857,13 +1868,22 @@ function renderRoom() {
   $('#diagBeep').onclick = playTestBeep;
   $('#swap').onclick = () => {
     stopClip();
+    autoSwapTries.delete(room.current);
     prefetchingRounds.delete(room.current);
     previewPromises.delete(room.current);
     autoPlayAttemptedRound = -1;
     autoPlayedCountdownRound = -1;
-    act('swap').catch(e => toast(e.message));
+    setStatus('換歌載入中…');
+    act('swap').catch(e => {
+      toast(e.message);
+      showRecoveryControls('換歌失敗，請再試或撳「跳過開估」');
+    });
   };
-  $('#skip').onclick = () => { stopClip(); act('skip').catch(e => toast(e.message)); };
+  $('#skip').onclick = () => {
+    stopClip();
+    autoSwapTries.delete(room.current);
+    act('skip').catch(e => toast(e.message));
+  };
   const ext = $('#extendBtn');
   if (ext) ext.onclick = async () => {
     try {
@@ -2126,6 +2146,28 @@ async function playClip(ms) {
       }
       throw err;
     }
+    // Wait for real audio frames before starting the answer countdown timer!
+    if (audio.readyState < 2 && !audio.error) {
+      await new Promise((resolve, reject) => {
+        const cleanup = () => {
+          audio.removeEventListener('playing', onOk);
+          audio.removeEventListener('canplay', onOk);
+          audio.removeEventListener('error', onErr);
+          clearTimeout(timer);
+        };
+        const onOk = () => { cleanup(); resolve(); };
+        const onErr = () => { cleanup(); reject(new Error('Audio load failed')); };
+        const timer = setTimeout(() => {
+          cleanup();
+          if (audio.readyState >= 2 && !audio.error) resolve();
+          else reject(new Error('Audio buffer timeout'));
+        }, 4500);
+        audio.addEventListener('playing', onOk, { once: true });
+        audio.addEventListener('canplay', onOk, { once: true });
+        audio.addEventListener('error', onErr, { once: true });
+      });
+    }
+    if (audio.error) throw new Error('Audio decode error');
     if (myGen !== playGen || !room || room.current !== targetRound || !room.round || room.phase === 'finished') {
       try { audio.pause(); } catch {}
       return;
@@ -2159,11 +2201,23 @@ audio.addEventListener('waiting', () => {
   if (st) st.textContent = '音軌緩衝中…';
 });
 audio.addEventListener('error', () => {
-  if (!audio.src || !room || room.phase !== 'playing') return;
+  if (!audio.src || !room || room.phase !== 'playing' || !room.round) return;
+  const r = room.round;
+  // Never let a failed audio stream keep counting down to "時間到"!
+  if (room.solo && soloMode && r.phase === 'playing' && !r.myAnswer && audio.currentTime < 0.8) {
+    const rd = soloMode.rounds[room.current];
+    if (rd && rd.phase === 'playing' && !rd.myAnswer) {
+      rd.phase = 'waiting';
+      rd.startedAt = 0;
+      rd.deadline = 0;
+      soloSyncRoundView();
+      renderRoom();
+    }
+  }
   const h = $('#audioHelp');
   if (h) h.open = true;
   const st = $('#gameStatus');
-  if (st) st.textContent = '呢首歌試聽檔出錯，請撳「免費換一首」或「跳過」';
+  if (st) st.textContent = '呢首歌試聽檔出錯（已暫停計時），請撳「免費換一首」或「跳過開估」';
 });
 
 // Keyboard shortcuts (use e.code so shortcuts work under Chinese IME, CapsLock & Numpad)

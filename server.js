@@ -74,6 +74,8 @@ const MODES = ['classic', 'buzzer', 'survival', 'challenge'];
 const HOT = /熱門|Hits|金曲/i;
 const FALLBACK_NOTE = '主要試聽：Apple Music／Deezer／QQ Music（按語言智能排序；其餘平台暫無免授權原唱直連）';
 const previewCache = new Map(); // songId -> { data, exp }
+const inFlightPreviews = new Map(); // songId -> Promise<preview|null>
+let appleBackoffUntil = 0; // Circuit breaker when iTunes Search returns 429/403
 const PREVIEW_TTL_MS = 15 * 60 * 1000;
 const ITUNES_COUNTRY = { yue: 'HK', zh: 'TW', ja: 'JP', ko: 'KR', en: 'US' };
 const LANG_SOURCES = {
@@ -83,6 +85,28 @@ const LANG_SOURCES = {
   ja: ['Apple Music', 'Deezer', 'QQ Music'],
   ko: ['Apple Music', 'Deezer', 'QQ Music'],
 };
+
+// Load vocal gender map (F / M / X) for gender-matched artist quiz distractors
+const ARTIST_GENDER_FILE = path.join(DATA_DIR, 'artist-gender.json');
+const ARTIST_GENDER = new Map();
+try {
+  const rawG = JSON.parse(fs.readFileSync(ARTIST_GENDER_FILE, 'utf8'));
+  for (const [k, v] of Object.entries(rawG)) {
+    if (k.startsWith('_')) continue;
+    const norm = String(k).toLowerCase().replace(/[\s\-_.,·・]+/g, '').trim();
+    if (norm) ARTIST_GENDER.set(norm, v);
+    const noParen = String(k).toLowerCase().replace(/[\(\[（【].*?[\)\]）】]/g, '').replace(/[\s\-_.,·・]+/g, '').trim();
+    if (noParen && !ARTIST_GENDER.has(noParen)) ARTIST_GENDER.set(noParen, v);
+  }
+} catch {}
+function artistGenderOf(artist) {
+  const raw = String(artist || '');
+  const full = raw.toLowerCase().replace(/[\s\-_.,·・]+/g, '').trim();
+  if (ARTIST_GENDER.has(full)) return ARTIST_GENDER.get(full);
+  const noParen = raw.toLowerCase().replace(/[\(\[（【].*?[\)\]）】]/g, '').replace(/[\s\-_.,·・]+/g, '').trim();
+  if (ARTIST_GENDER.has(noParen)) return ARTIST_GENDER.get(noParen);
+  return null;
+}
 const id = () => crypto.randomBytes(6).toString('hex');
 const code = () => {
   let c;
@@ -260,7 +284,7 @@ function similar(song, st, n, used) {
     return t <= 3;                                    // 輕度／中度盡量唔出 Tier 4/5
   };
 
-  const tiers = [
+  const baseTiers = [
     scopeBase.filter(x => tierMatch(x.tier)),
     base.filter(x => tierMatch(x.tier)),
     scopeBase.filter(x => tierCompat(x.tier)),
@@ -268,6 +292,18 @@ function similar(song, st, n, used) {
     base.filter(x => tierSafe(x.tier)),
     base,
   ];
+  const songGender = st.play === 'artist' ? artistGenderOf(song.artist) : null;
+  const tiers = songGender
+    ? [
+        ...baseTiers.map(arr => arr.filter(x => artistGenderOf(x.artist) === songGender)),
+        // Only fall back to untagged artists if same-gender pool is somehow exhausted (still exclude opposite F/M!)
+        ...baseTiers.map(arr => arr.filter(x => {
+          const g = artistGenderOf(x.artist);
+          return !g || g === songGender || g === 'X';
+        })),
+        base,
+      ]
+    : baseTiers;
 
   const normKeys = x => {
     if (st.play !== 'artist') {
@@ -681,11 +717,14 @@ function reveal(room) {
   touch(room);
 }
 
-async function fetchJSON(url, ms = 3500) {
+async function fetchJSON(url, ms = 4000) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
     const r = await fetch(url, { signal: c.signal, headers: { 'user-agent': 'jin-qu-cai-ge-wang-repo' } });
+    if ((r.status === 429 || r.status === 403) && url.includes('itunes.apple.com')) {
+      appleBackoffUntil = Date.now() + 45000;
+    }
     return r.ok ? await r.json() : null;
   } catch {
     return null;
@@ -701,6 +740,41 @@ function buildPreviewSources(song) {
   }
   return base;
 }
+
+const ARTIST_ALIAS_GROUPS = [
+  ['陳奕迅', '陈奕迅', 'Eason Chan'], ['張學友', '张学友', 'Jacky Cheung'], ['劉德華', '刘德华', 'Andy Lau'],
+  ['郭富城', 'Aaron Kwok'], ['黎明', 'Leon Lai'], ['張國榮', '张国荣', 'Leslie Cheung'],
+  ['張敬軒', '张敬轩', 'Hins Cheung'], ['林家謙', '林家谦', 'Terence Lam'], ['MC 張天賦', 'MC Cheung', '張天賦'],
+  ['容祖兒', '容祖儿', 'Joey Yung'], ['楊千嬅', '杨千嬅', 'Miriam Yeung'], ['鄭秀文', '郑秀文', 'Sammi Cheng'],
+  ['陳慧琳', '陈慧琳', 'Kelly Chen'], ['衛蘭', '卫兰', 'Janice Vidal'], ['謝安琪', '谢安琪', 'Kay Tse'],
+  ['古巨基', 'Leo Ku'], ['李克勤', 'Hacken Lee'], ['許志安', '许志安', 'Andy Hui'], ['梁漢文', '梁汉文', 'Edmond Leung'],
+  ['王菲', 'Faye Wong'], ['莫文蔚', 'Karen Mok'], ['林憶蓮', '林忆莲', 'Sandy Lam'], ['彭羚', 'Cass Phang'],
+  ['陳蕾', '陈蕾', 'Panther Chan'], ['洪嘉豪', 'Kaho Hung'], ['姜濤', '姜涛', 'Keung To'], ['盧瀚霆', '卢瀚霆', 'Anson Lo'],
+  ['馮允謙', '冯允谦', 'Jay Fung'], ['周國賢', '周国贤', 'Endy Chow'], ['陳柏宇', '陈柏宇', 'Jason Chan'],
+  ['周柏豪', 'Pakho Chau'], ['陳小春', '陈小春', 'Jordan Chan'], ['鄭伊健', '郑伊健', 'Ekin Cheng'],
+  ['周杰倫', '周杰伦', 'Jay Chou'], ['林俊傑', '林俊杰', 'JJ Lin'], ['鄧紫棋', '邓紫棋', 'G.E.M.', 'G.E.M.鄧紫棋'],
+  ['五月天', 'Mayday'], ['告五人', 'Accusefive'], ['韋禮安', '韦礼安', 'WeiBird'], ['周興哲', '周兴哲', 'Eric Chou'],
+  ['李榮浩', '李荣浩', 'Ronghao Li'], ['薛之謙', '薛之谦', 'Joker Xue'], ['毛不易', 'Mao Buyi'],
+  ['徐佳瑩', '徐佳莹', 'LaLa Hsu'], ['田馥甄', 'Hebe Tien'], ['蔡依林', 'Jolin Tsai', 'JOLIN蔡依林'],
+  ['蘇打綠', '苏打绿', 'Sodagreen'], ['張惠妹', '张惠妹', 'A-Mei', 'aMEI'], ['梁靜茹', '梁静茹', 'Fish Leong'],
+  ['孫燕姿', '孙燕姿', 'Stefanie Sun'], ['林宥嘉', 'Yoga Lin'], ['陶喆', 'David Tao'], ['王力宏', 'Wang Leehom'],
+  ['米津玄師', 'Kenshi Yonezu'], ['藤井風', 'Fujii Kaze'], ['宇多田ヒカル', 'Hikaru Utada'],
+  ['あいみょん', 'Aimyon'], ['優里', 'Yuuri'], ['星野源', 'Gen Hoshino'], ['Official髭男dism', 'Official HIGE DANdism'],
+  ['ヨルシカ', 'Yorushika'], ['ずっと真夜中でいいのに。', 'ZUTOMAYO'], ['緑黄色社会', 'Ryokuoushoku Shakai'],
+  ['安室奈美恵', 'Namie Amuro'], ['浜崎あゆみ', 'Ayumi Hamasaki'], ['倖田來未', 'Koda Kumi'],
+  ['中島美嘉', 'Mika Nakashima'], ['倉木麻衣', 'Mai Kuraki'], ['椎名林檎', 'Sheena Ringo'],
+  ['スピッツ', 'Spitz'], ['サザンオールスターズ', 'Southern All Stars'], ['いきものがかり', 'Ikimonogakari'],
+];
+const ARTIST_ALIAS_MAP = new Map();
+for (const grp of ARTIST_ALIAS_GROUPS) {
+  const norms = grp.map(g => String(g).toLowerCase().replace(/[\(\[（【].*?[\)\]）】]/g, ' ').replace(/[\s\-_.,'"!?~、。！？·・&＆:：\/]+/g, '').trim()).filter(Boolean);
+  for (const n of norms) {
+    const prev = ARTIST_ALIAS_MAP.get(n) || new Set();
+    for (const x of norms) prev.add(x);
+    ARTIST_ALIAS_MAP.set(n, prev);
+  }
+}
+const HAS_NATIVE_SCRIPT = /[\u3040-\u30ff\u4e00-\u9faf\uac00-\ud7af]/;
 
 function buildSearchQueries(song) {
   const cleanArtist = String(song.artist || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
@@ -732,6 +806,10 @@ function artistTokens(song) {
   if (song.search && song.title && song.search.endsWith(song.title)) {
     tokens.add(normText(song.search.slice(0, song.search.length - song.title.length)));
   }
+  for (const tok of [...tokens]) {
+    const aliases = ARTIST_ALIAS_MAP.get(tok);
+    if (aliases) for (const a of aliases) tokens.add(a);
+  }
   return [...tokens].filter(t => t && t.length >= 2);
 }
 const ZH_VER_RE = /[(（\[【\s](?:國|國語|國語版|mandarin(?:\s*version)?|中文版)[)）\]】\s$]|(?:國語版|Mandarin\s*Version|\(國\)|\(國語\))/i;
@@ -748,13 +826,24 @@ function isMatch(song, resArtist, resTitle) {
   if (!ra || !rt || !st) return false;
   const artistOk = artistTokens(song).some(tok => ra.includes(tok) || tok.includes(ra));
   const titleOk = rt === st || (st.length >= 2 && (rt.includes(st) || st.includes(rt)));
-  return artistOk && titleOk;
+  if (artistOk && titleOk) return true;
+  // Allow exact native-script title match when Deezer/Apple returns romanized/English artist name for CJK/JP/KR song
+  if (song.language !== 'en' && rt === st && st.length >= 2 && HAS_NATIVE_SCRIPT.test(song.title) && !HAS_NATIVE_SCRIPT.test(String(resArtist || ''))) {
+    return true;
+  }
+  return false;
 }
 
 async function preview(song) {
   const cached = previewCache.get(song.id);
   if (cached && cached.exp > Date.now()) return cached.data;
+  if (inFlightPreviews.has(song.id)) return inFlightPreviews.get(song.id);
+  const p = _resolvePreview(song).finally(() => inFlightPreviews.delete(song.id));
+  inFlightPreviews.set(song.id, p);
+  return p;
+}
 
+async function _resolvePreview(song) {
   const sources = buildPreviewSources(song);
   const queries = buildSearchQueries(song);
   const country = ITUNES_COUNTRY[song.language] || 'US';
@@ -775,12 +864,12 @@ async function preview(song) {
     return data;
   };
 
-  // Exact lookup fast path when we already know the iTunes trackId
-  if (song.itunesTrackId) {
-    const j = await fetchJSON(`https://itunes.apple.com/lookup?id=${encodeURIComponent(song.itunesTrackId)}&country=${country}`);
+  // Exact lookup fast path when we already know the iTunes trackId (skip while Apple is rate-limited)
+  if (song.itunesTrackId && Date.now() >= appleBackoffUntil) {
+    const j = await fetchJSON(`https://itunes.apple.com/lookup?id=${encodeURIComponent(song.itunesTrackId)}&country=${country}`, 4000);
     const hit = (j && j.results && j.results.find(x => x.previewUrl && isMatch(song, x.artistName, x.trackName))) || null;
-    if (!hit) {
-      // Stale / wrong cached id: drop it so we re-search properly
+    if (j && !hit) {
+      // Only drop stale id when Apple actually returned a valid JSON response (not on 429/timeout)
       delete song.itunesTrackId;
       saveSongs();
     }
@@ -796,7 +885,8 @@ async function preview(song) {
   }
 
   const tryApple = async url => {
-    const j = await fetchJSON(url, 2500);
+    if (Date.now() < appleBackoffUntil) throw new Error('backoff');
+    const j = await fetchJSON(url, 4000);
     const hit = j && j.results && j.results.find(x => x.previewUrl && isMatch(song, x.artistName, x.trackName));
     if (!hit) throw new Error('miss');
     return {
@@ -808,7 +898,7 @@ async function preview(song) {
     };
   };
   const tryDeezer = async url => {
-    const j = await fetchJSON(url, 2500);
+    const j = await fetchJSON(url, 4000);
     const hit = j && j.data && j.data.find(x => x.preview && isMatch(song, x.artist && x.artist.name, x.title));
     if (!hit) throw new Error('miss');
     return {
@@ -821,7 +911,7 @@ async function preview(song) {
   const tryQQ = async rawQuery => {
     const qqPost = async payload => {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 2500);
+      const t = setTimeout(() => ctrl.abort(), 3000);
       try {
         const r = await fetch('https://u.y.qq.com/cgi-bin/musicu.fcg', {
           method: 'POST',
@@ -869,12 +959,14 @@ async function preview(song) {
     };
   };
 
-  for (const rawQ of queries) {
+  for (let qi = 0; qi < queries.length; qi++) {
+    const rawQ = queries[qi];
     const q = encodeURIComponent(rawQ);
     const tasks = [];
-    if (sources.includes('Apple Music')) {
-      tasks.push(tryApple(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15&country=${country}`));
-      tasks.push(tryApple(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15`));
+    if (sources.includes('Apple Music') && Date.now() >= appleBackoffUntil) {
+      // Fire 1 Apple request per query (country-specific first, US only on fallback query) to halve rate-limit usage
+      const cParam = qi === 0 ? `&country=${country}` : '';
+      tasks.push(tryApple(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=15${cParam}`));
     }
     if (sources.includes('Deezer')) {
       tasks.push(tryDeezer(`https://api.deezer.com/search?q=${q}&limit=10`));
@@ -1067,17 +1159,22 @@ const server = http.createServer(async (req, res) => {
         const exclude = new Set(Array.isArray(b.excludeIds) ? b.excludeIds : []);
         const cid = /^[a-z0-9]{8,32}$/.test(String(b.cid || '')) ? `solo:${b.cid}` : '';
         const seen = new Set([...exclude, ...(cid ? (recent.get(cid) || []) : [])]);
-        let s = pickByDifficulty(st, 1, seen)[0];
-        if (!s) s = pickByDifficulty(st, 1, exclude)[0];
-        if (!s) {
-          const cand = pool(st).filter(x => !exclude.has(x.id));
+        let candidates = pickByDifficulty(st, 3, seen);
+        if (!candidates.length) candidates = pickByDifficulty(st, 3, exclude);
+        if (!candidates.length) {
+          const cand = shuffle(pool(st).filter(x => !exclude.has(x.id))).slice(0, 3);
           if (!cand.length) return send(res, 400, { error: '無更多歌可以換' });
-          s = cand[Math.floor(Math.random() * cand.length)];
+          candidates = cand;
+        }
+        let s = candidates[0];
+        let pv = null;
+        for (const candSong of candidates) {
+          const got = await Promise.race([preview(candSong), new Promise(r => setTimeout(() => r(null), 4000))]);
+          if (got) { s = candSong; pv = got; break; }
         }
         if (cid) recent.set(cid, [s.id, ...(recent.get(cid) || [])].slice(0, 100));
         const dummyRoom = { solo: true, settings: st, rounds: [s] };
         const rd = makeRound(dummyRoom, s, 0);
-        const pv = await preview(s);
         return send(res, 200, {
           round: {
             songId: s.id,
@@ -1273,6 +1370,9 @@ const server = http.createServer(async (req, res) => {
         }
         if (action === 'begin') {
           if (r && r.phase === 'waiting') {
+            if (!r.preview) {
+              return send(res, 200, { waitingCountdown: true, noPreview: true, room: publicRoom(room, me.id) });
+            }
             if (!room.solo && r.countdownUntil && Date.now() < r.countdownUntil - 200) {
               return send(res, 200, { waitingCountdown: true, room: publicRoom(room, me.id) });
             }
@@ -1372,14 +1472,21 @@ const server = http.createServer(async (req, res) => {
             reveal(room);
           } else {
             const used = new Set(room.rounds.map(x => x.songId));
-            let nextSong = pickByDifficulty(room.settings, 1, used)[0];
-            if (!nextSong) {
-              const cand = shuffle(pool(room.settings).filter(x => !used.has(x.id)));
-              nextSong = cand[0];
+            let candidates = pickByDifficulty(room.settings, 3, used);
+            if (!candidates.length) {
+              candidates = shuffle(pool(room.settings).filter(x => !used.has(x.id))).slice(0, 3);
             }
-            if (!nextSong) return send(res, 400, { error: '冇其他歌可換' });
-            room.rounds[room.current] = makeRound(room, nextSong, room.current);
-            prefetchRoomPreviews(room, room.current, 2);
+            if (!candidates.length) return send(res, 400, { error: '冇其他歌可換' });
+            let nextSong = candidates[0];
+            let pv = null;
+            for (const candSong of candidates) {
+              const got = await Promise.race([preview(candSong), new Promise(r => setTimeout(() => r(null), 4000))]);
+              if (got) { nextSong = candSong; pv = got; break; }
+            }
+            const nextRd = makeRound(room, nextSong, room.current);
+            if (pv) nextRd.preview = pv;
+            room.rounds[room.current] = nextRd;
+            prefetchRoomPreviews(room, room.current + 1, 1);
             touch(room);
           }
           return send(res, 200, { room: publicRoom(room, me.id) });
