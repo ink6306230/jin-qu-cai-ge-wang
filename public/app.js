@@ -941,10 +941,12 @@ async function enter(j) {
   poll = setInterval(refresh, 1000);
 }
 
+let pollErrors = 0;
 async function refresh() {
   if (!code || soloMode) return;
   try {
     const j = await api(`/api/rooms/${code}?playerId=${playerId}`);
+    pollErrors = 0;
     const before = room && room.current;
     const beforePhase = room && room.round && room.round.phase;
     room = j.room;
@@ -958,8 +960,9 @@ async function refresh() {
       autoSwapTries.delete(room.current);
     }
     if (room.phase === 'lobby' && $('#room .mp-lobby')) {
-      // Avoid nuking lobby focus/drag while host is interacting with settings
-      if (document.activeElement && document.activeElement.closest('#hostSettings')) return;
+      // Only skip re-render while host is actively using a <select> or <input> slider
+      const ae = document.activeElement;
+      if (ae && ae.closest('#hostSettings') && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT')) return;
       const sig = lobbySig(room);
       if (sig === lastLobbySig) return;
       lastLobbySig = sig;
@@ -976,7 +979,11 @@ async function refresh() {
     if (e && /房間唔存在|房間不存在|404/.test(String(e.message || ''))) {
       handleRoomLost();
     } else {
-      clearInterval(poll);
+      pollErrors++;
+      if (pollErrors >= 12) {
+        clearInterval(poll);
+        toast('連線中斷，請重新整理或重開房間');
+      }
     }
   }
 }
@@ -1221,7 +1228,7 @@ async function updateLobbyCount(st) {
   try {
     const q = new URLSearchParams({ ...st, languages: getSelectedLangs(st).join(',') });
     const { count } = await api('/api/count?' + q);
-    const need = st.mode === 'survival' ? 20 : st.mode === 'challenge' ? 15 : st.questions;
+    const need = st.questions;
     el.textContent = `共 ${count} 首`;
     el.classList.toggle('is-low', count < need);
     if (warn) warn.textContent = count < need ? `⚠️ 呢個範圍只得 ${count} 首，唔夠 ${need} 題，請放寬設定` : '';
@@ -1658,7 +1665,7 @@ function renderRoom() {
           ${!room.solo ? `
             <div class="card">
               <div class="side-label">玩家排名</div>
-              ${[...room.players].sort(sortPlayers).map((p, i) => `<p class="small" style="margin:4px 0">${i + 1}. ${p.isHost ? '👑 ' : ''}${esc(p.name)} — <strong>${p.score}</strong> 分${isBuzzer ? `（搶中 ${p.buzzWins || 0} 題${p.streak >= 2 ? ` · 🔥${p.streak}連` : ''}）` : ''} ${p.alive ? '' : '（出局觀戰）'}</p>`).join('')}
+              ${[...room.players].sort(sortPlayers).map((p, i) => `<p class="small" style="margin:4px 0">${i + 1}. ${p.isHost ? '👑 ' : ''}${esc(p.name)} — <strong>${p.score}</strong> 分${isBuzzer ? `（搶中 ${p.buzzWins || 0} 題${p.streak >= 2 ? ` · 🔥${p.streak}連` : ''}）` : ''}</p>`).join('')}
             </div>` : ''}
         </div>
       </div>

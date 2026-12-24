@@ -546,7 +546,7 @@ function publicRoom(room, playerId) {
         : null,
       myAnswer: me ? r.answers[me.id] || null : null,
       myExtends: me ? (r.extendsUsed && r.extendsUsed[me.id]) || 0 : 0,
-      tools: me ? me.tools : null,
+      tools: room.solo && me ? me.tools : null,
       song: reveal ? songById(r.songId) : null,
       settlement: reveal
         ? room.players
@@ -1063,7 +1063,7 @@ const server = http.createServer(async (req, res) => {
           updatedAt: Date.now(),
         };
         const player = {
-          id: id(), name: name || '玩家', ready: solo, score: 0, lives: 3, alive: true,
+          id: id(), name: name || '玩家', ready: solo, score: 0, buzzWins: 0, lives: 3, alive: true,
           streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
           tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
         };
@@ -1093,7 +1093,7 @@ const server = http.createServer(async (req, res) => {
           if (room.players.length >= 20) return send(res, 400, { error: '房間已滿（20人）' });
           if (room.phase !== 'lobby') return send(res, 400, { error: '遊戲已開始' });
           const player = {
-            id: id(), name, ready: false, score: 0, lives: 3, alive: true,
+            id: id(), name, ready: false, score: 0, buzzWins: 0, lives: 3, alive: true,
             streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
             tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
           };
@@ -1111,11 +1111,13 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'ready') {
+          if (room.phase !== 'lobby') return send(res, 400, { error: '遊戲已開始' });
           me.ready = !me.ready;
           touch(room);
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'settings') {
+          if (room.phase !== 'lobby') return send(res, 400, { error: '遊戲已開始，唔可以改設定' });
           if (me.id !== room.hostId) return send(res, 403, { error: '只有房主可以改設定' });
           const patch = b.settings || {};
           const merged = { ...room.settings, ...patch };
@@ -1127,6 +1129,7 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'start') {
+          if (room.phase !== 'lobby') return send(res, 400, { error: '遊戲已經開始咗' });
           if (me.id !== room.hostId) return send(res, 403, { error: '只有房主可以開始' });
           const sr = startRoom(room, me);
           if (sr.error) return send(res, 400, { error: sr.error });
@@ -1163,7 +1166,7 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { extendsUsed: r.extendsUsed[me.id], room: publicRoom(room, me.id) });
         }
         if (action === 'answer') {
-          if (!r || r.phase !== 'playing') return send(res, 400, { error: '未播放，唔可以作答' });
+          if (!r || r.phase !== 'playing') return send(res, 400, { error: r && r.phase === 'reveal' ? '本題已開估' : '未播放，唔可以作答' });
           if (r.answers[me.id]) return send(res, 400, { error: '已經答咗' });
           if (!me.alive) return send(res, 400, { error: '已出局，觀戰中' });
           const choice = +b.choice;
