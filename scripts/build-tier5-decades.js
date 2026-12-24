@@ -107,13 +107,13 @@ for (const lang of LANGS) {
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
       let tier = 5;
-      if (maxPop >= 90) {
+      if (maxPop >= 95) {
         tier = i < 15 ? 1 : i < 35 ? 2 : i < 55 ? 4 : 5;
-      } else if (maxPop >= 85) {
+      } else if (maxPop >= 90) {
         tier = i < 35 ? 2 : i < 55 ? 4 : 5;
-      } else if (maxPop >= 75) {
+      } else if (maxPop >= 85) {
         tier = i < 20 ? 3 : i < 55 ? 4 : 5;
-      } else if (maxPop >= 70) {
+      } else if (maxPop >= 80) {
         tier = i < 55 ? 4 : 5;
       } else {
         tier = 5;
