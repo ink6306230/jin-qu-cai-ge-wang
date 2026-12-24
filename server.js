@@ -1036,12 +1036,14 @@ const server = http.createServer(async (req, res) => {
         const solo = !!b.solo;
         const name = (b.name || '').trim();
         if (!solo && !name) return send(res, 400, { error: '多人一定要填名' });
+        const st = settings(b.settings);
+        if (!solo && !['classic', 'buzzer'].includes(st.mode)) st.mode = 'classic';
         const room = {
           code: code(),
           solo,
           hostId: null,
           players: [],
-          settings: settings(b.settings),
+          settings: st,
           phase: 'lobby',
           rounds: [],
           current: 0,
@@ -1106,7 +1108,9 @@ const server = http.createServer(async (req, res) => {
           const patch = b.settings || {};
           const merged = { ...room.settings, ...patch };
           if (patch.language && !patch.languages) delete merged.languages;
-          room.settings = settings(merged);
+          const nextSt = settings(merged);
+          if (!room.solo && !['classic', 'buzzer'].includes(nextSt.mode)) nextSt.mode = 'classic';
+          room.settings = nextSt;
           touch(room);
           return send(res, 200, { room: publicRoom(room, me.id) });
         }

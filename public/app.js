@@ -1108,7 +1108,7 @@ function renderHostSettingsHTML(st) {
         <div class="sub-field" style="margin-top:14px">
           <h3>模式</h3>
           <div class="seg-row">
-            ${Object.entries(MODE_LABELS).map(([k, v]) =>
+            ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
               `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
             ).join('')}
           </div>
