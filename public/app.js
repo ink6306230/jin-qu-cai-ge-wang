@@ -194,7 +194,7 @@ let friendSelected = false;
 function renderSettings() {
   const modeItems = [
     ['classic', '🎧 經典模式', '照題數計分', '照揀題數打完計分，輕鬆開局。'],
-    ['buzzer', '⚡ 搶答模式', '連搶加成計分', '鬥快搶答！答中即刻完題，100→150→200 分（連搶上限 3 題）。'],
+    ['buzzer', '⚡ 搶答模式', '連搶加成計分', '鬥快搶答！答中即刻完題，100→120→140 分（連搶上限 3 題）。'],
     ['survival', '❤️ 生存模式', '3 條命', '答錯扣 1 命，最多 20 題。'],
     ['challenge', '🔥 闖關模式', '3 關 × 5 題', '每關答啱 3 題過關，越後越高分。'],
   ];
@@ -829,8 +829,8 @@ async function soloAct(action, extra = {}) {
         rd.buzzWinner = { id: me.id, name: me.name, ms };
         const streakCap = Math.min(me.streak, 3);
         const base = 100;
-        const streakBonus = (streakCap - 1) * 50;
-        points = base + streakBonus; // 100 -> 150 -> 200 (cap at 3)
+        const streakBonus = (streakCap - 1) * 20;
+        points = base + streakBonus; // 100 -> 120 -> 140 (cap at 3)
         breakdown = { base, speed: 0, streakBonus, firstBonus: 0, mult: 1, double: 1, isFinal: false, discount: 1, buzzStreak: me.streak, buzzStreakCap: streakCap };
       } else {
         const base = 100;

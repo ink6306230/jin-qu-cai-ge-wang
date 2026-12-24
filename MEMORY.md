@@ -67,10 +67,10 @@
 - Wrong answers lock only that player; others can keep guessing until someone gets it right, everyone answers, or time runs out.
 - **Scoring system (consecutive buzz-win streak bonus, capped at 3)**:
   - 1st buzz win: **`100` pts** (base)
-  - 2nd consecutive buzz win: **`150` pts** (`+50`, 1.5×)
-  - 3rd+ consecutive buzz win: **`200` pts** (`+100`, 2.0× **cap**)
+  - 2nd consecutive buzz win: **`120` pts** (`+20`, 1.2×)
+  - 3rd+ consecutive buzz win: **`140` pts** (`+40`, 1.4× **cap**)
   - Missing a round / someone else winning resets `streak = 0` in `reveal()`.
-  - No speed/final double multiplier added (keeps comeback math clear: 3 consecutive wins = `450` pts, overtaking 4 non-consecutive wins = `400` pts).
+  - No speed/final double multiplier added (keeps comeback math tight: 3 consecutive wins = `360` pts, only `+60` above 3 single wins so trailing players can still catch up once the streak is broken).
 - Ranked primarily by **`totalScore`**, tie-broken by `buzzWins` desc → faster average response time → `correct` desc.
 
 ### Start Preload Loading Screen

@@ -1171,8 +1171,8 @@ const server = http.createServer(async (req, res) => {
                 r.buzzWinner = { id: me.id, name: me.name, ms };
                 const streakCap = Math.min(me.streak, 3);
                 const base = 100;
-                const streakBonus = (streakCap - 1) * 50;
-                points = base + streakBonus; // 100 -> 150 -> 200 (cap at 3)
+                const streakBonus = (streakCap - 1) * 20;
+                points = base + streakBonus; // 100 -> 120 -> 140 (cap at 3)
                 breakdown = { base, speed: 0, streakBonus, firstBonus: 0, mult: 1, double: 1, isFinal: false, discount: 1, buzzStreak: me.streak, buzzStreakCap: streakCap };
               }
             } else {
