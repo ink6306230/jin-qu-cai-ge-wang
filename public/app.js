@@ -341,9 +341,9 @@ async function updateCount() {
     const need = S.mode === 'survival' ? 20 : S.mode === 'challenge' ? 15 : S.questions;
     $('#count').textContent = `共 ${count} 首`;
     const barSum = $('#barSummary');
-    if (barSum) barSum.textContent = `${friendSelected ? '好友對戰' : MODE_LABELS[S.mode]} · ${formatLangs(S)} · ${need} 題 · ${S.options} 選 1 · ${count} 首`;
+    if (barSum) barSum.textContent = `${friendSelected ? '多人圍爐' : MODE_LABELS[S.mode]} · ${formatLangs(S)} · ${need} 題 · ${S.options} 選 1 · ${count} 首`;
     const soloBtn = $('#solo');
-    if (soloBtn) soloBtn.textContent = friendSelected ? '▶ 建立好友對戰房' : `▶ 開始 · ${MODE_LABELS[S.mode]}`;
+    if (soloBtn) soloBtn.textContent = friendSelected ? '▶ 建立多人圍爐房' : `▶ 開始 · ${MODE_LABELS[S.mode]}`;
     const warnEl = $('#warn');
     if (count < need) {
       const btns = [];
@@ -388,7 +388,7 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
   const savedName = localStorage.getItem('gq_name') || '';
   inv.innerHTML = `
     <div class="card invite-card">
-      <div class="side-label">收到好友對戰邀請</div>
+      <div class="side-label">收到多人圍爐邀請</div>
       <div class="code">${esc(inviteRoom)}</div>
       <p class="muted small">輸入暱稱即刻加入房間</p>
       <label class="field" style="text-align:left;margin-top:14px">
@@ -875,7 +875,7 @@ function handleRoomLost() {
       <div class="card invite-card">
         <div class="side-label">連線已重設</div>
         <h2 style="margin:8px 0">房間已過期或伺服器啱啱更新</h2>
-        <p class="muted small">剛才伺服器進行更新重啟，所以舊對戰房暫時被重設。唔好意思，撳下面即可重新開始！</p>
+        <p class="muted small">剛才伺服器進行更新重啟，所以舊圍爐房暫時被重設。唔好意思，撳下面即可重新開始！</p>
         <button class="btn-primary big" id="lostBackHome">返回主選單</button>
       </div>`;
     const btn = $('#lostBackHome');
@@ -1145,7 +1145,7 @@ function renderRoom() {
         <div class="card mp-hero">
           <div class="mp-hero-top">
             <div class="mp-room-id">
-              <div class="side-label" style="margin:0">好友對戰房間</div>
+              <div class="side-label" style="margin:0">多人圍爐房間</div>
               <div class="mp-code-row">
                 <span class="code">${room.code}</span>
                 <span class="mp-online-pill"><i class="mp-dot"></i>在線 ${room.players.length}/20</span>
@@ -1190,7 +1190,7 @@ function renderRoom() {
             <div class="mp-actions">
               <button class="big" id="ready">${me.ready ? '取消準備' : '✅ 準備'}</button>
               ${isHost
-                ? `<button class="btn-primary big" id="start">${room.players.length > 1 ? `▶ 開始對戰 · ${room.players.length} 人` : '▶ 開始試玩（等朋友入房）'}</button>`
+                ? `<button class="btn-primary big" id="start">${room.players.length > 1 ? `▶ 開始圍爐 · ${room.players.length} 人` : '▶ 開始試玩（等朋友入房）'}</button>`
                 : '<p class="muted small" style="text-align:center;margin:8px 0 0">等房主調整設定及按開始…</p>'}
             </div>
           </div>
@@ -1213,7 +1213,7 @@ function renderRoom() {
                 <div><span>片段 / 秒數</span><strong>播 ${st.clipSeconds} 秒 · ${st.seconds} 秒/題</strong></div>
               </div>
               <div class="mp-sec" style="margin-top:12px">
-                <div class="mp-sec-title">對戰規則</div>
+                <div class="mp-sec-title">圍爐規則</div>
                 <p class="muted small" style="margin:4px 0">• 每題開始前 3 秒同步倒數，大家一齊聽。</p>
                 <p class="muted small" style="margin:4px 0">• 速度＋連擊加分，最快答啱額外 +50 分。</p>
                 <p class="muted small" style="margin:4px 0">• 多人最後一題雙倍分！</p>
@@ -1228,7 +1228,7 @@ function renderRoom() {
     $('#shareInvite').onclick = async () => {
       if (navigator.share) {
         try {
-          await navigator.share({ title: '無敵估歌仔 · 好友對戰', text: shareText, url: inviteUrl });
+          await navigator.share({ title: '無敵估歌仔 · 多人圍爐', text: shareText, url: inviteUrl });
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') return;

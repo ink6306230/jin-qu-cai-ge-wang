@@ -11,8 +11,24 @@ const LB_FILE = path.join(DATA_DIR, 'leaderboard.json');
 const ROOMS_FILE = path.join(DATA_DIR, 'rooms.json');
 const PORT = process.env.PORT || 3000;
 
+const CAT_DIR = path.join(DATA_DIR, 'catalog');
 let songs = [];
-try { songs = JSON.parse(fs.readFileSync(SONGS_FILE, 'utf8')); } catch (e) { console.error('songs.json missing', e.message); }
+try {
+  const catLangs = ['yue', 'zh', 'en', 'ja', 'ko'];
+  if (fs.existsSync(path.join(CAT_DIR, 'yue.json'))) {
+    for (const lang of catLangs) {
+      const f = path.join(CAT_DIR, `${lang}.json`);
+      if (!fs.existsSync(f)) continue;
+      const list = JSON.parse(fs.readFileSync(f, 'utf8'));
+      for (const s of list) {
+        s.language = lang; // Enforce directory-level language isolation
+        songs.push(s);
+      }
+    }
+  } else {
+    songs = JSON.parse(fs.readFileSync(SONGS_FILE, 'utf8'));
+  }
+} catch (e) { console.error('catalog load failed', e.message); }
 let leaderboard = [];
 try { leaderboard = JSON.parse(fs.readFileSync(LB_FILE, 'utf8')); } catch {}
 
