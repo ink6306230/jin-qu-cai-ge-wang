@@ -439,7 +439,7 @@ $('#solo').onclick = async () => {
     const j = await api('/api/rooms', { solo: true, name: $('#name').value, settings: S });
     resetAudioFlow();
     await enter(j);
-    await act('start');
+    if (!j.room || j.room.phase !== 'playing') await act('start');
   } catch (e) { toast(e.message); }
 };
 $('#create').onclick = async () => {

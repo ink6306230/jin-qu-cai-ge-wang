@@ -747,6 +747,31 @@ const MIME = {
   '.svg': 'image/svg+xml',
 };
 
+function startRoom(room, me) {
+  const st = room.settings;
+  const cand = pool(st);
+  const need = totalQ(st);
+  if (cand.length < need) return { error: `呢個範圍得 ${cand.length} 首，唔夠 ${need} 題` };
+  const seen = new Set(recent.get(me.name) || []);
+  const picked = pickByDifficulty(st, need, seen);
+  if (picked.length < need) return { error: `呢個範圍得 ${picked.length} 首，唔夠 ${need} 題` };
+  recent.set(me.name, [...picked.map(x => x.id), ...(recent.get(me.name) || [])].slice(0, 100));
+  room.rounds = picked.map((s, idx) => makeRound(room, s, idx));
+  room.current = 0;
+  room.history = [];
+  room.phase = 'playing';
+  for (const pl of room.players) {
+    Object.assign(pl, {
+      score: 0, lives: 3, alive: true, streak: 0, bestStreak: 0,
+      correct: 0, answered: 0, totalMs: 0,
+      tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
+    });
+  }
+  touch(room);
+  prefetchRoomPreviews(room, 0, 3);
+  return { ok: true };
+}
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
@@ -802,6 +827,10 @@ const server = http.createServer(async (req, res) => {
         };
         room.players.push(player);
         room.hostId = player.id;
+        if (solo) {
+          const sr = startRoom(room, player);
+          if (sr.error) return send(res, 400, { error: sr.error });
+        }
         rooms.set(room.code, room);
         touch(room);
         return send(res, 200, { code: room.code, playerId: player.id, room: publicRoom(room, player.id) });
@@ -852,27 +881,8 @@ const server = http.createServer(async (req, res) => {
         }
         if (action === 'start') {
           if (me.id !== room.hostId) return send(res, 403, { error: '只有房主可以開始' });
-          const st = room.settings;
-          let cand = pool(st);
-          const need = totalQ(st);
-          if (cand.length < need) return send(res, 400, { error: `呢個範圍得 ${cand.length} 首，唔夠 ${need} 題` });
-          const seen = new Set(recent.get(me.name) || []);
-          const picked = pickByDifficulty(st, need, seen);
-          if (picked.length < need) return send(res, 400, { error: `呢個範圍得 ${picked.length} 首，唔夠 ${need} 題` });
-          recent.set(me.name, [...picked.map(x => x.id), ...(recent.get(me.name) || [])].slice(0, 100));
-          room.rounds = picked.map((s, idx) => makeRound(room, s, idx));
-          room.current = 0;
-          room.history = [];
-          room.phase = 'playing';
-          for (const pl of room.players) {
-            Object.assign(pl, {
-              score: 0, lives: 3, alive: true, streak: 0, bestStreak: 0,
-              correct: 0, answered: 0, totalMs: 0,
-              tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
-            });
-          }
-          touch(room);
-          prefetchRoomPreviews(room, 0, 3);
+          const sr = startRoom(room, me);
+          if (sr.error) return send(res, 400, { error: sr.error });
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'preview') {
