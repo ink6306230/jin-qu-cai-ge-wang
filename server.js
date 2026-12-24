@@ -1243,9 +1243,14 @@ const server = http.createServer(async (req, res) => {
             reveal(room);
           } else {
             const used = new Set(room.rounds.map(x => x.songId));
-            const cand = shuffle(pool(room.settings).filter(x => !used.has(x.id)));
-            if (!cand.length) return send(res, 400, { error: '冇其他歌可換' });
-            room.rounds[room.current] = makeRound(room, cand[0], room.current);
+            let nextSong = pickByDifficulty(room.settings, 1, used)[0];
+            if (!nextSong) {
+              const cand = shuffle(pool(room.settings).filter(x => !used.has(x.id)));
+              nextSong = cand[0];
+            }
+            if (!nextSong) return send(res, 400, { error: '冇其他歌可換' });
+            room.rounds[room.current] = makeRound(room, nextSong, room.current);
+            prefetchRoomPreviews(room, room.current, 2);
             touch(room);
           }
           return send(res, 200, { room: publicRoom(room, me.id) });

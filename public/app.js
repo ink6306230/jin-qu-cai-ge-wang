@@ -461,6 +461,8 @@ function unlockAudio() {
     }
   } catch {}
 }
+document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+document.addEventListener('click', unlockAudio, { once: true, passive: true });
 
 // ---- True Roomless Solo Engine (100% client-side gameplay, zero polling) ----
 function clientId() {
@@ -949,15 +951,19 @@ async function refresh() {
     pollErrors = 0;
     const before = room && room.current;
     const beforePhase = room && room.round && room.round.phase;
+    const beforeOptsSig = room && room.round && room.round.options ? room.round.options.map(o => o.label).join('|') : '';
     room = j.room;
+    const afterOptsSig = room && room.round && room.round.options ? room.round.options.map(o => o.label).join('|') : '';
+    const sameRoundSwapped = before === room.current && beforeOptsSig && afterOptsSig && beforeOptsSig !== afterOptsSig;
     if (room.round && room.round.nextPreviewUrl) preloadNextSong(room.round.nextPreviewUrl);
-    if (before !== room.current) {
+    if (before !== room.current || sameRoundSwapped) {
       removed = new Set();
       stopClip();
       autoPlayAttemptedRound = -1;
       autoPlayedCountdownRound = -1;
       prefetchingRounds.delete(room.current);
-      autoSwapTries.delete(room.current);
+      previewPromises.delete(room.current);
+      if (before !== room.current) autoSwapTries.delete(room.current);
     }
     if (room.phase === 'lobby' && $('#room .mp-lobby')) {
       // Only skip re-render while host is actively using a <select> or <input> slider
@@ -970,7 +976,7 @@ async function refresh() {
       return;
     }
     lastLobbySig = '';
-    if (beforePhase !== (room.round && room.round.phase) || room.phase !== 'playing' || !$('#room .game-wrap')) {
+    if (sameRoundSwapped || beforePhase !== (room.round && room.round.phase) || room.phase !== 'playing' || !$('#room .game-wrap')) {
       renderRoom();
     } else {
       updateLiveGameHUD();
@@ -1691,7 +1697,8 @@ function renderRoom() {
     if (err && err.name === 'NotAllowedError') {
       setStatus('撳一下黑膠唱片開始播放 🎵');
     } else if (err && err.name === 'AbortError') {
-      // Harmless interruption from rapid swap/retry; don't pop open error box
+      // Harmless interruption from rapid swap/retry; allow retry cleanly
+      autoPlayAttemptedRound = -1;
       return;
     } else {
       setStatus('試聽載入失敗，可撳黑膠重試、「換歌」或「跳過」');
@@ -1773,8 +1780,9 @@ function renderRoom() {
         audio.src = pv.url;
         audio.load();
       }
-      // Re-try auto-play if solo/post-countdown waiting and not yet playing
-      if (room.round.phase === 'waiting' && !isCounting && !playInFlight && autoPlayAttemptedRound !== roundIdx) {
+      // Re-try auto-play if solo/post-countdown waiting (or playing) and not yet playing
+      const stillCounting = (room.round.countdownUntil || 0) > Date.now();
+      if ((room.round.phase === 'waiting' && !stillCounting || room.round.phase === 'playing') && !playInFlight && autoPlayAttemptedRound !== roundIdx) {
         autoPlayAttemptedRound = roundIdx;
         play();
       }
@@ -1784,6 +1792,7 @@ function renderRoom() {
       autoSwapTries.set(roundIdx, tries);
       if (tries <= 3) {
         setStatus(`搵唔到試聽，自動換歌中（${tries}/3）…`);
+        stopClip();
         prefetchingRounds.delete(roundIdx);
         previewPromises.delete(roundIdx);
         autoPlayAttemptedRound = -1;
