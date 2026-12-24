@@ -1977,8 +1977,12 @@ async function playClip(ms) {
     }
     if (audio.paused) return;
     if (room.round.phase === 'waiting') {
-      await act('begin');
+      const beginRes = await act('begin');
       if (myGen !== playGen || !room || room.current !== targetRound || !room.round) return;
+      if (beginRes && beginRes.waitingCountdown) {
+        try { audio.pause(); } catch {}
+        return;
+      }
     }
     clipStartedAt = Date.now();
     clipDurationMs = ms || room.settings.clipSeconds * 1000;

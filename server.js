@@ -426,7 +426,7 @@ function pickDiverse(cand, need, seenIds, balanceDecades = false) {
 // Rebalanced difficulty mixes: deep replayable pools + clear difficulty step-up across 輕 / 中 / 重 / 印度
 const TIER_MIX = {
   1: [[1, 1.0]],                           // 輕度：100% 純 Tier 1（真正主打／最多人識）
-  2: [[2, 0.85], [1, 0.10], [3, 0.05]],    // 中度：主力 Tier 2，少量經典與專輯曲
+  2: [[2, 0.70], [1, 0.25], [3, 0.05]],    // 中度：減少 T2、加多 T1 主打，少量 T3 專輯曲
   3: [[3, 0.80], [4, 0.20]],               // 重度：80% 專輯曲／side track + 20% 深水區
   4: [[4, 0.85], [3, 0.15]],               // 印度：85% 深水區冷門 + 15% 罕見專輯曲
 };
@@ -447,12 +447,21 @@ function pickForLang(langBase, need, mix, seenIds, balanceDecades, chosenIds, ch
     }
   }
   if (gotAll.length < need) {
-    const remPool = langBase.filter(x => !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
-    for (const s of pickDiverse(remPool, need - gotAll.length, seenIds, balanceDecades)) {
-      gotAll.push(s);
-      chosenIds.add(s.id);
-      const tk = normTitleKey(s.title);
-      if (tk) chosenTitles.add(tk);
+    // Fall back strictly by nearest tier (e.g. for Tier 1: T2 -> T3 -> T4), preferring highest popularity
+    const primaryTier = mix[0] ? mix[0][0] : 2;
+    const tierOrder = [1, 2, 3, 4].sort((a, b) => Math.abs(a - primaryTier) - Math.abs(b - primaryTier) || a - b);
+    for (const t of tierOrder) {
+      const rem = need - gotAll.length;
+      if (rem <= 0) break;
+      const remPool = langBase
+        .filter(x => x.tier === t && !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)))
+        .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+      for (const s of pickDiverse(remPool.slice(0, Math.max(rem * 4, 24)), rem, seenIds, balanceDecades)) {
+        gotAll.push(s);
+        chosenIds.add(s.id);
+        const tk = normTitleKey(s.title);
+        if (tk) chosenTitles.add(tk);
+      }
     }
   }
   return gotAll;
@@ -603,6 +612,7 @@ function nextRound(room) {
   room.current++;
   const next = room.rounds[room.current];
   if (next && !room.solo) next.countdownUntil = Date.now() + 3000;
+  prefetchRoomPreviews(room, room.current + 1, 2);
   touch(room);
 }
 
@@ -611,6 +621,8 @@ function reveal(room) {
   if (!r || r.phase === 'reveal') return;
   r.phase = 'reveal';
   r.revealUntil = Date.now() + (room.solo ? 8000 : 6000);
+  // Immediately warm next 2 songs during the 6s reveal window (+ 3s next countdown = 9s total)
+  prefetchRoomPreviews(room, room.current + 1, 2);
   const song = songById(r.songId);
   let any = false;
   for (const p of room.players) {
@@ -1129,6 +1141,9 @@ const server = http.createServer(async (req, res) => {
         }
         if (action === 'begin') {
           if (r && r.phase === 'waiting') {
+            if (!room.solo && r.countdownUntil && Date.now() < r.countdownUntil - 200) {
+              return send(res, 200, { waitingCountdown: true, room: publicRoom(room, me.id) });
+            }
             r.phase = 'playing';
             r.startedAt = Date.now();
             r.countdownUntil = 0;
