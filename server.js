@@ -549,7 +549,7 @@ function publicRoom(room, playerId) {
             ...(r.answers[p.id] || { choice: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0, wonBuzz: false }),
           }))
           .sort((a, b) => room.settings.mode === 'buzzer'
-            ? ((b.wonBuzz ? 1 : 0) - (a.wonBuzz ? 1 : 0)) || (b.buzzWins - a.buzzWins) || ((a.ms == null ? 1e9 : a.ms) - (b.ms == null ? 1e9 : b.ms))
+            ? (b.points - a.points || ((b.wonBuzz ? 1 : 0) - (a.wonBuzz ? 1 : 0)) || b.totalScore - a.totalScore || ((a.ms == null ? 1e9 : a.ms) - (b.ms == null ? 1e9 : b.ms)))
             : (b.points - a.points || b.totalScore - a.totalScore))
         : null,
     } : null,
@@ -616,7 +616,8 @@ function reveal(room) {
   for (const p of room.players) {
     const a = r.answers[p.id];
     if (!a) {
-      r.answers[p.id] = { choice: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0 };
+      p.streak = 0;
+      r.answers[p.id] = { choice: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0, wonBuzz: false };
       if (room.settings.mode === 'survival' && p.alive) {
         p.lives--;
         if (p.lives <= 0) p.alive = false;
@@ -1164,6 +1165,11 @@ const server = http.createServer(async (req, res) => {
               if (wonBuzz) {
                 me.buzzWins = (me.buzzWins || 0) + 1;
                 r.buzzWinner = { id: me.id, name: me.name, ms };
+                const streakCap = Math.min(me.streak, 3);
+                const base = 100;
+                const streakBonus = (streakCap - 1) * 50;
+                points = base + streakBonus; // 100 -> 150 -> 200 (cap at 3)
+                breakdown = { base, speed: 0, streakBonus, firstBonus: 0, mult: 1, double: 1, isFinal: false, discount: 1, buzzStreak: me.streak, buzzStreakCap: streakCap };
               }
             } else {
               const base = 100;

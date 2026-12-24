@@ -194,7 +194,7 @@ let friendSelected = false;
 function renderSettings() {
   const modeItems = [
     ['classic', '🎧 經典模式', '照題數計分', '照揀題數打完計分，輕鬆開局。'],
-    ['buzzer', '⚡ 搶答模式', '搶答數為勝', '鬥快搶答！有人搶先答啱即刻完題，計搶答數最多為勝。'],
+    ['buzzer', '⚡ 搶答模式', '連搶加成計分', '鬥快搶答！答中即刻完題，100→150→200 分（連搶上限 3 題）。'],
     ['survival', '❤️ 生存模式', '3 條命', '答錯扣 1 命，最多 20 題。'],
     ['challenge', '🔥 闖關模式', '3 關 × 5 題', '每關答啱 3 題過關，越後越高分。'],
   ];
@@ -631,7 +631,95 @@ function soloAdvance(manual = false) {
   soloPrefetchUpcoming();
 }
 
-function startSoloLocal(data) {
+function showStartLoader(preloadFn, minMs = 3000, maxMs = 4500) {
+  const existing = document.querySelector('.start-loader');
+  if (existing) existing.remove();
+  const el = document.createElement('div');
+  el.className = 'start-loader';
+  el.innerHTML = `
+    <div class="start-loader-card">
+      <div class="start-loader-disc" aria-hidden="true"></div>
+      <div class="start-loader-title">正在加載曲庫</div>
+      <div class="start-loader-sub" id="slSub">正在為你準備題目…</div>
+      <div class="start-loader-pct" id="slPct">0%</div>
+      <div class="start-loader-bar"><div class="start-loader-fill" id="slFill"></div></div>
+    </div>`;
+  document.body.appendChild(el);
+  const fill = el.querySelector('#slFill');
+  const pctEl = el.querySelector('#slPct');
+  const subEl = el.querySelector('#slSub');
+
+  let taskDone = false;
+  let taskErr = null;
+  const taskPromise = Promise.resolve()
+    .then(() => preloadFn && preloadFn())
+    .catch(err => { taskErr = err; })
+    .finally(() => { taskDone = true; });
+
+  const start = performance.now();
+  return new Promise((resolve, reject) => {
+    const tick = () => {
+      const elapsed = performance.now() - start;
+      const basePct = Math.min(92, (elapsed / minMs) * 92);
+      const displayPct = Math.min(taskDone ? 99 : 92, Math.max(0, Math.round(
+        taskDone && elapsed < minMs ? basePct : (elapsed >= minMs && !taskDone ? 92 + Math.min(6, ((elapsed - minMs) / 1500) * 6) : basePct)
+      )));
+      if (fill) fill.style.width = `${displayPct}%`;
+      if (pctEl) pctEl.textContent = `${displayPct}%`;
+      if (subEl) {
+        if (displayPct < 35) subEl.textContent = '正在為你篩選題庫及選項…';
+        else if (displayPct < 75) subEl.textContent = '正在連接試聽音源 API…';
+        else subEl.textContent = '緩衝首歌曲軌中，就快開始！';
+      }
+
+      const timedOut = elapsed >= maxMs;
+      if ((elapsed >= minMs && taskDone) || timedOut) {
+        if (fill) fill.style.width = '100%';
+        if (pctEl) pctEl.textContent = '100%';
+        if (subEl) subEl.textContent = '準備完成！';
+        setTimeout(() => {
+          el.classList.add('is-leaving');
+          setTimeout(() => {
+            el.remove();
+            if (taskErr) reject(taskErr);
+            else resolve();
+          }, 220);
+        }, 120);
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+async function preloadFirstRound() {
+  for (let tries = 0; tries < 3; tries++) {
+    if (!room || !room.round) return;
+    try {
+      const pv = await fetchRoundPreview(0);
+      if (pv && pv.url && room && room.round) {
+        room.round.preview = pv;
+        if (!playInFlight && audio.src !== pv.url) {
+          audio.src = pv.url;
+          audio.load();
+        }
+        if (soloMode) soloPrefetchUpcoming();
+        return;
+      }
+    } catch {
+      if (soloMode && room && room.current === 0) {
+        prefetchingRounds.delete(0);
+        previewPromises.delete(0);
+        try { await soloAct('swap'); } catch { return; }
+      } else {
+        return;
+      }
+    }
+  }
+}
+
+function startSoloLocal(data, deferStart = false) {
   soloMode = {
     rounds: data.rounds.map(rd => ({
       ...rd,
@@ -666,11 +754,12 @@ function startSoloLocal(data) {
     fallbackNote: soloMode.fallbackNote,
   };
   soloSyncRoundView();
+  resetAudioFlow();
+  soloPrefetchUpcoming();
+  if (deferStart) return;
   $('#home').hidden = true; $('#invite').hidden = true; $('#room').hidden = false;
   history.replaceState(null, '', '/');
-  resetAudioFlow();
   renderRoom();
-  soloPrefetchUpcoming();
   clearInterval(poll);
   poll = setInterval(soloTick, 250);
 }
@@ -738,6 +827,11 @@ async function soloAct(action, extra = {}) {
         wonBuzz = true;
         me.buzzWins = (me.buzzWins || 0) + 1;
         rd.buzzWinner = { id: me.id, name: me.name, ms };
+        const streakCap = Math.min(me.streak, 3);
+        const base = 100;
+        const streakBonus = (streakCap - 1) * 50;
+        points = base + streakBonus; // 100 -> 150 -> 200 (cap at 3)
+        breakdown = { base, speed: 0, streakBonus, firstBonus: 0, mult: 1, double: 1, isFinal: false, discount: 1, buzzStreak: me.streak, buzzStreakCap: streakCap };
       } else {
         const base = 100;
         const speed = Math.max(0, Math.round(100 * (1 - ms / Math.max(1000, rd.deadline - rd.startedAt))));
@@ -910,8 +1004,18 @@ $('#solo').onclick = async () => {
     return;
   }
   try {
-    const j = await api('/api/solo/start', { name: $('#name').value, settings: S, cid: clientId() });
-    startSoloLocal(j);
+    await showStartLoader(async () => {
+      const j = await api('/api/solo/start', { name: $('#name').value, settings: S, cid: clientId() });
+      startSoloLocal(j, true);
+      await preloadFirstRound();
+    }, 3000, 4500);
+    if (soloMode && room) {
+      $('#home').hidden = true; $('#invite').hidden = true; $('#room').hidden = false;
+      history.replaceState(null, '', '/');
+      renderRoom();
+      clearInterval(poll);
+      poll = setInterval(soloTick, 250);
+    }
   } catch (e) { toast(e.message); }
 };
 $('#create').onclick = async () => {
@@ -1254,7 +1358,17 @@ function renderRoom() {
     $('#ready').onclick = () => act('ready');
     $('#leave').onclick = () => leaveRoomSafely('leave');
     const stBtn = $('#start');
-    if (stBtn) stBtn.onclick = () => { unlockAudio(); resetAudioFlow(); act('start').catch(e => toast(e.message)); };
+    if (stBtn) stBtn.onclick = async () => {
+      unlockAudio();
+      resetAudioFlow();
+      try {
+        await showStartLoader(async () => {
+          await act('start');
+          await preloadFirstRound();
+        }, 3000, 4500);
+        if (room) renderRoom();
+      } catch (e) { toast(e.message); }
+    };
     if (isHost) {
       el.querySelectorAll('[data-hs]').forEach(sel => {
         sel.onchange = async () => {
@@ -1339,7 +1453,7 @@ function renderRoom() {
 
   const isBuzzer = room.settings.mode === 'buzzer';
   const sortPlayers = (a, b) => isBuzzer
-    ? ((b.buzzWins || 0) - (a.buzzWins || 0) || ((a.answered ? a.totalMs / a.answered : Infinity) - (b.answered ? b.totalMs / b.answered : Infinity)) || (b.correct - a.correct))
+    ? (b.score - a.score || (b.buzzWins || 0) - (a.buzzWins || 0) || ((a.answered ? a.totalMs / a.answered : Infinity) - (b.answered ? b.totalMs / b.answered : Infinity)) || (b.correct - a.correct))
     : (b.score - a.score);
 
   if (room.phase === 'finished') {
@@ -1349,13 +1463,14 @@ function renderRoom() {
         <div class="side-label">🏆 最終結算${isBuzzer ? ' · ⚡ 搶答模式' : ''}</div>
         ${room.solo ? '<p id="cloudUploadStatus" class="muted tiny" style="margin:6px 0 8px"></p>' : ''}
         <table>
-          <tr><th>排名</th><th>玩家</th><th>稱號</th><th>${isBuzzer ? '搶答數' : '總分'}</th><th>答對</th><th>最佳連擊</th><th>平均用時</th></tr>
+          <tr><th>排名</th><th>玩家</th><th>稱號</th><th>總分</th>${isBuzzer ? '<th>搶答</th>' : ''}<th>答對</th><th>最佳連擊</th><th>平均用時</th></tr>
           ${[...room.players].sort(sortPlayers).map((p, idx) => `
             <tr>
               <td>${idx + 1}</td>
               <td>${esc(p.name)}</td>
               <td>${p.correct >= 8 ? '金曲之王' : p.correct >= 5 ? '耳熟能詳' : p.correct >= 3 ? '有啲料' : '再接再厲'}</td>
-              <td><strong>${isBuzzer ? `${p.buzzWins || 0} 題` : p.score}</strong></td>
+              <td><strong>${p.score}</strong></td>
+              ${isBuzzer ? `<td>${p.buzzWins || 0} 題</td>` : ''}
               <td>${p.correct}/${p.answered}</td>
               <td>${p.bestStreak}</td>
               <td>${p.answered ? (p.totalMs / p.answered / 1000).toFixed(1) + '秒' : '-'}</td>
@@ -1392,7 +1507,7 @@ function renderRoom() {
     : isBuzzer
       ? (r.buzzWinner
           ? (iWonBuzz
-              ? `<span class="result-pill is-right">⚡ 你搶答成功！（${(r.buzzWinner.ms / 1000).toFixed(1)} 秒）</span>`
+              ? `<span class="result-pill is-right">⚡ 你搶答成功！+${r.myAnswer.points} 分${me.streak >= 2 ? ` · 🔥 ${me.streak} 連搶${me.streak >= 3 ? '（上限）' : ''}` : ''}</span>`
               : `<span class="result-pill is-timeout">⚡ ${esc(r.buzzWinner.name)} 搶答成功！（${(r.buzzWinner.ms / 1000).toFixed(1)} 秒）</span>`)
           : `<span class="result-pill is-timeout">⏱ 無人搶中！</span>`)
     : myCorrect ? `<span class="result-pill is-right">✅ 答中！+${r.myAnswer.points} 分${me.streak >= 2 ? ` · 🔥 ${me.streak} 連擊` : ''}</span>`
@@ -1405,10 +1520,10 @@ function renderRoom() {
         <button id="quit" class="btn-ghost">✕ 離開</button>
         <span>第 <strong>${room.current + 1}/${room.total}</strong> 題</span>
         ${r.isFinal ? '<span class="final-badge">尾題雙倍</span>' : ''}
+        <span>分數 <strong>${me.score}</strong></span>
         ${isBuzzer
-          ? `<span>搶答 <strong>${me.buzzWins || 0}</strong></span>`
-          : `<span>分數 <strong>${me.score}</strong></span>`}
-        <span>連擊 ${me.streak} ${PRAISE(me.streak)}</span>
+          ? `<span>連搶 ${me.streak}${me.streak >= 3 ? '（上限）' : ''} · 搶中 ${me.buzzWins || 0}</span>`
+          : `<span>連擊 ${me.streak} ${PRAISE(me.streak)}</span>`}
         ${room.settings.mode === 'survival' ? `<span class="hud-lives ${isReveal && (myWrong || myTimeout) ? 'life-lost' : ''}">❤️ ${me.lives}</span>` : ''}
       </div>
       <div class="bar"><i style="width:${r.phase === 'playing' ? Math.min(100, (remain / room.settings.seconds) * 100) : 100}%"></i></div>
@@ -1493,15 +1608,15 @@ function renderRoom() {
               <div class="side-label">本題結算</div>
               <table>
                 ${isBuzzer
-                  ? `<tr><th>#</th><th>玩家</th><th>搶答</th><th>秒數</th><th>揀咗</th><th>搶答數</th></tr>
+                  ? `<tr><th>#</th><th>玩家</th><th>搶答</th><th>秒數</th><th>揀咗</th><th>加分</th></tr>
                      ${r.settlement.map((s, i) => `
                        <tr>
                          <td>${i + 1}</td>
                          <td>${esc(s.name)}</td>
-                         <td>${s.wonBuzz ? '⚡ 搶中' : s.choiceLabel && !s.correct ? '❌' : s.choiceLabel ? '—' : '冇答'}</td>
+                         <td>${s.wonBuzz ? `⚡ 搶中${s.streak >= 2 ? ` (${s.streak}連)` : ''}` : s.choiceLabel && !s.correct ? '❌' : s.choiceLabel ? '—' : '冇答'}</td>
                          <td>${s.ms == null ? '-' : (s.ms / 1000).toFixed(1)}</td>
                          <td>${esc(s.choiceLabel || '冇答')}</td>
-                         <td><strong>${s.buzzWins || 0} 題</strong></td>
+                         <td>+${s.points}${s.breakdown ? `<br><small class="muted">基${s.breakdown.base}${s.breakdown.streakBonus ? `+連${s.breakdown.streakBonus}` : ''}${s.streak >= 3 ? '（上限）' : ''}</small>` : ''}</td>
                        </tr>`).join('')}`
                   : `<tr><th>#</th><th>玩家</th><th>啱錯</th><th>秒數</th><th>揀咗</th><th>加分</th></tr>
                      ${r.settlement.map((s, i) => `
@@ -1520,7 +1635,7 @@ function renderRoom() {
           ${!room.solo ? `
             <div class="card">
               <div class="side-label">玩家排名</div>
-              ${[...room.players].sort(sortPlayers).map((p, i) => `<p class="small" style="margin:4px 0">${i + 1}. ${p.isHost ? '👑 ' : ''}${esc(p.name)} — <strong>${isBuzzer ? `${p.buzzWins || 0}</strong> 題` : `${p.score}</strong> 分`} ${p.alive ? '' : '（出局觀戰）'}</p>`).join('')}
+              ${[...room.players].sort(sortPlayers).map((p, i) => `<p class="small" style="margin:4px 0">${i + 1}. ${p.isHost ? '👑 ' : ''}${esc(p.name)} — <strong>${p.score}</strong> 分${isBuzzer ? `（搶中 ${p.buzzWins || 0} 題${p.streak >= 2 ? ` · 🔥${p.streak}連` : ''}）` : ''} ${p.alive ? '' : '（出局觀戰）'}</p>`).join('')}
             </div>` : ''}
         </div>
       </div>
