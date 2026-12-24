@@ -693,7 +693,51 @@ for (const list of groups.values()) {
 
     x.s.tier = tier;
     x.s.popularity = Math.round(finalScore);
+    x.s._pinT1 = (x.artistFame >= 74 && (x.isTop100 || x.isSeed) && !x.isAlt && finalScore >= 80);
+    x.s._pinT2 = (x.isExplicitT2 && !x.isAlt);
+    x.s._isAlt = x.isAlt;
+    x.s._fame = x.artistFame;
   });
+}
+
+// === Static target distribution per language: 中度(T2) > 輕度(T1) > 重度(T3) > 印度(T4) ===
+// Target shares: T2 = 37%, T1 = 26%, T3 = 22%, T4 = 15%
+const byLang = new Map();
+for (const s of songs) {
+  if (!byLang.has(s.language)) byLang.set(s.language, []);
+  byLang.get(s.language).push(s);
+}
+for (const list of byLang.values()) {
+  const total = list.length;
+  const targetT1 = Math.round(total * 0.26);
+  const targetT2 = Math.round(total * 0.37);
+  const targetT3 = Math.round(total * 0.22);
+
+  let usedT1 = 0, usedT2 = 0, usedT3 = 0;
+  const rest = [];
+  for (const s of list) {
+    if (s._pinT1) { s.tier = 1; usedT1++; }
+    else if (s._pinT2) { s.tier = 2; usedT2++; }
+    else rest.push(s);
+  }
+  // Sort remaining by popularity DESC, then artist fame DESC, clean titles ahead of alts
+  rest.sort((a, b) => {
+    const score = x => (x.popularity || 0) * 10 + (x._fame || 0) * 0.5 + (x._isAlt ? -40 : 0);
+    return score(b) - score(a);
+  });
+  for (const s of rest) {
+    if (usedT1 < targetT1 && !s._isAlt) { s.tier = 1; usedT1++; }
+    else if (usedT2 < targetT2) { s.tier = 2; usedT2++; }
+    else if (usedT3 < targetT3) { s.tier = 3; usedT3++; }
+    else { s.tier = 4; }
+  }
+  // Remove temporary internal flags
+  for (const s of list) {
+    delete s._pinT1;
+    delete s._pinT2;
+    delete s._isAlt;
+    delete s._fame;
+  }
 }
 
 fs.writeFileSync(FILE, JSON.stringify(songs, null, 2) + '\n', 'utf8');

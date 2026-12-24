@@ -173,7 +173,8 @@ const TIER_DESC = {
   const visibleGenres = availGenres
     ? GENRES.filter(([v]) => v === 'all' || v === 'tophits' || availGenres.includes(v))
     : GENRES;
-  $('#genre').innerHTML = visibleGenres.map(([v, l]) => `<option value="${v}" ${S.genre === v ? 'selected' : ''}>${l}</option>`).join('');
+  const gEl = $('#genre');
+  if (gEl) gEl.innerHTML = visibleGenres.map(([v, l]) => `<option value="${v}" ${S.genre === v ? 'selected' : ''}>${l}</option>`).join('');
   const cols = stats.collections[S.language] || [];
   $('#collection').innerHTML = `<option value="all">全部合集</option>` + cols.map(c =>
     `<option ${S.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
@@ -248,7 +249,6 @@ async function updateCount() {
       const btns = [];
       if (S.yearFrom > 1990 || S.yearTo < 2026) btns.push('<button type="button" id="widenYear" class="btn-accent" style="padding:3px 9px;font-size:12px;margin-left:6px">放寬至全部年代</button>');
       if (S.collection !== 'all') btns.push('<button type="button" id="widenCol" class="btn-accent" style="padding:3px 9px;font-size:12px;margin-left:6px">全部合集</button>');
-      if (S.genre !== 'all') btns.push('<button type="button" id="widenGenre" class="btn-accent" style="padding:3px 9px;font-size:12px;margin-left:6px">全部風格</button>');
       warnEl.innerHTML = `⚠️ 呢個細範圍得 ${count} 首，唔夠 ${need} 題。${btns.join('')}`;
       const wy = $('#widenYear');
       if (wy) wy.onclick = () => {
@@ -261,12 +261,6 @@ async function updateCount() {
       if (wc) wc.onclick = () => {
         S.collection = 'all';
         if ($('#collection')) $('#collection').value = 'all';
-        updateCount();
-      };
-      const wg = $('#widenGenre');
-      if (wg) wg.onclick = () => {
-        S.genre = 'all';
-        if ($('#genre')) $('#genre').value = 'all';
         updateCount();
       };
     } else {
