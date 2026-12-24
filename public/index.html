@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>無敵估歌仔</title>
-  <link rel="stylesheet" href="/styles.css?v=20261224o">
+  <link rel="stylesheet" href="/styles.css?v=20261224p">
 </head>
 <body>
   <header class="topbar">
@@ -63,27 +63,35 @@
               <div class="step-head md"><span class="step-num">02</span><span>出題範圍</span></div>
               <div id="count" class="count-pill">— 首</div>
             </div>
-            <div class="lang-bar" id="language"></div>
-            <div class="two-col" style="margin-top:10px">
-              <div class="sub-field">
-                <h3>難度（會出該級或以下）</h3>
-                <div class="row" id="tier"></div>
-                <p id="tierDesc" class="muted tiny" style="margin-top:5px"></p>
-              </div>
-              <div class="sub-field">
-                <h3>年代範圍</h3>
-                <div class="year-presets" id="yearPresets"></div>
-                <div id="yearRangeLabel" class="year-label-big">1990 – 2026 年</div>
-                <div class="dual-slider">
-                  <div class="dual-track"><div id="yearFill" class="dual-fill"></div></div>
-                  <input id="yearFrom" type="range" min="1990" max="2026" value="1990" aria-label="開始年份">
-                  <input id="yearTo" type="range" min="1990" max="2026" value="2026" aria-label="結束年份">
+            <div id="normalScopeFields">
+              <div class="lang-bar" id="language"></div>
+              <div class="two-col" style="margin-top:10px">
+                <div class="sub-field">
+                  <h3>難度（會出該級或以下）</h3>
+                  <div class="row" id="tier"></div>
+                  <p id="tierDesc" class="muted tiny" style="margin-top:5px"></p>
+                </div>
+                <div class="sub-field">
+                  <h3>年代範圍</h3>
+                  <div class="year-presets" id="yearPresets"></div>
+                  <div id="yearRangeLabel" class="year-label-big">1990 – 2026 年</div>
+                  <div class="dual-slider">
+                    <div class="dual-track"><div id="yearFill" class="dual-fill"></div></div>
+                    <input id="yearFrom" type="range" min="1990" max="2026" value="1990" aria-label="開始年份">
+                    <input id="yearTo" type="range" min="1990" max="2026" value="2026" aria-label="結束年份">
+                  </div>
                 </div>
               </div>
+              <div class="sub-field" style="margin-top:8px">
+                <h3>主題合集</h3>
+                <select id="collection"></select>
+              </div>
             </div>
-            <div class="sub-field" style="margin-top:8px">
-              <h3>主題合集</h3>
-              <select id="collection"></select>
+            <div id="artistModeBox" class="artist-mode-box" hidden>
+              <p class="muted tiny" style="margin:0 0 8px">🎤 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題，全部選項均為該歌手歌曲。</p>
+              <div class="lang-bar" id="artistGroupBar"></div>
+              <input id="artistSearch" class="artist-search" type="search" placeholder="搜尋歌手（例如：陳奕迅、周杰倫、IU、YOASOBI、Taylor Swift）…" autocomplete="off">
+              <div id="artistChips" class="artist-chip-grid"></div>
             </div>
             <p id="warn" class="warn"></p>
             <p id="sourceNote" class="muted tiny"></p>
@@ -123,6 +131,6 @@
 
   <div id="toast" class="toast" hidden></div>
   <audio id="audio" preload="auto"></audio>
-  <script src="/app.js?v=20261224as"></script>
+  <script src="/app.js?v=20261224at"></script>
 </body>
 </html>

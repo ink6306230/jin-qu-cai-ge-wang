@@ -123,7 +123,50 @@ const shuffle = a => {
 };
 const songMap = new Map(songs.map(s => [s.id, s]));
 const songsByLang = Object.fromEntries(LANGS.map(l => [l, songs.filter(s => s.language === l)]));
-const songById = i => songMap.get(i);
+
+// Dedicated Artist-Mode catalog (data/catalog/artists/) — isolated single-tier pool per artist (maxPop > 90, >=20 tracks, up to 250)
+const ARTIST_MODE_DIR = path.join(DATA_DIR, 'catalog', 'artists');
+const ARTIST_MODE_GROUPS = ['zh_yue', 'en', 'ja', 'ko'];
+let artistModeIndex = { totals: { artists: 0, tracks: 0 }, groups: {} };
+const artistModePools = new Map(); // `${group}:${artist}` -> Track[]
+const artistModeSongMap = new Map(); // id -> Track
+try {
+  artistModeIndex = JSON.parse(fs.readFileSync(path.join(ARTIST_MODE_DIR, 'index.json'), 'utf8'));
+  for (const grp of ARTIST_MODE_GROUPS) {
+    const grpObj = JSON.parse(fs.readFileSync(path.join(ARTIST_MODE_DIR, `${grp}.json`), 'utf8'));
+    for (const [artName, list] of Object.entries((grpObj && grpObj.artists) || {})) {
+      artistModePools.set(`${grp}:${artName}`, list);
+      for (const t of list) {
+        if (!songMap.has(t.id)) artistModeSongMap.set(t.id, t);
+      }
+    }
+  }
+} catch {}
+function getArtistModePool(group, artist) {
+  if (!artist) return [];
+  if (group && artistModePools.has(`${group}:${artist}`)) return artistModePools.get(`${group}:${artist}`);
+  for (const grp of ARTIST_MODE_GROUPS) {
+    if (artistModePools.has(`${grp}:${artist}`)) return artistModePools.get(`${grp}:${artist}`);
+  }
+  return [];
+}
+
+// Dedicated Guess-Artist (估歌手) catalog (data/catalog/guess-artist/) — independent 5-tier artist-rank system
+const GUESS_ARTIST_DIR = path.join(DATA_DIR, 'catalog', 'guess-artist');
+let guessArtistSongs = [];
+const guessArtistSongMap = new Map();
+try {
+  for (const lang of LANGS) {
+    const arr = JSON.parse(fs.readFileSync(path.join(GUESS_ARTIST_DIR, `${lang}.json`), 'utf8'));
+    for (const s of arr) {
+      guessArtistSongs.push(s);
+      if (!songMap.has(s.id) && !artistModeSongMap.has(s.id)) guessArtistSongMap.set(s.id, s);
+    }
+  }
+} catch {}
+if (!guessArtistSongs.length) guessArtistSongs = songs;
+
+const songById = i => songMap.get(i) || artistModeSongMap.get(i) || guessArtistSongMap.get(i);
 
 const META_FILE = path.join(DATA_DIR, 'catalog-meta.json');
 let cachedMeta = null;
@@ -180,9 +223,15 @@ function settings(s = {}) {
   let yearTo = Math.max(1990, Math.min(2026, +s.yearTo || 2026));
   if (yearFrom > yearTo) [yearFrom, yearTo] = [yearTo, yearFrom];
   const languages = parseLanguages(s);
+  const play = ['title', 'artist', 'artist_focus'].includes(s.play) ? s.play : 'title';
+  const defaultFocusGroup = (languages[0] === 'yue' || languages[0] === 'zh') ? 'zh_yue' : languages[0];
+  const focusGroup = ARTIST_MODE_GROUPS.includes(s.focusGroup) ? s.focusGroup : defaultFocusGroup;
+  const focusArtist = String(s.focusArtist || '').trim().slice(0, 60);
   return {
     mode: MODES.includes(s.mode) ? s.mode : 'classic',
-    play: s.play === 'artist' ? 'artist' : 'title',
+    play,
+    focusGroup,
+    focusArtist,
     language: languages[0],
     languages,
     tier: [1, 2, 3, 4].includes(+s.tier) ? +s.tier : 2,
@@ -214,11 +263,15 @@ function isCoverTrack(s) {
 }
 
 function pool(st) {
+  if (st.play === 'artist_focus') {
+    return getArtistModePool(st.focusGroup, st.focusArtist);
+  }
+  const srcSongs = st.play === 'artist' ? guessArtistSongs : songs;
   const isHot = st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
   const need = totalQ(st);
   const langSet = new Set(st.languages || [st.language]);
-  const base = songs.filter(x =>
+  const base = srcSongs.filter(x =>
     langSet.has(x.language) &&
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
@@ -245,9 +298,32 @@ function pool(st) {
 }
 
 function similar(song, st, n, used) {
+  if (st.play === 'artist_focus') {
+    const artistPool = getArtistModePool(st.focusGroup, st.focusArtist);
+    const picked = [];
+    const pickedIds = new Set([song.id]);
+    const seen = new Set();
+    for (const s of used) {
+      seen.add(s);
+      const tk = normTitleKey(s);
+      if (tk) seen.add(tk);
+    }
+    for (const x of shuffle(artistPool)) {
+      if (picked.length >= n) break;
+      const lbl = cleanOptionTitle(x.title);
+      const tk = normTitleKey(lbl);
+      if (pickedIds.has(x.id) || seen.has(lbl) || (tk && seen.has(tk))) continue;
+      picked.push(x);
+      pickedIds.add(x.id);
+      seen.add(lbl);
+      if (tk) seen.add(tk);
+    }
+    return picked;
+  }
+  const srcSongs = st.play === 'artist' ? guessArtistSongs : songs;
   const val = x => st.play === 'artist' ? x.artist : x.title;
   const targetTier = st.tier || song.tier || 2;
-  const base = songs.filter(x => x.language === song.language && x.id !== song.id && !used.has(val(x)));
+  const base = srcSongs.filter(x => x.language === song.language && x.id !== song.id && !used.has(val(x)));
 
   // Tier-distance score: strongly reward matching tier and penalize big tier gaps
   const score = x =>
@@ -536,12 +612,18 @@ function pickForLang(langBase, need, mix, seenIds, balanceDecades, chosenIds, ch
 }
 
 function pickByDifficulty(st, need, seenIds) {
+  if (st.play === 'artist_focus') {
+    const artistPool = getArtistModePool(st.focusGroup, st.focusArtist);
+    if (artistPool.length < need) return [];
+    return pickDiverse(artistPool, need, seenIds, false).slice(0, need);
+  }
+  const srcSongs = st.play === 'artist' ? guessArtistSongs : songs;
   const isHot = st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
   const balanceDecades = (st.yearTo - st.yearFrom) >= 20;
   const langs = (Array.isArray(st.languages) && st.languages.length) ? st.languages : [st.language];
   const langSet = new Set(langs);
-  const base = songs.filter(x =>
+  const base = srcSongs.filter(x =>
     langSet.has(x.language) &&
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
@@ -1050,6 +1132,13 @@ const server = http.createServer(async (req, res) => {
   const p = u.pathname;
   try {
     if (p.startsWith('/api/')) {
+      if (p === '/api/artist-mode/artists') {
+        return send(res, 200, {
+          totals: artistModeIndex.totals,
+          groups: artistModeIndex.groups,
+          rules: artistModeIndex.rules,
+        });
+      }
       if (p === '/api/stats') {
         const acceptGz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
         if (acceptGz && cachedStatsGz) {

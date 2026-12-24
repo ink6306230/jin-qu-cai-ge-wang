@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-24T16:39:21.519Z",
+  "rules": {
+    "description": "Dedicated Guess-Artist 5-tier artist-rank system (independent of 估歌名 maxPop cutoffs)",
+    "tier1": "Mainstream Top 100 artists: songs 1-34",
+    "tier2": "Mainstream Top 100 songs 35-70 + Mainstream Top 101-200 songs 1-70",
+    "tier3": "Any-chart Top 100 (rank 201-300) artists: songs 1-34",
+    "tier4": "Any-chart Top 100 songs 35-70 + Any-chart Top 101-200 (rank 301-400) songs 1-70",
+    "tier5": "Songs 71+ of any ranked artist + rank 401+ deep artists"
+  },
+  "totals": {
+    "artists": 1923,
+    "tracks": 33952,
+    "tiers": {
+      "1": 9715,
+      "2": 11333,
+      "3": 6907,
+      "4": 2971,
+      "5": 3026
+    }
+  },
+  "byLanguage": {
+    "yue": {
+      "artists": 194,
+      "tracks": 4676,
+      "tierTracks": {
+        "1": 1393,
+        "2": 1248,
+        "3": 1311,
+        "4": 410,
+        "5": 314
+      },
+      "tierArtists": {
+        "1": 54,
+        "2": 85,
+        "3": 46,
+        "4": 68,
+        "5": 7
+      }
+    },
+    "zh": {
+      "artists": 460,
+      "tracks": 5392,
+      "tierTracks": {
+        "1": 1620,
+        "2": 2082,
+        "3": 1445,
+        "4": 165,
+        "5": 80
+      },
+      "tierArtists": {
+        "1": 100,
+        "2": 142,
+        "3": 100,
+        "4": 133,
+        "5": 61
+      }
+    },
+    "en": {
+      "artists": 438,
+      "tracks": 6881,
+      "tierTracks": {
+        "1": 1963,
+        "2": 1897,
+        "3": 1056,
+        "4": 1000,
+        "5": 965
+      },
+      "tierArtists": {
+        "1": 100,
+        "2": 150,
+        "3": 100,
+        "4": 123,
+        "5": 56
+      }
+    },
+    "ja": {
+      "artists": 455,
+      "tracks": 7972,
+      "tierTracks": {
+        "1": 2515,
+        "2": 2768,
+        "3": 1922,
+        "4": 171,
+        "5": 596
+      },
+      "tierArtists": {
+        "1": 100,
+        "2": 169,
+        "3": 100,
+        "4": 115,
+        "5": 63
+      }
+    },
+    "ko": {
+      "artists": 376,
+      "tracks": 9031,
+      "tierTracks": {
+        "1": 2224,
+        "2": 3338,
+        "3": 1173,
+        "4": 1225,
+        "5": 1071
+      },
+      "tierArtists": {
+        "1": 100,
+        "2": 154,
+        "3": 100,
+        "4": 86,
+        "5": 29
+      }
+    }
+  }
+}

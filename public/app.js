@@ -87,19 +87,39 @@ function playTestBeep() {
 
 // Settings state (persisted in localStorage)
 const S = {
-  mode: 'classic', play: 'title', language: 'yue', languages: ['yue'], tier: 2,
+  mode: 'classic', play: 'title', focusGroup: 'zh_yue', focusArtist: '',
+  language: 'yue', languages: ['yue'], tier: 2,
   genre: 'all', collection: 'all', segment: 'intro', clipSeconds: 10,
   seconds: 15, questions: 10, options: 8, yearFrom: 1990, yearTo: 2026,
 };
 const VALID_MODES = new Set(['classic', 'buzzer', 'survival', 'challenge']);
-const VALID_PLAYS = new Set(['title', 'artist']);
+const VALID_PLAYS = new Set(['title', 'artist', 'artist_focus']);
 const VALID_LANGS = new Set(['yue', 'zh', 'en', 'ja', 'ko']);
+const VALID_FOCUS_GROUPS = new Set(['zh_yue', 'en', 'ja', 'ko']);
+const ARTIST_GROUP_LABELS = { zh_yue: '中文（粵＋華）', en: '英語', ja: 'J-POP', ko: 'K-POP' };
+let artistModeData = { totals: { artists: 0, tracks: 0 }, groups: {} };
+let artistSearchText = '';
+
+function getArtistList(grp) {
+  return (artistModeData && artistModeData.groups && artistModeData.groups[grp] && artistModeData.groups[grp].artists) || [];
+}
+function ensureFocusArtist(st) {
+  const grp = VALID_FOCUS_GROUPS.has(st.focusGroup) ? st.focusGroup : 'zh_yue';
+  st.focusGroup = grp;
+  const list = getArtistList(grp);
+  if (list.length && (!st.focusArtist || !list.some(a => a.artist === st.focusArtist))) {
+    st.focusArtist = list[0].artist;
+  }
+}
+
 function loadSavedSettings() {
   try {
     const raw = JSON.parse(localStorage.getItem('gq_settings') || 'null');
     if (raw && typeof raw === 'object') {
       if (VALID_MODES.has(raw.mode)) S.mode = raw.mode;
       if (VALID_PLAYS.has(raw.play)) S.play = raw.play;
+      if (VALID_FOCUS_GROUPS.has(raw.focusGroup)) S.focusGroup = raw.focusGroup;
+      if (typeof raw.focusArtist === 'string') S.focusArtist = raw.focusArtist.trim().slice(0, 60);
       if (Array.isArray(raw.languages)) {
         const clean = [...new Set(raw.languages.filter(l => VALID_LANGS.has(l)))];
         if (clean.length) { S.languages = clean; S.language = clean[0]; }
@@ -135,7 +155,7 @@ if (nameInputEl) {
 let stats = { total: 0, previewTracked: 0, fallbackNote: '', collections: {} };
 
 const MODE_LABELS = { classic: '經典模式', buzzer: '搶答模式', survival: '生存模式', challenge: '闖關模式' };
-const PLAY_LABELS = { title: '估歌名', artist: '估歌手' };
+const PLAY_LABELS = { title: '估歌名', artist: '估歌手', artist_focus: '🎤 歌手專場' };
 const LANG_LABELS = { yue: '粵語', zh: '華語', en: '英語', ja: 'J-POP', ko: 'K-POP' };
 const TIER_LABELS = { 1: '輕度', 2: '中度', 3: '重度', 4: '印度' };
 const GENRES = [
@@ -152,6 +172,9 @@ function getSelectedLangs(st) {
   return st && st.language ? [st.language] : ['yue'];
 }
 function formatLangs(st) {
+  if (st && st.play === 'artist_focus') {
+    return `${ARTIST_GROUP_LABELS[st.focusGroup] || '歌手專場'}${st.focusArtist ? ` · ${st.focusArtist}` : ''}`;
+  }
   const ls = getSelectedLangs(st);
   if (ls.length >= ALL_LANG_KEYS.length) return '全部語言';
   return ls.map(l => LANG_LABELS[l] || l).join('＋');
@@ -176,6 +199,9 @@ function getUnionCollections(langs) {
 
 function summarizeSettings(st) {
   const q = st.mode === 'survival' ? '最多20題' : st.mode === 'challenge' ? '3關×5題' : `${st.questions}題`;
+  if (st.play === 'artist_focus') {
+    return `${MODE_LABELS[st.mode] || st.mode} · ${q} · 🎤 歌手專場 · ${st.focusArtist || '未揀歌手'} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1`;
+  }
   return `${MODE_LABELS[st.mode] || st.mode} · ${q} · ${PLAY_LABELS[st.play] || st.play} · ${formatLangs(st)} · ${TIER_LABELS[st.tier] || st.tier} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1 · ${st.yearFrom}–${st.yearTo}`;
 }
 
@@ -218,7 +244,56 @@ function renderSettings() {
   const fp = $('#friendPanel');
   if (fp) fp.hidden = !friendSelected;
   $('#modeDesc').textContent = friendSelected ? '填寫暱稱後即可建立房間或輸入房號加入。' : '';
-  chips($('#play'), [['title', '估歌名'], ['artist', '估歌手']], 'play');
+  chips($('#play'), [['title', '估歌名'], ['artist', '估歌手'], ['artist_focus', '🎤 歌手專場']], 'play', () => {
+    if (S.play === 'artist_focus') ensureFocusArtist(S);
+  });
+  const isArtistFocus = S.play === 'artist_focus';
+  const normBox = $('#normalScopeFields');
+  const artBox = $('#artistModeBox');
+  if (normBox) normBox.hidden = isArtistFocus;
+  if (artBox) {
+    artBox.hidden = !isArtistFocus;
+    if (isArtistFocus) {
+      ensureFocusArtist(S);
+      const grpBar = $('#artistGroupBar');
+      if (grpBar) {
+        grpBar.innerHTML = Object.entries(ARTIST_GROUP_LABELS).map(([k, v]) => {
+          const cnt = getArtistList(k).length;
+          return `<button type="button" data-ag="${k}" class="${S.focusGroup === k ? 'sel' : ''}"><span>${v}${cnt ? ` (${cnt})` : ''}</span></button>`;
+        }).join('');
+        grpBar.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => {
+          S.focusGroup = b.dataset.ag;
+          artistSearchText = '';
+          const si = $('#artistSearch'); if (si) si.value = '';
+          ensureFocusArtist(S);
+          renderSettings();
+        });
+      }
+      const renderHomeArtistChips = () => {
+        const chipsEl = $('#artistChips');
+        if (!chipsEl) return;
+        const q = artistSearchText.trim().toLowerCase();
+        const list = getArtistList(S.focusGroup).filter(a => !q || a.artist.toLowerCase().includes(q));
+        if (!list.length) {
+          chipsEl.innerHTML = `<p class="muted tiny" style="margin:6px 4px">${artistModeData.totals.artists ? '搵唔到呢位歌手' : '載入歌手名單中…'}</p>`;
+          return;
+        }
+        chipsEl.innerHTML = list.map(a =>
+          `<button type="button" data-fa="${esc(a.artist)}" class="${S.focusArtist === a.artist ? 'sel' : ''}"><span>${esc(a.artist)}</span><span class="ac-cnt">${a.count}首</span></button>`
+        ).join('');
+        chipsEl.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => {
+          S.focusArtist = b.dataset.fa;
+          renderSettings();
+        });
+      };
+      const si = $('#artistSearch');
+      if (si) {
+        if (si.value !== artistSearchText) si.value = artistSearchText;
+        si.oninput = () => { artistSearchText = si.value; renderHomeArtistChips(); };
+      }
+      renderHomeArtistChips();
+    }
+  }
   const langEl = $('#language');
   if (langEl) {
     const selLangs = getSelectedLangs(S);
@@ -438,7 +513,15 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
 
 (async () => {
   try {
-    stats = await api('/api/stats');
+    const [stRes, amRes] = await Promise.all([
+      api('/api/stats'),
+      api('/api/artist-mode/artists').catch(() => null),
+    ]);
+    stats = stRes;
+    if (amRes && amRes.groups) {
+      artistModeData = amRes;
+      if (S.play === 'artist_focus') ensureFocusArtist(S);
+    }
     $('#totalBadge').textContent = `${stats.total} 首 · Apple / Deezer / QQ`;
     $('#sourceNote').textContent = stats.fallbackNote || '';
     const curLangs = getSelectedLangs(S);
@@ -1178,6 +1261,9 @@ function renderHostSettingsHTML(st) {
     ['2010s', 2010, 2019],
     ['2020s', 2020, 2026],
   ];
+  const isAF = st.play === 'artist_focus';
+  const afGroup = VALID_FOCUS_GROUPS.has(st.focusGroup) ? st.focusGroup : 'zh_yue';
+  const afList = getArtistList(afGroup);
   return `
     <div id="hostSettings" class="mp-settings-stack">
       <section class="layer-card layer-2">
@@ -1185,51 +1271,75 @@ function renderHostSettingsHTML(st) {
           <div class="step-head md"><span class="step-num">02</span><span>出題範圍</span></div>
           <div id="mpCount" class="count-pill">— 首</div>
         </div>
-        <div class="lang-bar">
-          ${Object.entries(LANG_LABELS).map(([k, v]) =>
-            `<button type="button" data-hs-lang="${k}" class="${curLangs.includes(k) ? 'sel' : ''}"><span>${v}</span></button>`
-          ).join('')}
-          <button type="button" data-hs-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>
-        </div>
-        <div class="sub-field" style="margin-top:14px">
-          <h3>模式</h3>
-          <div class="seg-row">
-            ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
-              `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
+        ${isAF ? `
+          <p class="muted tiny" style="margin:0 0 8px">🎤 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題。</p>
+          <div class="lang-bar">
+            ${Object.entries(ARTIST_GROUP_LABELS).map(([k, v]) => {
+              const cnt = getArtistList(k).length;
+              return `<button type="button" data-hs-af-group="${k}" class="${afGroup === k ? 'sel' : ''}"><span>${v}${cnt ? ` (${cnt})` : ''}</span></button>`;
+            }).join('')}
+          </div>
+          <div class="sub-field" style="margin-top:12px">
+            <h3>指定歌手</h3>
+            <select data-hs="focusArtist">
+              ${afList.map(a => `<option value="${esc(a.artist)}" ${st.focusArtist === a.artist ? 'selected' : ''}>${esc(a.artist)}（${a.count} 首）</option>`).join('')}
+            </select>
+          </div>
+          <div class="sub-field" style="margin-top:14px">
+            <h3>模式</h3>
+            <div class="seg-row">
+              ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
+                `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
+              ).join('')}
+            </div>
+          </div>
+        ` : `
+          <div class="lang-bar">
+            ${Object.entries(LANG_LABELS).map(([k, v]) =>
+              `<button type="button" data-hs-lang="${k}" class="${curLangs.includes(k) ? 'sel' : ''}"><span>${v}</span></button>`
             ).join('')}
+            <button type="button" data-hs-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>
           </div>
-        </div>
-        <div class="two-col" style="margin-top:14px;gap:16px">
-          <div class="sub-field">
-            <h3>難度</h3>
-            <div class="row">
-              ${Object.entries(TIER_LABELS).map(([k, v]) =>
-                `<button type="button" data-hs-btn="tier" data-v="${k}" class="${String(st.tier) === k ? 'sel' : ''}"><span>${v}</span></button>`
+          <div class="sub-field" style="margin-top:14px">
+            <h3>模式</h3>
+            <div class="seg-row">
+              ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
+                `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
               ).join('')}
             </div>
           </div>
-          <div class="sub-field">
-            <h3>年代範圍</h3>
-            <div class="year-presets">
-              ${YEAR_PRESETS.map(([lbl, a, b]) =>
-                `<button type="button" data-hs-yr="${a}-${b}" class="${st.yearFrom === a && st.yearTo === b ? 'sel' : ''}">${lbl}</button>`
-              ).join('')}
+          <div class="two-col" style="margin-top:14px;gap:16px">
+            <div class="sub-field">
+              <h3>難度</h3>
+              <div class="row">
+                ${Object.entries(TIER_LABELS).map(([k, v]) =>
+                  `<button type="button" data-hs-btn="tier" data-v="${k}" class="${String(st.tier) === k ? 'sel' : ''}"><span>${v}</span></button>`
+                ).join('')}
+              </div>
             </div>
-            <div id="mpYearLabel" class="year-label-big">${st.yearFrom} – ${st.yearTo} 年</div>
-            <div class="dual-slider">
-              <div class="dual-track"><div id="mpYearFill" class="dual-fill" style="left:${((st.yearFrom - 1990) / 36) * 100}%;width:${Math.max(0, ((st.yearTo - st.yearFrom) / 36) * 100)}%"></div></div>
-              <input id="mpYearFrom" type="range" min="1990" max="2026" value="${st.yearFrom}" aria-label="開始年份">
-              <input id="mpYearTo" type="range" min="1990" max="2026" value="${st.yearTo}" aria-label="結束年份">
+            <div class="sub-field">
+              <h3>年代範圍</h3>
+              <div class="year-presets">
+                ${YEAR_PRESETS.map(([lbl, a, b]) =>
+                  `<button type="button" data-hs-yr="${a}-${b}" class="${st.yearFrom === a && st.yearTo === b ? 'sel' : ''}">${lbl}</button>`
+                ).join('')}
+              </div>
+              <div id="mpYearLabel" class="year-label-big">${st.yearFrom} – ${st.yearTo} 年</div>
+              <div class="dual-slider">
+                <div class="dual-track"><div id="mpYearFill" class="dual-fill" style="left:${((st.yearFrom - 1990) / 36) * 100}%;width:${Math.max(0, ((st.yearTo - st.yearFrom) / 36) * 100)}%"></div></div>
+                <input id="mpYearFrom" type="range" min="1990" max="2026" value="${st.yearFrom}" aria-label="開始年份">
+                <input id="mpYearTo" type="range" min="1990" max="2026" value="${st.yearTo}" aria-label="結束年份">
+              </div>
             </div>
           </div>
-        </div>
-        <div class="sub-field" style="margin-top:14px">
-          <h3>主題合集</h3>
-          <select data-hs="collection">
-            <option value="all" ${st.collection === 'all' ? 'selected' : ''}>全部合集</option>
-            ${cols.map(c => `<option value="${esc(c)}" ${st.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-          </select>
-        </div>
+          <div class="sub-field" style="margin-top:14px">
+            <h3>主題合集</h3>
+            <select data-hs="collection">
+              <option value="all" ${st.collection === 'all' ? 'selected' : ''}>全部合集</option>
+              ${cols.map(c => `<option value="${esc(c)}" ${st.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+        `}
         <p id="mpWarn" class="warn" style="margin-top:8px"></p>
       </section>
 
@@ -1478,7 +1588,25 @@ function renderRoom() {
           const k = btn.dataset.hsBtn;
           const raw = btn.dataset.v;
           const v = ['tier', 'questions', 'options', 'seconds', 'clipSeconds'].includes(k) ? +raw : raw;
-          try { await act('settings', { settings: { [k]: v } }); toast('已同步設定'); }
+          const patch = { [k]: v };
+          if (k === 'play' && v === 'artist_focus') {
+            const grp = VALID_FOCUS_GROUPS.has(room.settings.focusGroup) ? room.settings.focusGroup : 'zh_yue';
+            const list = getArtistList(grp);
+            patch.focusGroup = grp;
+            if (!room.settings.focusArtist || !list.some(a => a.artist === room.settings.focusArtist)) {
+              patch.focusArtist = list[0] ? list[0].artist : '';
+            }
+          }
+          try { await act('settings', { settings: patch }); toast('已同步設定'); }
+          catch (e) { toast(e.message); }
+        };
+      });
+      el.querySelectorAll('[data-hs-af-group]').forEach(btn => {
+        btn.onclick = async () => {
+          const grp = btn.dataset.hsAfGroup;
+          const list = getArtistList(grp);
+          const nextArtist = list[0] ? list[0].artist : '';
+          try { await act('settings', { settings: { focusGroup: grp, focusArtist: nextArtist } }); toast('已同步歌手專場語言'); }
           catch (e) { toast(e.message); }
         };
       });
