@@ -985,49 +985,81 @@ function renderHostSettingsHTML(st) {
     ['2020s', 2020, 2026],
   ];
   return `
-    <div id="hostSettings" class="card">
-      <div class="side-label">房主即時改設定（全場同步 · 含 02–03）</div>
-      <div class="two-col">
-        <div class="group"><h3>模式</h3><select data-hs="mode">${Object.entries(MODE_LABELS).map(([k, v]) => `<option value="${k}" ${st.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div class="group"><h3>玩法</h3><select data-hs="play">${Object.entries(PLAY_LABELS).map(([k, v]) => `<option value="${k}" ${st.play === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div id="hostSettings" class="card mp-settings-card">
+      <div class="mp-card-head">
+        <div class="side-label" style="margin:0">⚙️ 房主設定（全場即時同步）</div>
+        <span id="mpCount" class="mp-count-pill">計算曲庫中…</span>
       </div>
-      <div class="group" style="margin-top:8px">
-        <h3>歌曲語言（可多選）</h3>
-        <div class="chips" style="margin-top:4px">
-          ${Object.entries(LANG_LABELS).map(([k, v]) => `<button type="button" data-hs-lang="${k}" class="${curLangs.includes(k) ? 'sel' : ''}"><span>${v}</span></button>`).join('')}
-          <button type="button" data-hs-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>
+
+      <div class="mp-sec">
+        <div class="mp-sec-title">01 模式與玩法</div>
+        <div class="two-col">
+          <div class="group"><h3>模式</h3><select data-hs="mode">${Object.entries(MODE_LABELS).map(([k, v]) => `<option value="${k}" ${st.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+          <div class="group"><h3>玩法</h3><select data-hs="play">${Object.entries(PLAY_LABELS).map(([k, v]) => `<option value="${k}" ${st.play === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
         </div>
       </div>
-      <div class="two-col">
-        <div class="group"><h3>難度</h3><select data-hs="tier">${Object.entries(TIER_LABELS).map(([k, v]) => `<option value="${k}" ${String(st.tier) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div class="group"><h3>歌曲風格</h3><select data-hs="genre">${visibleGenres.map(([v, l]) => `<option value="${v}" ${st.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      </div>
-      <div class="group" style="margin-top:6px">
-        <h3>精選合集</h3>
-        <select data-hs="collection">
-          <option value="all" ${st.collection === 'all' ? 'selected' : ''}>全部合集</option>
-          ${cols.map(c => `<option value="${esc(c)}" ${st.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="group" style="margin-top:6px">
-        <h3>發行年份（${st.yearFrom} – ${st.yearTo} 年）</h3>
-        <div class="two-col" style="margin-top:4px">
-          <select data-hs="yearFrom" aria-label="起始年份">${years.map(y => `<option value="${y}" ${st.yearFrom === y ? 'selected' : ''}>${y} 年起</option>`).join('')}</select>
-          <select data-hs="yearTo" aria-label="結束年份">${years.map(y => `<option value="${y}" ${st.yearTo === y ? 'selected' : ''}>至 ${y} 年</option>`).join('')}</select>
+
+      <div class="mp-sec">
+        <div class="mp-sec-title">02 歌曲範圍</div>
+        <div class="group">
+          <h3>歌曲語言（可多選）</h3>
+          <div class="chips" style="margin-top:5px">
+            ${Object.entries(LANG_LABELS).map(([k, v]) => `<button type="button" data-hs-lang="${k}" class="${curLangs.includes(k) ? 'sel' : ''}"><span>${v}</span></button>`).join('')}
+            <button type="button" data-hs-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>
+          </div>
         </div>
-        <div class="chips" style="margin-top:6px">
-          ${YEAR_PRESETS.map(([lbl, a, b]) => `<button type="button" data-hs-yr="${a}-${b}" class="${st.yearFrom === a && st.yearTo === b ? 'sel' : ''}"><span>${lbl}</span></button>`).join('')}
+        <div class="two-col" style="margin-top:8px">
+          <div class="group"><h3>難度</h3><select data-hs="tier">${Object.entries(TIER_LABELS).map(([k, v]) => `<option value="${k}" ${String(st.tier) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+          <div class="group"><h3>歌曲風格</h3><select data-hs="genre">${visibleGenres.map(([v, l]) => `<option value="${v}" ${st.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        </div>
+        <div class="group" style="margin-top:8px">
+          <h3>精選合集</h3>
+          <select data-hs="collection">
+            <option value="all" ${st.collection === 'all' ? 'selected' : ''}>全部合集</option>
+            ${cols.map(c => `<option value="${esc(c)}" ${st.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="group" style="margin-top:8px">
+          <h3>發行年份（${st.yearFrom} – ${st.yearTo} 年）</h3>
+          <div class="two-col" style="margin-top:4px">
+            <select data-hs="yearFrom" aria-label="起始年份">${years.map(y => `<option value="${y}" ${st.yearFrom === y ? 'selected' : ''}>${y} 年起</option>`).join('')}</select>
+            <select data-hs="yearTo" aria-label="結束年份">${years.map(y => `<option value="${y}" ${st.yearTo === y ? 'selected' : ''}>至 ${y} 年</option>`).join('')}</select>
+          </div>
+          <div class="chips" style="margin-top:6px">
+            ${YEAR_PRESETS.map(([lbl, a, b]) => `<button type="button" data-hs-yr="${a}-${b}" class="${st.yearFrom === a && st.yearTo === b ? 'sel' : ''}"><span>${lbl}</span></button>`).join('')}
+          </div>
         </div>
       </div>
-      <div class="two-col" style="margin-top:6px">
-        <div class="group"><h3>題數</h3><select data-hs="questions">${[5, 10, 15, 20].map(n => `<option value="${n}" ${st.questions === n ? 'selected' : ''}>${n} 題</option>`).join('')}</select></div>
-        <div class="group"><h3>答案選項</h3><select data-hs="options">${[4, 6, 8].map(n => `<option value="${n}" ${st.options === n ? 'selected' : ''}>${n} 個</option>`).join('')}</select></div>
+
+      <div class="mp-sec">
+        <div class="mp-sec-title">03 局內規則</div>
+        <div class="two-col">
+          <div class="group"><h3>題數</h3><select data-hs="questions">${[5, 10, 15, 20].map(n => `<option value="${n}" ${st.questions === n ? 'selected' : ''}>${n} 題</option>`).join('')}</select></div>
+          <div class="group"><h3>答案選項</h3><select data-hs="options">${[4, 6, 8].map(n => `<option value="${n}" ${st.options === n ? 'selected' : ''}>${n} 個</option>`).join('')}</select></div>
+        </div>
+        <div class="two-col" style="margin-top:8px">
+          <div class="group"><h3>片段長度</h3><select data-hs="clipSeconds">${[3, 5, 8, 10, 15].map(n => `<option value="${n}" ${st.clipSeconds === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></div>
+          <div class="group"><h3>每題秒數</h3><select data-hs="seconds">${[10, 15, 20, 30].map(n => `<option value="${n}" ${st.seconds === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></div>
+        </div>
       </div>
-      <div class="two-col">
-        <div class="group"><h3>片段長度</h3><select data-hs="clipSeconds">${[3, 5, 8, 10, 15].map(n => `<option value="${n}" ${st.clipSeconds === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></div>
-        <div class="group"><h3>每題秒數</h3><select data-hs="seconds">${[10, 15, 20, 30].map(n => `<option value="${n}" ${st.seconds === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></div>
-      </div>
+      <div id="mpWarn" class="warn" style="margin-top:8px"></div>
     </div>`;
+}
+
+async function updateLobbyCount(st) {
+  const el = $('#mpCount');
+  const warn = $('#mpWarn');
+  const stBtn = $('#start');
+  if (!el || !st) return;
+  try {
+    const q = new URLSearchParams({ ...st, languages: getSelectedLangs(st).join(',') });
+    const { count } = await api('/api/count?' + q);
+    const need = st.mode === 'survival' ? 20 : st.mode === 'challenge' ? 15 : st.questions;
+    el.textContent = `共 ${count} 首`;
+    el.classList.toggle('is-low', count < need);
+    if (warn) warn.textContent = count < need ? `⚠️ 呢個範圍只得 ${count} 首，唔夠 ${need} 題，請放寬設定` : '';
+    if (stBtn) stBtn.disabled = count < need;
+  } catch {}
 }
 
 function updateLiveGameHUD() {
@@ -1069,47 +1101,93 @@ function renderRoom() {
   if (room.phase === 'lobby') {
     const inviteUrl = `${location.origin}/?room=${room.code}`;
     const shareText = `嚟一齊玩《無敵估歌仔》！房號 ${room.code}，撳連結即刻入場：`;
+    const readyCount = room.players.filter(p => p.ready).length;
+    const readyPct = room.players.length ? Math.round((readyCount / room.players.length) * 100) : 0;
+    const st = room.settings;
+    const genreLabel = (GENRES.find(([k]) => k === st.genre) || [st.genre, st.genre])[1];
     el.innerHTML = `
-      <div class="card">
-        <div class="lobby-head">
-          <div>
-            <div class="side-label">對戰房間</div>
-            <div class="code">${room.code}</div>
+      <div class="mp-lobby">
+        <div class="card mp-hero">
+          <div class="mp-hero-top">
+            <div class="mp-room-id">
+              <div class="side-label" style="margin:0">好友對戰房間</div>
+              <div class="mp-code-row">
+                <span class="code">${room.code}</span>
+                <span class="mp-online-pill"><i class="mp-dot"></i>在線 ${room.players.length}/20</span>
+              </div>
+            </div>
+            <div class="row">
+              <button id="shareInvite" class="btn-primary">📤 分享俾朋友</button>
+              <button id="copyInvite" class="btn-accent">🔗 複製連結</button>
+              <button id="leave" class="btn-ghost">✕ 離開</button>
+            </div>
           </div>
-          <div class="row">
-            <button id="shareInvite" class="btn-primary">📤 分享俾朋友</button>
-            <button id="copyInvite" class="btn-accent">🔗 複製連結</button>
-            <button id="leave" class="btn-ghost">離開房間</button>
+          <div class="mp-link-row">
+            <input id="inviteLinkInput" type="text" readonly value="${esc(inviteUrl)}" aria-label="邀請連結">
           </div>
         </div>
-        <div class="row nowrap" style="margin-top:10px;gap:6px">
-          <input id="inviteLinkInput" type="text" readonly value="${esc(inviteUrl)}" aria-label="邀請連結" style="font-size:12.5px;color:var(--mint);background:rgba(77,243,201,0.06);border-color:rgba(77,243,201,0.35)">
+
+        <div class="mp-workspace">
+          <div class="card mp-players-card">
+            <div class="mp-card-head">
+              <div class="side-label" style="margin:0">👥 在線玩家（${room.players.length}/20）</div>
+              <span class="mp-ready-stat">${readyCount}/${room.players.length} 已準備</span>
+            </div>
+            <div class="mp-ready-bar"><i style="width:${readyPct}%"></i></div>
+            <div class="mp-player-list">
+              ${room.players.map(p => {
+                const initial = esc((p.name || '?').trim().charAt(0).toUpperCase());
+                return `
+                  <div class="mp-player ${p.ready ? 'is-ready' : ''} ${p.id === playerId ? 'is-me' : ''}">
+                    <div class="mp-avatar ${p.isHost ? 'is-host' : ''}">${p.isHost ? '👑' : initial}<i class="mp-pdot"></i></div>
+                    <div class="mp-pmeta">
+                      <div class="mp-pname">
+                        <span>${esc(p.name)}</span>
+                        ${p.isHost ? '<span class="mp-badge is-host">房主</span>' : ''}
+                        ${p.id === playerId ? '<span class="mp-badge is-me">你</span>' : ''}
+                      </div>
+                      <div class="mp-pstatus">${p.ready ? '在線 · 已準備就緒' : '在線 · 準備中'}</div>
+                    </div>
+                    <span class="mp-state-pill ${p.ready ? 'is-ready' : ''}">${p.ready ? '✅ 已準備' : '⏳ 未準備'}</span>
+                  </div>`;
+              }).join('')}
+            </div>
+            <div class="mp-actions">
+              <button class="big" id="ready">${me.ready ? '取消準備' : '✅ 準備'}</button>
+              ${isHost
+                ? `<button class="btn-primary big" id="start">${room.players.length > 1 ? `▶ 開始對戰 · ${room.players.length} 人` : '▶ 開始試玩（等朋友入房）'}</button>`
+                : '<p class="muted small" style="text-align:center;margin:8px 0 0">等房主調整設定及按開始…</p>'}
+            </div>
+          </div>
+
+          ${isHost ? renderHostSettingsHTML(st) : `
+            <div class="card mp-settings-card">
+              <div class="mp-card-head">
+                <div class="side-label" style="margin:0">📋 本局設定（房主即時同步）</div>
+                <span class="mp-count-pill">觀看模式</span>
+              </div>
+              <div class="mp-readonly-grid">
+                <div><span>模式</span><strong>${esc(MODE_LABELS[st.mode] || st.mode)}</strong></div>
+                <div><span>玩法</span><strong>${esc(PLAY_LABELS[st.play] || st.play)}</strong></div>
+                <div><span>歌曲語言</span><strong>${esc(formatLangs(st))}</strong></div>
+                <div><span>難度</span><strong>${esc(TIER_LABELS[st.tier] || st.tier)}</strong></div>
+                <div><span>歌曲風格</span><strong>${esc(genreLabel)}</strong></div>
+                <div><span>精選合集</span><strong>${esc(st.collection === 'all' ? '全部合集' : st.collection)}</strong></div>
+                <div><span>發行年份</span><strong>${st.yearFrom} – ${st.yearTo} 年</strong></div>
+                <div><span>題數 / 選項</span><strong>${st.mode === 'survival' ? '最多20題' : st.mode === 'challenge' ? '3關×5題' : st.questions + '題'} · ${st.options}選1</strong></div>
+                <div><span>片段 / 秒數</span><strong>播 ${st.clipSeconds} 秒 · ${st.seconds} 秒/題</strong></div>
+              </div>
+              <div class="mp-sec" style="margin-top:12px">
+                <div class="mp-sec-title">對戰規則</div>
+                <p class="muted small" style="margin:4px 0">• 每題開始前 3 秒同步倒數，大家一齊聽。</p>
+                <p class="muted small" style="margin:4px 0">• 速度＋連擊加分，最快答啱額外 +50 分。</p>
+                <p class="muted small" style="margin:4px 0">• 多人最後一題雙倍分！</p>
+                <p class="muted small" style="margin:4px 0">• 聽長一點會有分數折扣（×0.6／×0.35）。</p>
+              </div>
+            </div>`}
         </div>
-        <div class="summary-box" style="margin-top:10px">
-          <strong>這局的設定：</strong>${esc(summarizeSettings(room.settings))}
-          ${!isHost ? '<div class="muted tiny">等房主調整設定或開始對戰…</div>' : ''}
-        </div>
-      </div>
-      <div class="lobby-grid">
-        <div class="card">
-          <div class="side-label">玩家（${room.players.length}/20）</div>
-          <table>
-            ${room.players.map(p => `<tr><td>${p.isHost ? '👑 ' : '🎧 '}${esc(p.name)}${p.id === playerId ? ' <span class="muted small">（你）</span>' : ''}</td><td>${p.ready ? '✅ 已準備' : '⏳ 未準備'}</td></tr>`).join('')}
-          </table>
-          <button class="big" id="ready">${me.ready ? '取消準備' : '準備'}</button>
-          ${isHost
-            ? `<button class="btn-primary big" id="start">${room.players.length > 1 ? `開始對戰 · ${room.players.length} 人` : '開始（朋友未入，可先試玩）'}</button>`
-            : '<p class="muted small" style="text-align:center">等房主按開始…</p>'}
-        </div>
-        ${isHost ? renderHostSettingsHTML(room.settings) : `
-          <div class="card">
-            <div class="side-label">對戰規則</div>
-            <p class="muted small">• 每題開始前 3 秒同步倒數，大家一齊聽。</p>
-            <p class="muted small">• 速度＋連擊加分，最快答啱額外 +50 分。</p>
-            <p class="muted small">• 多人最後一題雙倍分！</p>
-            <p class="muted small">• 聽長一點會有分數折扣（×0.6／×0.35）。</p>
-          </div>`}
       </div>`;
+    if (isHost) updateLobbyCount(room.settings);
     const linkInput = $('#inviteLinkInput');
     if (linkInput) linkInput.onclick = () => linkInput.select();
     $('#shareInvite').onclick = async () => {
