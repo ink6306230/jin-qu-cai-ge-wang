@@ -610,7 +610,7 @@ function reveal(room) {
   const r = room.rounds[room.current];
   if (!r || r.phase === 'reveal') return;
   r.phase = 'reveal';
-  r.revealUntil = Date.now() + 8000;
+  r.revealUntil = Date.now() + (room.solo ? 8000 : 6000);
   const song = songById(r.songId);
   let any = false;
   for (const p of room.players) {
@@ -1233,6 +1233,9 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'advance') {
+          if (!room.solo && r && r.phase === 'reveal' && Date.now() < r.revealUntil) {
+            return send(res, 400, { error: '多人模式只會 6 秒後自動下一首' });
+          }
           if (r && r.phase === 'reveal') nextRound(room);
           return send(res, 200, { room: publicRoom(room, me.id) });
         }

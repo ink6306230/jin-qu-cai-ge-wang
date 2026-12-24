@@ -920,9 +920,20 @@ async function soloAct(action, extra = {}) {
   return { room };
 }
 
+let lastLobbySig = '';
+function lobbySig(rm) {
+  if (!rm || rm.phase !== 'lobby') return '';
+  return JSON.stringify({
+    hostId: rm.hostId,
+    settings: rm.settings,
+    players: (rm.players || []).map(p => [p.id, p.name, !!p.ready, !!p.isHost]),
+  });
+}
+
 async function enter(j) {
   soloMode = null;
   code = j.code; playerId = j.playerId; room = j.room;
+  lastLobbySig = lobbySig(room);
   $('#home').hidden = true; $('#invite').hidden = true; $('#room').hidden = false;
   history.replaceState(null, '', room.solo ? '/' : `/?room=${code}`);
   renderRoom();
@@ -946,10 +957,16 @@ async function refresh() {
       prefetchingRounds.delete(room.current);
       autoSwapTries.delete(room.current);
     }
-    // Avoid nuking lobby focus while host is typing/selecting in <select>
-    if (room.phase === 'lobby' && document.activeElement && document.activeElement.closest('#hostSettings')) {
+    if (room.phase === 'lobby' && $('#room .mp-lobby')) {
+      // Avoid nuking lobby focus/drag while host is interacting with settings
+      if (document.activeElement && document.activeElement.closest('#hostSettings')) return;
+      const sig = lobbySig(room);
+      if (sig === lastLobbySig) return;
+      lastLobbySig = sig;
+      renderRoom();
       return;
     }
+    lastLobbySig = '';
     if (beforePhase !== (room.round && room.round.phase) || room.phase !== 'playing' || !$('#room .game-wrap')) {
       renderRoom();
     } else {
@@ -1037,6 +1054,7 @@ async function act(action, extra = {}) {
     const j = await api(`/api/rooms/${code}/${action}`, { playerId, ...extra });
     if (j.room) room = j.room;
     if (j.left) { forceExitToHome(); return j; }
+    lastLobbySig = lobbySig(room);
     renderRoom();
     return j;
   } catch (e) {
@@ -1227,8 +1245,11 @@ function updateLiveGameHUD() {
     if (bar) bar.style.width = `${Math.min(100, (remain / room.settings.seconds) * 100)}%`;
     if (statusEl) statusEl.innerHTML = `<span class="eq"><i></i><i></i><i></i></span>剩 ${remain.toFixed(1)} 秒`;
   } else if (r.phase === 'reveal') {
+    const leftSec = Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000));
     const nx = $('#next');
-    if (nx) nx.textContent = `下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))}）`;
+    if (nx) nx.textContent = `下一首（${leftSec}）`;
+    const nxc = $('#nextCountdown');
+    if (nxc) nxc.textContent = `⏱ 自動進入下一首（${leftSec} 秒）`;
   }
   const ring = $('#ringFg');
   if (ring && clipDurationMs > 0) {
@@ -1629,7 +1650,9 @@ function renderRoom() {
                          <td>+${s.points}${s.breakdown ? `<br><small class="muted">基${s.breakdown.base}+速${s.breakdown.speed}+連${s.breakdown.streakBonus}${s.breakdown.firstBonus ? `+搶${s.breakdown.firstBonus}` : ''}${s.breakdown.double > 1 ? ` ×${s.breakdown.double}` : ''}${s.breakdown.discount < 1 ? ` ×${s.breakdown.discount}` : ''}</small>` : ''}</td>
                        </tr>`).join('')}`}
               </table>
-              <button class="btn-primary big" id="next">下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))}）</button>
+              ${room.solo
+                ? `<button class="btn-primary big" id="next">下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))}）</button>`
+                : `<div class="muted small" id="nextCountdown" style="text-align:center;margin-top:12px;font-weight:700">⏱ 自動進入下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))} 秒）</div>`}
             </div>` : ''}
 
           ${!room.solo ? `
@@ -1976,7 +1999,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') {
     e.preventDefault();
     const b = $('#replayBtn'); if (b) b.click();
-  } else if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter') && r.phase === 'reveal') {
+  } else if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter') && r.phase === 'reveal' && room.solo) {
     e.preventDefault();
     const b = $('#next'); if (b) b.click();
   } else if ((e.code === 'KeyE' || e.key === 'e' || e.key === 'E') && r.phase === 'playing') {
