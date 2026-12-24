@@ -416,11 +416,23 @@ function soloSyncRoundView() {
   };
 }
 
+function updateCloudStatusUI() {
+  const el = $('#cloudUploadStatus');
+  if (!el || !soloMode) return;
+  const st = soloMode.uploadStatus;
+  if (st === 'uploading') el.textContent = '☁️ 正在上傳分數到雲端排行榜…';
+  else if (st === 'ok') el.textContent = '☁️ 分數已上傳雲端排行榜';
+  else if (st === 'fail') el.textContent = '⚠️ 暫時未能上傳雲端，已保留本機結算';
+  else el.textContent = '';
+}
+
 function soloSubmitScore() {
   if (!soloMode || soloMode.scoreSubmitted || !room) return Promise.resolve();
   const me = room.players[0];
   if (!me || me.answered <= 0) return Promise.resolve();
   soloMode.scoreSubmitted = true;
+  soloMode.uploadStatus = 'uploading';
+  updateCloudStatusUI();
   const payload = {
     name: me.name,
     score: me.score,
@@ -430,13 +442,25 @@ function soloSubmitScore() {
     mode: room.settings.mode,
     language: room.settings.language,
   };
-  // keepalive: request survives page navigation (quit → location.href = '/')
-  return fetch('/api/solo/score', {
+  const sendScore = () => fetch('/api/solo/score', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
     keepalive: true,
-  }).catch(() => {});
+  }).then(r => {
+    if (!r.ok) throw new Error('upload failed');
+    return r.json().catch(() => ({}));
+  });
+  return sendScore()
+    .catch(() => new Promise(r => setTimeout(r, 1000)).then(sendScore))
+    .then(j => {
+      if (soloMode) soloMode.uploadStatus = (j && j.saved !== false) ? 'ok' : 'fail';
+      updateCloudStatusUI();
+    })
+    .catch(() => {
+      if (soloMode) soloMode.uploadStatus = 'fail';
+      updateCloudStatusUI();
+    });
 }
 
 function soloReveal() {
@@ -621,6 +645,7 @@ async function soloAct(action, extra = {}) {
     return { room };
   }
   if (action === 'tool') {
+    if (room.settings.mode !== 'survival') throw new Error('道具只限生存模式');
     if (!rd || rd.phase !== 'playing') throw new Error('播放後先用得道具');
     const t = extra.tool;
     if (!['fifty', 'extra', 'double'].includes(t)) throw new Error('未知道具');
@@ -753,6 +778,8 @@ function handleRoomLost() {
 }
 
 function stopClip() {
+  playGen++;
+  playInFlight = false;
   clearTimeout(clipTimer);
   clipDurationMs = 0;
   audio.pause();
@@ -978,6 +1005,7 @@ function renderRoom() {
     el.innerHTML = `
       <div class="card" style="max-width:760px;margin:0 auto">
         <div class="side-label">🏆 最終結算</div>
+        ${room.solo ? '<p id="cloudUploadStatus" class="muted tiny" style="margin:6px 0 8px"></p>' : ''}
         <table>
           <tr><th>排名</th><th>玩家</th><th>稱號</th><th>總分</th><th>答對</th><th>最佳連擊</th><th>平均用時</th></tr>
           ${[...room.players].sort((a, b) => b.score - a.score).map((p, idx) => `
@@ -996,6 +1024,7 @@ function renderRoom() {
         <button class="btn-primary big" id="backHome">回主選單</button>
       </div>`;
     $('#backHome').onclick = () => { location.href = '/'; };
+    updateCloudStatusUI();
     return;
   }
 
@@ -1061,7 +1090,7 @@ function renderRoom() {
             return `<button data-i="${i}" class="${cls}" ${r.phase !== 'playing' || r.myAnswer || removed.has(i) ? 'disabled' : ''}><span class="opt-num">${i + 1}</span><span>${esc(o.label)}</span></button>`;
           }).join('')}</div>
 
-          ${r.phase === 'playing' && !r.myAnswer && room.solo ? `
+          ${r.phase === 'playing' && !r.myAnswer && room.solo && room.settings.mode === 'survival' ? `
             <div class="helper-row">
               <button id="toolFifty" ${!r.tools.fifty ? 'disabled' : ''}>✂ 刪錯一半（${r.tools.fifty}）</button>
               <button id="toolExtra" ${!r.tools.extra ? 'disabled' : ''}>⏱ 加時 5 秒（${r.tools.extra}）</button>
@@ -1243,6 +1272,7 @@ const prefetchingRounds = new Set();
 const autoSwapTries = new Map();
 const previewPromises = new Map();
 let playInFlight = false;
+let playGen = 0;
 let revealPlayTimer = null;
 const preloadAudio = new Audio();
 preloadAudio.preload = 'auto';
@@ -1324,7 +1354,7 @@ async function seekAudio(targetTime) {
 }
 
 async function playClip(ms) {
-  if (playInFlight) return;
+  const myGen = ++playGen;
   playInFlight = true;
   const targetRound = room && room.current;
   try {
@@ -1334,7 +1364,7 @@ async function playClip(ms) {
     let pv = r.preview;
     if (!pv) {
       pv = await fetchRoundPreview(targetRound);
-      if (!room || room.current !== targetRound || !room.round) return;
+      if (myGen !== playGen || !room || room.current !== targetRound || !room.round) return;
       room.round.preview = pv;
     }
     audio.volume = vol;
@@ -1349,6 +1379,7 @@ async function playClip(ms) {
     try {
       await audio.play();
     } catch (err) {
+      if (myGen !== playGen) return;
       if (err && err.name === 'NotAllowedError') {
         toast('瀏覽器擋咗自動播放，請再撳一下黑膠唱片 🎵');
       } else if (!(err && err.name === 'AbortError')) {
@@ -1356,15 +1387,21 @@ async function playClip(ms) {
       }
       throw err;
     }
-    if (room && room.current === targetRound && room.round && room.round.phase === 'waiting') {
+    if (myGen !== playGen || !room || room.current !== targetRound || !room.round || room.phase === 'finished') {
+      try { audio.pause(); } catch {}
+      return;
+    }
+    if (audio.paused) return;
+    if (room.round.phase === 'waiting') {
       await act('begin');
+      if (myGen !== playGen || !room || room.current !== targetRound || !room.round) return;
     }
     clipStartedAt = Date.now();
     clipDurationMs = ms || room.settings.clipSeconds * 1000;
     clearTimeout(clipTimer);
     clipTimer = setTimeout(() => { audio.pause(); clipDurationMs = 0; }, clipDurationMs);
   } finally {
-    playInFlight = false;
+    if (myGen === playGen) playInFlight = false;
   }
 }
 

@@ -885,8 +885,15 @@ const server = http.createServer(async (req, res) => {
           .sort((a, b) => b.score - a.score || String(b.at || '').localeCompare(String(a.at || '')))
           .slice(0, 10);
         saveLB();
-        fsStore.saveLeaderboardTop10(leaderboard).catch(() => {});
-        return send(res, 200, { saved: true, entries: leaderboard.slice(0, 10) });
+        let cloud = false;
+        try {
+          const ok = await Promise.race([
+            fsStore.saveLeaderboardTop10(leaderboard).then(() => true).catch(() => false),
+            new Promise(r => setTimeout(() => r(false), 4000)),
+          ]);
+          cloud = !!ok;
+        } catch {}
+        return send(res, 200, { saved: true, cloud, entries: leaderboard.slice(0, 10) });
       }
       if (p === '/api/rooms' && req.method === 'POST') {
         const b = await body(req);
@@ -1038,6 +1045,7 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'tool') {
+          if (room.settings.mode !== 'survival') return send(res, 400, { error: '道具只限生存模式' });
           if (!r || r.phase !== 'playing') return send(res, 400, { error: '播放後先用得道具' });
           const t = b.tool;
           if (!['fifty', 'extra', 'double'].includes(t)) return send(res, 400, { error: '未知道具' });
