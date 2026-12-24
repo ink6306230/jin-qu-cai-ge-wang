@@ -70,6 +70,7 @@ function saveLB() {
 }
 
 const LANGS = ['en', 'yue', 'zh', 'ja', 'ko'];
+const MODES = ['classic', 'buzzer', 'survival', 'challenge'];
 const HOT = /熱門|Hits|金曲/i;
 const FALLBACK_NOTE = '主要試聽：Apple Music／Deezer／QQ Music（按語言智能排序；其餘平台暫無免授權原唱直連）';
 const previewCache = new Map(); // songId -> { data, exp }
@@ -156,7 +157,7 @@ function settings(s = {}) {
   if (yearFrom > yearTo) [yearFrom, yearTo] = [yearTo, yearFrom];
   const languages = parseLanguages(s);
   return {
-    mode: ['classic', 'survival', 'challenge'].includes(s.mode) ? s.mode : 'classic',
+    mode: MODES.includes(s.mode) ? s.mode : 'classic',
     play: s.play === 'artist' ? 'artist' : 'title',
     language: languages[0],
     languages,
@@ -309,7 +310,7 @@ function makeRound(room, song, idx) {
   const st = room.settings;
   const val = x => st.play === 'artist' ? x.artist : cleanOptionTitle(x.title);
   const opts = shuffle([song, ...similar(song, st, st.options - 1, new Set([val(song)]))]);
-  const isFinal = !room.solo && room.players.length > 1 && idx === totalQ(st) - 1;
+  const isFinal = !room.solo && st.mode !== 'buzzer' && room.players.length > 1 && idx === totalQ(st) - 1;
   return {
     songId: song.id,
     options: opts.map(x => ({ songId: x.id, label: val(x) })),
@@ -513,6 +514,7 @@ function publicRoom(room, playerId) {
     settings: room.settings,
     players: room.players.map(p => ({
       id: p.id, name: p.name, ready: p.ready, score: p.score,
+      buzzWins: p.buzzWins || 0,
       lives: p.lives, alive: p.alive, streak: p.streak, bestStreak: p.bestStreak,
       correct: p.correct, answered: p.answered, totalMs: p.totalMs,
       isHost: p.id === room.hostId,
@@ -526,6 +528,7 @@ function publicRoom(room, playerId) {
       deadline: r.deadline,
       revealUntil: r.revealUntil,
       isFinal: !!r.isFinal,
+      buzzWinner: reveal ? (r.buzzWinner || null) : null,
       options: r.options.map(o => ({ label: o.label })),
       correctIdx: reveal ? r.options.findIndex(o => o.songId === r.songId) : null,
       preview: r.preview,
@@ -542,9 +545,12 @@ function publicRoom(room, playerId) {
             playerId: p.id,
             name: p.name,
             totalScore: p.score,
-            ...(r.answers[p.id] || { choice: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0 }),
+            buzzWins: p.buzzWins || 0,
+            ...(r.answers[p.id] || { choice: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0, wonBuzz: false }),
           }))
-          .sort((a, b) => b.points - a.points || b.totalScore - a.totalScore)
+          .sort((a, b) => room.settings.mode === 'buzzer'
+            ? ((b.wonBuzz ? 1 : 0) - (a.wonBuzz ? 1 : 0)) || (b.buzzWins - a.buzzWins) || ((a.ms == null ? 1e9 : a.ms) - (b.ms == null ? 1e9 : b.ms))
+            : (b.points - a.points || b.totalScore - a.totalScore))
         : null,
     } : null,
     history: room.history,
@@ -855,7 +861,7 @@ function startRoom(room, me) {
   room.phase = 'playing';
   for (const pl of room.players) {
     Object.assign(pl, {
-      score: 0, lives: 3, alive: true, streak: 0, bestStreak: 0,
+      score: 0, buzzWins: 0, lives: 3, alive: true, streak: 0, bestStreak: 0,
       correct: 0, answered: 0, totalMs: 0,
       tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
     });
@@ -1147,32 +1153,41 @@ const server = http.createServer(async (req, res) => {
           const ms = Math.max(0, Date.now() - r.startedAt);
           const stage = room.settings.mode === 'challenge' ? Math.floor(room.current / 5) : 0;
           const mult = [1, 1.5, 2][stage] || 1;
-          let breakdown = null, points = 0;
+          const isBuzzer = room.settings.mode === 'buzzer';
+          let breakdown = null, points = 0, wonBuzz = false;
           if (correct) {
-            const base = 100;
-            const speed = Math.max(0, Math.round(100 * (1 - ms / Math.max(1000, r.deadline - r.startedAt))));
             me.streak++;
             me.bestStreak = Math.max(me.bestStreak, me.streak);
             me.correct++;
-            const streakBonus = Math.min(50, (me.streak - 1) * 10);
-            const isFirstCorrect = !room.solo && room.players.length > 1 && !Object.values(r.answers).some(a => a.correct);
-            const firstBonus = isFirstCorrect ? 50 : 0;
-            const usedTools = Array.isArray(r.toolsUsed[me.id]) ? r.toolsUsed[me.id] : [];
-            const dbl = (usedTools.includes('double') ? 2 : 1) * (r.isFinal ? 2 : 1);
-            const extCount = (r.extendsUsed && r.extendsUsed[me.id]) || 0;
-            const extDiscount = extCount === 0 ? 1 : extCount === 1 ? 0.6 : 0.35;
-            const discount = (usedTools.includes('fifty') ? 0.8 : 1) * extDiscount;
-            points = Math.round((base + speed + streakBonus + firstBonus) * mult * dbl * discount);
-            breakdown = { base, speed, streakBonus, firstBonus, mult, double: dbl, isFinal: !!r.isFinal, discount: Number(discount.toFixed(2)) };
+            if (isBuzzer) {
+              wonBuzz = !r.buzzWinner;
+              if (wonBuzz) {
+                me.buzzWins = (me.buzzWins || 0) + 1;
+                r.buzzWinner = { id: me.id, name: me.name, ms };
+              }
+            } else {
+              const base = 100;
+              const speed = Math.max(0, Math.round(100 * (1 - ms / Math.max(1000, r.deadline - r.startedAt))));
+              const streakBonus = Math.min(50, (me.streak - 1) * 10);
+              const isFirstCorrect = !room.solo && room.players.length > 1 && !Object.values(r.answers).some(a => a.correct);
+              const firstBonus = isFirstCorrect ? 50 : 0;
+              const usedTools = Array.isArray(r.toolsUsed[me.id]) ? r.toolsUsed[me.id] : [];
+              const dbl = (usedTools.includes('double') ? 2 : 1) * (r.isFinal ? 2 : 1);
+              const extCount = (r.extendsUsed && r.extendsUsed[me.id]) || 0;
+              const extDiscount = extCount === 0 ? 1 : extCount === 1 ? 0.6 : 0.35;
+              const discount = (usedTools.includes('fifty') ? 0.8 : 1) * extDiscount;
+              points = Math.round((base + speed + streakBonus + firstBonus) * mult * dbl * discount);
+              breakdown = { base, speed, streakBonus, firstBonus, mult, double: dbl, isFinal: !!r.isFinal, discount: Number(discount.toFixed(2)) };
+            }
           } else {
             me.streak = 0;
           }
           me.answered++;
           me.totalMs += ms;
           me.score += points;
-          r.answers[me.id] = { choice, choiceLabel: opt.label, correct, ms, points, breakdown, streak: me.streak };
+          r.answers[me.id] = { choice, choiceLabel: opt.label, correct, wonBuzz, ms, points, breakdown, streak: me.streak };
           const alive = room.players.filter(x => x.alive);
-          if (alive.every(x => r.answers[x.id])) reveal(room);
+          if ((isBuzzer && wonBuzz) || alive.every(x => r.answers[x.id])) reveal(room);
           else touch(room);
           return send(res, 200, { room: publicRoom(room, me.id) });
         }

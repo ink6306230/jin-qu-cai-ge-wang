@@ -91,7 +91,7 @@ const S = {
   genre: 'all', collection: 'all', segment: 'intro', clipSeconds: 10,
   seconds: 15, questions: 10, options: 8, yearFrom: 1990, yearTo: 2026,
 };
-const VALID_MODES = new Set(['classic', 'survival', 'challenge']);
+const VALID_MODES = new Set(['classic', 'buzzer', 'survival', 'challenge']);
 const VALID_PLAYS = new Set(['title', 'artist']);
 const VALID_LANGS = new Set(['yue', 'zh', 'en', 'ja', 'ko']);
 function loadSavedSettings() {
@@ -134,7 +134,7 @@ if (nameInputEl) {
 }
 let stats = { total: 0, previewTracked: 0, fallbackNote: '', collections: {} };
 
-const MODE_LABELS = { classic: '經典模式', survival: '生存模式', challenge: '闖關模式' };
+const MODE_LABELS = { classic: '經典模式', buzzer: '搶答模式', survival: '生存模式', challenge: '闖關模式' };
 const PLAY_LABELS = { title: '估歌名', artist: '估歌手' };
 const LANG_LABELS = { yue: '粵語', zh: '華語', en: '英語', ja: 'J-POP', ko: 'K-POP' };
 const TIER_LABELS = { 1: '輕度', 2: '中度', 3: '重度', 4: '印度' };
@@ -194,8 +194,9 @@ let friendSelected = false;
 function renderSettings() {
   const modeItems = [
     ['classic', '🎧 經典模式', '照題數計分', '照揀題數打完計分，輕鬆開局。'],
+    ['buzzer', '⚡ 搶答模式', '搶答數為勝', '鬥快搶答！有人搶先答啱即刻完題，計搶答數最多為勝。'],
     ['survival', '❤️ 生存模式', '3 條命', '答錯扣 1 命，最多 20 題。'],
-    ['challenge', '⚡ 闖關模式', '3 關 × 5 題', '每關答啱 3 題過關，越後越高分。'],
+    ['challenge', '🔥 闖關模式', '3 關 × 5 題', '每關答啱 3 題過關，越後越高分。'],
   ];
   const modeEl = $('#mode');
   modeEl.innerHTML = modeItems.map(([v, l, tag, desc]) =>
@@ -503,6 +504,7 @@ function soloSyncRoundView() {
     deadline: rd.deadline || 0,
     revealUntil: rd.revealUntil || 0,
     isFinal: !!rd.isFinal,
+    buzzWinner: isReveal ? (rd.buzzWinner || null) : null,
     options: rd.options.map(o => ({ label: o.label })),
     correctIdx: isReveal ? rd.options.findIndex(o => o.isCorrect) : null,
     preview: rd.preview || null,
@@ -517,7 +519,8 @@ function soloSyncRoundView() {
       playerId: me.id,
       name: me.name,
       totalScore: me.score,
-      ...(rd.myAnswer || { choice: null, choiceLabel: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0 }),
+      buzzWins: me.buzzWins || 0,
+      ...(rd.myAnswer || { choice: null, choiceLabel: null, correct: false, wonBuzz: false, ms: null, points: 0, breakdown: null, streak: 0 }),
     }] : null,
   };
 }
@@ -652,7 +655,7 @@ function startSoloLocal(data) {
     hostId: 'solo',
     settings: data.settings,
     players: [{
-      id: 'solo', name: data.name || '玩家', ready: true, score: 0, lives: 3, alive: true,
+      id: 'solo', name: data.name || '玩家', ready: true, score: 0, buzzWins: 0, lives: 3, alive: true,
       streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
       tools: { fifty: 1, extra: 1, double: 1 }, isHost: true,
     }],
@@ -725,27 +728,34 @@ async function soloAct(action, extra = {}) {
     const ms = Math.max(0, Date.now() - rd.startedAt);
     const stage = room.settings.mode === 'challenge' ? Math.floor(room.current / 5) : 0;
     const mult = [1, 1.5, 2][stage] || 1;
-    let breakdown = null, points = 0;
+    const isBuzzer = room.settings.mode === 'buzzer';
+    let breakdown = null, points = 0, wonBuzz = false;
     if (correct) {
-      const base = 100;
-      const speed = Math.max(0, Math.round(100 * (1 - ms / Math.max(1000, rd.deadline - rd.startedAt))));
       me.streak++;
       me.bestStreak = Math.max(me.bestStreak, me.streak);
       me.correct++;
-      const streakBonus = Math.min(50, (me.streak - 1) * 10);
-      const dbl = (rd.toolsUsed.includes('double') ? 2 : 1) * (rd.isFinal ? 2 : 1);
-      const extCount = rd.myExtends || 0;
-      const extDiscount = extCount === 0 ? 1 : extCount === 1 ? 0.6 : 0.35;
-      const discount = (rd.toolsUsed.includes('fifty') ? 0.8 : 1) * extDiscount;
-      points = Math.round((base + speed + streakBonus) * mult * dbl * discount);
-      breakdown = { base, speed, streakBonus, firstBonus: 0, mult, double: dbl, isFinal: !!rd.isFinal, discount: Number(discount.toFixed(2)) };
+      if (isBuzzer) {
+        wonBuzz = true;
+        me.buzzWins = (me.buzzWins || 0) + 1;
+        rd.buzzWinner = { id: me.id, name: me.name, ms };
+      } else {
+        const base = 100;
+        const speed = Math.max(0, Math.round(100 * (1 - ms / Math.max(1000, rd.deadline - rd.startedAt))));
+        const streakBonus = Math.min(50, (me.streak - 1) * 10);
+        const dbl = (rd.toolsUsed.includes('double') ? 2 : 1) * (rd.isFinal ? 2 : 1);
+        const extCount = rd.myExtends || 0;
+        const extDiscount = extCount === 0 ? 1 : extCount === 1 ? 0.6 : 0.35;
+        const discount = (rd.toolsUsed.includes('fifty') ? 0.8 : 1) * extDiscount;
+        points = Math.round((base + speed + streakBonus) * mult * dbl * discount);
+        breakdown = { base, speed, streakBonus, firstBonus: 0, mult, double: dbl, isFinal: !!rd.isFinal, discount: Number(discount.toFixed(2)) };
+      }
     } else {
       me.streak = 0;
     }
     me.answered++;
     me.totalMs += ms;
     me.score += points;
-    rd.myAnswer = { choice, choiceLabel: opt.label, correct, ms, points, breakdown, streak: me.streak };
+    rd.myAnswer = { choice, choiceLabel: opt.label, correct, wonBuzz, ms, points, breakdown, streak: me.streak };
     soloReveal();
     renderRoom();
     return { room };
@@ -1327,20 +1337,25 @@ function renderRoom() {
     return;
   }
 
+  const isBuzzer = room.settings.mode === 'buzzer';
+  const sortPlayers = (a, b) => isBuzzer
+    ? ((b.buzzWins || 0) - (a.buzzWins || 0) || ((a.answered ? a.totalMs / a.answered : Infinity) - (b.answered ? b.totalMs / b.answered : Infinity)) || (b.correct - a.correct))
+    : (b.score - a.score);
+
   if (room.phase === 'finished') {
     stopClip();
     el.innerHTML = `
       <div class="card" style="max-width:760px;margin:0 auto">
-        <div class="side-label">🏆 最終結算</div>
+        <div class="side-label">🏆 最終結算${isBuzzer ? ' · ⚡ 搶答模式' : ''}</div>
         ${room.solo ? '<p id="cloudUploadStatus" class="muted tiny" style="margin:6px 0 8px"></p>' : ''}
         <table>
-          <tr><th>排名</th><th>玩家</th><th>稱號</th><th>總分</th><th>答對</th><th>最佳連擊</th><th>平均用時</th></tr>
-          ${[...room.players].sort((a, b) => b.score - a.score).map((p, idx) => `
+          <tr><th>排名</th><th>玩家</th><th>稱號</th><th>${isBuzzer ? '搶答數' : '總分'}</th><th>答對</th><th>最佳連擊</th><th>平均用時</th></tr>
+          ${[...room.players].sort(sortPlayers).map((p, idx) => `
             <tr>
               <td>${idx + 1}</td>
               <td>${esc(p.name)}</td>
               <td>${p.correct >= 8 ? '金曲之王' : p.correct >= 5 ? '耳熟能詳' : p.correct >= 3 ? '有啲料' : '再接再厲'}</td>
-              <td><strong>${p.score}</strong></td>
+              <td><strong>${isBuzzer ? `${p.buzzWins || 0} 題` : p.score}</strong></td>
               <td>${p.correct}/${p.answered}</td>
               <td>${p.bestStreak}</td>
               <td>${p.answered ? (p.totalMs / p.answered / 1000).toFixed(1) + '秒' : '-'}</td>
@@ -1366,11 +1381,20 @@ function renderRoom() {
   const myCorrect = isReveal && !!(r.myAnswer && r.myAnswer.correct);
   const myWrong = isReveal && !!(r.myAnswer && r.myAnswer.choice != null && !r.myAnswer.correct);
   const myTimeout = isReveal && (!r.myAnswer || r.myAnswer.choice == null);
-  const outcomeCls = myCorrect ? 'is-right' : myWrong ? 'is-wrong' : myTimeout ? 'is-timeout' : '';
+  const iWonBuzz = isBuzzer && isReveal && !!(r.buzzWinner && r.buzzWinner.id === playerId);
+  const outcomeCls = isBuzzer
+    ? (iWonBuzz ? 'is-right' : myWrong ? 'is-wrong' : isReveal ? 'is-timeout' : '')
+    : (myCorrect ? 'is-right' : myWrong ? 'is-wrong' : myTimeout ? 'is-timeout' : '');
   const statusHTML = isCounting
     ? (room.solo ? `準備好！${((r.countdownUntil - Date.now()) / 1000).toFixed(1)} 秒後開播` : `準備好！${countSec} 秒後大家一齊開播`)
     : r.phase === 'waiting' ? '自動開播中…（或撳黑膠）'
     : r.phase === 'playing' ? `<span class="eq"><i></i><i></i><i></i></span>剩 ${remain.toFixed(1)} 秒`
+    : isBuzzer
+      ? (r.buzzWinner
+          ? (iWonBuzz
+              ? `<span class="result-pill is-right">⚡ 你搶答成功！（${(r.buzzWinner.ms / 1000).toFixed(1)} 秒）</span>`
+              : `<span class="result-pill is-timeout">⚡ ${esc(r.buzzWinner.name)} 搶答成功！（${(r.buzzWinner.ms / 1000).toFixed(1)} 秒）</span>`)
+          : `<span class="result-pill is-timeout">⏱ 無人搶中！</span>`)
     : myCorrect ? `<span class="result-pill is-right">✅ 答中！+${r.myAnswer.points} 分${me.streak >= 2 ? ` · 🔥 ${me.streak} 連擊` : ''}</span>`
     : myWrong ? `<span class="result-pill is-wrong">❌ 答錯咗…</span>`
     : `<span class="result-pill is-timeout">⏱ 時間到！</span>`;
@@ -1381,7 +1405,9 @@ function renderRoom() {
         <button id="quit" class="btn-ghost">✕ 離開</button>
         <span>第 <strong>${room.current + 1}/${room.total}</strong> 題</span>
         ${r.isFinal ? '<span class="final-badge">尾題雙倍</span>' : ''}
-        <span>分數 <strong>${me.score}</strong></span>
+        ${isBuzzer
+          ? `<span>搶答 <strong>${me.buzzWins || 0}</strong></span>`
+          : `<span>分數 <strong>${me.score}</strong></span>`}
         <span>連擊 ${me.streak} ${PRAISE(me.streak)}</span>
         ${room.settings.mode === 'survival' ? `<span class="hud-lives ${isReveal && (myWrong || myTimeout) ? 'life-lost' : ''}">❤️ ${me.lives}</span>` : ''}
       </div>
@@ -1466,16 +1492,27 @@ function renderRoom() {
             <div class="card">
               <div class="side-label">本題結算</div>
               <table>
-                <tr><th>#</th><th>玩家</th><th>啱錯</th><th>秒數</th><th>揀咗</th><th>加分</th></tr>
-                ${r.settlement.map((s, i) => `
-                  <tr>
-                    <td>${i + 1}</td>
-                    <td>${esc(s.name)}</td>
-                    <td>${s.correct ? '✅' : '❌'} ${PRAISE(s.streak || 0)}</td>
-                    <td>${s.ms == null ? '-' : (s.ms / 1000).toFixed(1)}</td>
-                    <td>${esc(s.choiceLabel || '冇答')}</td>
-                    <td>+${s.points}${s.breakdown ? `<br><small class="muted">基${s.breakdown.base}+速${s.breakdown.speed}+連${s.breakdown.streakBonus}${s.breakdown.firstBonus ? `+搶${s.breakdown.firstBonus}` : ''}${s.breakdown.double > 1 ? ` ×${s.breakdown.double}` : ''}${s.breakdown.discount < 1 ? ` ×${s.breakdown.discount}` : ''}</small>` : ''}</td>
-                  </tr>`).join('')}
+                ${isBuzzer
+                  ? `<tr><th>#</th><th>玩家</th><th>搶答</th><th>秒數</th><th>揀咗</th><th>搶答數</th></tr>
+                     ${r.settlement.map((s, i) => `
+                       <tr>
+                         <td>${i + 1}</td>
+                         <td>${esc(s.name)}</td>
+                         <td>${s.wonBuzz ? '⚡ 搶中' : s.choiceLabel && !s.correct ? '❌' : s.choiceLabel ? '—' : '冇答'}</td>
+                         <td>${s.ms == null ? '-' : (s.ms / 1000).toFixed(1)}</td>
+                         <td>${esc(s.choiceLabel || '冇答')}</td>
+                         <td><strong>${s.buzzWins || 0} 題</strong></td>
+                       </tr>`).join('')}`
+                  : `<tr><th>#</th><th>玩家</th><th>啱錯</th><th>秒數</th><th>揀咗</th><th>加分</th></tr>
+                     ${r.settlement.map((s, i) => `
+                       <tr>
+                         <td>${i + 1}</td>
+                         <td>${esc(s.name)}</td>
+                         <td>${s.correct ? '✅' : '❌'} ${PRAISE(s.streak || 0)}</td>
+                         <td>${s.ms == null ? '-' : (s.ms / 1000).toFixed(1)}</td>
+                         <td>${esc(s.choiceLabel || '冇答')}</td>
+                         <td>+${s.points}${s.breakdown ? `<br><small class="muted">基${s.breakdown.base}+速${s.breakdown.speed}+連${s.breakdown.streakBonus}${s.breakdown.firstBonus ? `+搶${s.breakdown.firstBonus}` : ''}${s.breakdown.double > 1 ? ` ×${s.breakdown.double}` : ''}${s.breakdown.discount < 1 ? ` ×${s.breakdown.discount}` : ''}</small>` : ''}</td>
+                       </tr>`).join('')}`}
               </table>
               <button class="btn-primary big" id="next">下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))}）</button>
             </div>` : ''}
@@ -1483,7 +1520,7 @@ function renderRoom() {
           ${!room.solo ? `
             <div class="card">
               <div class="side-label">玩家排名</div>
-              ${[...room.players].sort((a, b) => b.score - a.score).map((p, i) => `<p class="small" style="margin:4px 0">${i + 1}. ${p.isHost ? '👑 ' : ''}${esc(p.name)} — <strong>${p.score}</strong> 分 ${p.alive ? '' : '（出局觀戰）'}</p>`).join('')}
+              ${[...room.players].sort(sortPlayers).map((p, i) => `<p class="small" style="margin:4px 0">${i + 1}. ${p.isHost ? '👑 ' : ''}${esc(p.name)} — <strong>${isBuzzer ? `${p.buzzWins || 0}</strong> 題` : `${p.score}</strong> 分`} ${p.alive ? '' : '（出局觀戰）'}</p>`).join('')}
             </div>` : ''}
         </div>
       </div>
