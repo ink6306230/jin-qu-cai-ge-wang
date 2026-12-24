@@ -357,6 +357,16 @@ function unlockAudio() {
 }
 
 // ---- True Roomless Solo Engine (100% client-side gameplay, zero polling) ----
+function clientId() {
+  try {
+    let id = localStorage.getItem('gq_cid');
+    if (!id || !/^[a-z0-9]{8,32}$/.test(id)) {
+      id = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 20);
+      localStorage.setItem('gq_cid', id);
+    }
+    return id;
+  } catch { return ''; }
+}
 function soloPrefetchUpcoming() {
   if (!soloMode || !room) return;
   for (let offset = 1; offset <= 2; offset++) {
@@ -407,11 +417,11 @@ function soloSyncRoundView() {
 }
 
 function soloSubmitScore() {
-  if (!soloMode || soloMode.scoreSubmitted || !room) return;
+  if (!soloMode || soloMode.scoreSubmitted || !room) return Promise.resolve();
   const me = room.players[0];
-  if (!me || me.answered <= 0) return;
+  if (!me || me.answered <= 0) return Promise.resolve();
   soloMode.scoreSubmitted = true;
-  api('/api/solo/score', {
+  const payload = {
     name: me.name,
     score: me.score,
     correct: me.correct,
@@ -419,6 +429,13 @@ function soloSubmitScore() {
     bestStreak: me.bestStreak,
     mode: room.settings.mode,
     language: room.settings.language,
+  };
+  // keepalive: request survives page navigation (quit → location.href = '/')
+  return fetch('/api/solo/score', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive: true,
   }).catch(() => {});
 }
 
@@ -427,7 +444,7 @@ function soloReveal() {
   const rd = soloMode.rounds[room.current];
   if (!rd || rd.phase === 'reveal') return;
   rd.phase = 'reveal';
-  rd.revealUntil = Date.now() + 8000;
+  rd.revealUntil = Date.now() + 10000; // 2s pause + 8s reveal clip
   const me = room.players[0];
   if (!rd.myAnswer) {
     rd.myAnswer = { choice: null, choiceLabel: null, correct: false, ms: null, points: 0, breakdown: null, streak: 0 };
@@ -622,8 +639,10 @@ async function soloAct(action, extra = {}) {
     return { room };
   }
   if (action === 'swap') {
+    if (!rd || rd.phase === 'reveal' || rd.myAnswer) throw new Error('已經開估，唔可以換');
     const excludeIds = soloMode.rounds.map(x => x.songId);
-    const j = await api('/api/solo/swap', { settings: room.settings, excludeIds });
+    const j = await api('/api/solo/swap', { settings: room.settings, excludeIds, cid: clientId() });
+    if (!soloMode || !room || soloMode.rounds[room.current] !== rd || rd.phase === 'reveal' || rd.myAnswer) return { room };
     if (j && j.round) {
       soloMode.rounds[room.current] = {
         ...j.round,
@@ -654,7 +673,7 @@ async function soloAct(action, extra = {}) {
     return { room };
   }
   if (action === 'quit' || action === 'leave') {
-    if (extra.record) soloSubmitScore();
+    if (extra.record) await Promise.race([soloSubmitScore(), new Promise(r => setTimeout(r, 1500))]);
     forceExitToHome();
     return { left: true };
   }
@@ -743,7 +762,7 @@ $('#solo').onclick = async () => {
     return;
   }
   try {
-    const j = await api('/api/solo/start', { name: $('#name').value, settings: S });
+    const j = await api('/api/solo/start', { name: $('#name').value, settings: S, cid: clientId() });
     startSoloLocal(j);
   } catch (e) { toast(e.message); }
 };
@@ -790,7 +809,7 @@ function forceExitToHome() {
 
 async function leaveRoomSafely(action = 'leave', extra = {}) {
   if (soloMode) {
-    if (extra.record) soloSubmitScore();
+    if (extra.record) await Promise.race([soloSubmitScore(), new Promise(r => setTimeout(r, 1500))]);
     forceExitToHome();
     return;
   }
@@ -1128,17 +1147,24 @@ function renderRoom() {
   if (ext) ext.onclick = async () => {
     try {
       const j = await act('extend');
+      if (!j) return;
       await playClip((room.settings.clipSeconds + j.extendsUsed * 3) * 1000);
     } catch (e) { toast(e.message); }
   };
   const nx = $('#next');
-  if (nx) nx.onclick = () => { stopClip(); act('advance'); };
+  if (nx) nx.onclick = () => { stopClip(); act('advance').catch(e => toast(e.message)); };
   const tf = $('#toolFifty');
-  if (tf) tf.onclick = async () => { const j = await act('tool', { tool: 'fifty' }); removed = new Set(j.removed || []); renderRoom(); };
+  if (tf) tf.onclick = async () => {
+    try {
+      const j = await act('tool', { tool: 'fifty' });
+      removed = new Set((j && j.removed) || []);
+      renderRoom();
+    } catch (e) { toast(e.message); }
+  };
   const te = $('#toolExtra');
-  if (te) te.onclick = () => act('tool', { tool: 'extra' });
+  if (te) te.onclick = () => act('tool', { tool: 'extra' }).catch(e => toast(e.message));
   const td = $('#toolDouble');
-  if (td) td.onclick = () => act('tool', { tool: 'double' });
+  if (td) td.onclick = () => act('tool', { tool: 'double' }).catch(e => toast(e.message));
 
   // Single-flight preview prefetch so clicking disc or auto-play never races on audio.load()
   const roundIdx = room.current;

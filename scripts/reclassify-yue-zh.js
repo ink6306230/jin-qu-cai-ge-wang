@@ -30,7 +30,7 @@ function normArtist(a) {
 }
 
 // Explicit language tags in track title
-const EXPLICIT_ZH_TAG = /[(（\[【\s](?:國|國語|國語版|mandarin(?:\s*version)?|中文版)[)）\]】\s$]|(?:國語版|Mandarin\s*Version|國語\)|\s+國\)|\(國\)|\(國語\))$/i;
+const EXPLICIT_ZH_TAG = /[(（\[【\s](?:國|國語|國語版|mandarin(?:\s*version)?|中文版)[)）\]】\s$]|(?:國語版|Mandarin\s*Version|國語\)|\s+國\)|\(國\)|\(國語\)|國語版[)）]|\s-\s*國語?)$/i;
 const EXPLICIT_YUE_TAG = /[(（\[【\s](?:粵|粵語|粵語版|cantonese(?:\s*version)?)[)）\]】\s$]|(?:粵語版|Cantonese\s*Version|粵語\)|\s+粵\)|\(粵\)|\(粵語\))$/i;
 
 // Artists whose catalog is overwhelmingly Mandarin (when leaking into yue)

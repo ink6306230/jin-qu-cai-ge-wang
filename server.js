@@ -807,13 +807,14 @@ const server = http.createServer(async (req, res) => {
         const b = await body(req);
         const st = settings(b.settings);
         const name = String(b.name || '').trim().slice(0, 16) || '玩家';
+        const cid = /^[a-z0-9]{8,32}$/.test(String(b.cid || '')) ? `solo:${b.cid}` : `name:${name}`;
         const cand = pool(st);
         const need = totalQ(st);
         if (cand.length < need) return send(res, 400, { error: `呢個範圍得 ${cand.length} 首，唔夠 ${need} 題` });
-        const seen = new Set(recent.get(name) || []);
+        const seen = new Set(recent.get(cid) || []);
         const picked = pickByDifficulty(st, need, seen);
         if (picked.length < need) return send(res, 400, { error: `呢個範圍得 ${picked.length} 首，唔夠 ${need} 題` });
-        recent.set(name, [...picked.map(x => x.id), ...(recent.get(name) || [])].slice(0, 100));
+        recent.set(cid, [...picked.map(x => x.id), ...(recent.get(cid) || [])].slice(0, 100));
         const dummyRoom = { solo: true, settings: st, rounds: picked };
         const rounds = picked.map((s, idx) => {
           const rd = makeRound(dummyRoom, s, idx);
@@ -847,9 +848,16 @@ const server = http.createServer(async (req, res) => {
         const b = await body(req);
         const st = settings(b.settings);
         const exclude = new Set(Array.isArray(b.excludeIds) ? b.excludeIds : []);
-        const cand = pool(st).filter(x => !exclude.has(x.id));
-        if (!cand.length) return send(res, 400, { error: '無更多歌可以換' });
-        const s = cand[Math.floor(Math.random() * cand.length)];
+        const cid = /^[a-z0-9]{8,32}$/.test(String(b.cid || '')) ? `solo:${b.cid}` : '';
+        const seen = new Set([...exclude, ...(cid ? (recent.get(cid) || []) : [])]);
+        let s = pickByDifficulty(st, 1, seen)[0];
+        if (!s) s = pickByDifficulty(st, 1, exclude)[0];
+        if (!s) {
+          const cand = pool(st).filter(x => !exclude.has(x.id));
+          if (!cand.length) return send(res, 400, { error: '無更多歌可以換' });
+          s = cand[Math.floor(Math.random() * cand.length)];
+        }
+        if (cid) recent.set(cid, [s.id, ...(recent.get(cid) || [])].slice(0, 100));
         const dummyRoom = { solo: true, settings: st, rounds: [s] };
         const rd = makeRound(dummyRoom, s, 0);
         const pv = await preview(s);
