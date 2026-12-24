@@ -1077,6 +1077,9 @@ $('#solo').onclick = async () => {
       await preloadFirstRound();
     }, 3000, 4500);
     if (soloMode && room) {
+      const rd0 = soloMode.rounds[0];
+      if (rd0) rd0.countdownUntil = Date.now() + 1500;
+      soloSyncRoundView();
       $('#home').hidden = true; $('#invite').hidden = true; $('#room').hidden = false;
       history.replaceState(null, '', '/');
       renderRoom();
@@ -1452,6 +1455,11 @@ function renderRoom() {
           await act('start');
           await preloadFirstRound();
         }, 3000, 4500);
+        if (room && room.round && room.round.phase === 'waiting') {
+          room.round.countdownUntil = Math.max(room.round.countdownUntil || 0, Date.now() + 1500);
+          autoPlayedCountdownRound = -1;
+          autoPlayAttemptedRound = -1;
+        }
         if (room) renderRoom();
       } catch (e) { toast(e.message); }
     };
