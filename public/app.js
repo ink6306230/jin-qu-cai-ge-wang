@@ -1772,12 +1772,51 @@ function renderRoom() {
   });
 
   const setStatus = msg => { const el = $('#gameStatus'); if (el) el.textContent = msg; };
+  let abortRetries = 0;
+  const triggerAutoSwap = (targetIdx) => {
+    if (!room || room.current !== targetIdx || !room.round || room.round.phase !== 'waiting' || room.round.myAnswer) return;
+    const tries = (autoSwapTries.get(targetIdx) || 0) + 1;
+    autoSwapTries.set(targetIdx, tries);
+    if (tries <= 3) {
+      setStatus(`搵唔到試聽，自動換歌中（${tries}/3）…`);
+      stopClip();
+      prefetchingRounds.delete(targetIdx);
+      previewPromises.delete(targetIdx);
+      autoPlayAttemptedRound = -1;
+      autoPlayedCountdownRound = -1;
+      act('swap').catch(() => {
+        setStatus('搵唔到試聽，請撳「換歌」或「跳過」');
+      });
+    } else {
+      setStatus('搵唔到試聽，請撳「換歌」或「跳過」');
+      toast('連續 3 首搵唔到試聽，請手動「換歌」或「跳過」');
+    }
+  };
+  const armAutoResume = (targetIdx) => {
+    const resume = () => {
+      if (!room || room.current !== targetIdx || !room.round || room.round.phase === 'reveal') return;
+      if (audio.paused) play();
+    };
+    document.addEventListener('pointerdown', resume, { once: true, passive: true });
+    document.addEventListener('keydown', resume, { once: true });
+  };
   const play = () => playClip().catch(err => {
     if (err && err.name === 'NotAllowedError') {
       setStatus('撳一下黑膠唱片開始播放 🎵');
+      armAutoResume(room && room.current);
     } else if (err && err.name === 'AbortError') {
-      // Harmless interruption from rapid swap/retry; allow retry cleanly
+      // Harmless interruption from rapid swap/load; schedule clean retry
       autoPlayAttemptedRound = -1;
+      const retryIdx = room && room.current;
+      if (abortRetries < 2 && room && room.round && room.round.phase !== 'reveal') {
+        abortRetries++;
+        setTimeout(() => {
+          if (room && room.current === retryIdx && room.round && room.round.phase !== 'reveal' && audio.paused && !playInFlight) {
+            autoPlayAttemptedRound = retryIdx;
+            play();
+          }
+        }, 220);
+      }
       return;
     } else {
       setStatus('試聽載入失敗，可撳黑膠重試、「換歌」或「跳過」');
@@ -1855,35 +1894,24 @@ function renderRoom() {
     fetchRoundPreview(roundIdx).then(pv => {
       if (!room || room.current !== roundIdx || !room.round) return;
       if (!room.round.preview) room.round.preview = pv;
-      if (!playInFlight && audio.src !== pv.url) {
+      const stillCounting = (room.round.countdownUntil || 0) > Date.now();
+      const shouldAutoPlay = (room.round.phase === 'waiting' && !stillCounting) || room.round.phase === 'playing';
+      if (shouldAutoPlay && autoPlayAttemptedRound !== roundIdx) {
+        // Call play() directly so playClip() handles audio.src without a redundant audio.load() race
+        const kick = () => {
+          if (!room || room.current !== roundIdx || !room.round || room.round.phase === 'reveal') return;
+          if (playInFlight) { setTimeout(kick, 120); return; }
+          if (autoPlayAttemptedRound === roundIdx && !audio.paused) return;
+          autoPlayAttemptedRound = roundIdx;
+          play();
+        };
+        kick();
+      } else if (!playInFlight && audio.src !== pv.url) {
+        // Still counting down: quietly preload audio.src without interrupting play
         audio.src = pv.url;
         audio.load();
       }
-      // Re-try auto-play if solo/post-countdown waiting (or playing) and not yet playing
-      const stillCounting = (room.round.countdownUntil || 0) > Date.now();
-      if ((room.round.phase === 'waiting' && !stillCounting || room.round.phase === 'playing') && !playInFlight && autoPlayAttemptedRound !== roundIdx) {
-        autoPlayAttemptedRound = roundIdx;
-        play();
-      }
-    }).catch(() => {
-      if (!room || room.current !== roundIdx || !room.round || room.round.phase !== 'waiting' || room.round.myAnswer) return;
-      const tries = (autoSwapTries.get(roundIdx) || 0) + 1;
-      autoSwapTries.set(roundIdx, tries);
-      if (tries <= 3) {
-        setStatus(`搵唔到試聽，自動換歌中（${tries}/3）…`);
-        stopClip();
-        prefetchingRounds.delete(roundIdx);
-        previewPromises.delete(roundIdx);
-        autoPlayAttemptedRound = -1;
-        autoPlayedCountdownRound = -1;
-        act('swap').catch(() => {
-          setStatus('搵唔到試聽，請撳「換歌」或「跳過」');
-        });
-      } else {
-        setStatus('搵唔到試聽，請撳「換歌」或「跳過」');
-        toast('連續 3 首搵唔到試聽，請手動「換歌」或「跳過」');
-      }
-    });
+    }).catch(() => triggerAutoSwap(roundIdx));
   }
 
   // Auto-play immediately in solo (no manual click needed) and after countdown in multiplayer
@@ -1895,8 +1923,18 @@ function renderRoom() {
     clearTimeout(countdownTimer);
     countdownTimer = setTimeout(() => {
       if (room && room.round && room.round.phase === 'waiting' && room.current === roundIdx) {
-        autoPlayAttemptedRound = roundIdx;
-        play();
+        if (!room.round.preview) {
+          // Preview still not ready when countdown ends: fetch and auto-swap on failure
+          fetchRoundPreview(roundIdx).then(pv => {
+            if (!room || room.current !== roundIdx || !room.round) return;
+            room.round.preview = pv;
+            autoPlayAttemptedRound = roundIdx;
+            play();
+          }).catch(() => triggerAutoSwap(roundIdx));
+        } else {
+          autoPlayAttemptedRound = roundIdx;
+          play();
+        }
       }
     }, Math.max(200, r.countdownUntil - Date.now()));
   }
