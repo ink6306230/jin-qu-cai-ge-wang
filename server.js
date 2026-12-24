@@ -414,6 +414,33 @@ const TIER_MIX = {
   4: [[4, 0.85], [3, 0.15]],               // 印度：85% 深水區冷門 + 15% 罕見專輯曲
 };
 
+function pickForLang(langBase, need, mix, seenIds, balanceDecades, chosenIds, chosenTitles) {
+  const gotAll = [];
+  for (const [tierVal, ratio] of mix) {
+    const quota = Math.max(1, Math.round(need * ratio));
+    const rem = need - gotAll.length;
+    if (rem <= 0) break;
+    const take = Math.min(quota, rem);
+    const bucket = langBase.filter(x => x.tier === tierVal && !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
+    for (const s of pickDiverse(bucket, take, seenIds, balanceDecades)) {
+      gotAll.push(s);
+      chosenIds.add(s.id);
+      const tk = normTitleKey(s.title);
+      if (tk) chosenTitles.add(tk);
+    }
+  }
+  if (gotAll.length < need) {
+    const remPool = langBase.filter(x => !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
+    for (const s of pickDiverse(remPool, need - gotAll.length, seenIds, balanceDecades)) {
+      gotAll.push(s);
+      chosenIds.add(s.id);
+      const tk = normTitleKey(s.title);
+      if (tk) chosenTitles.add(tk);
+    }
+  }
+  return gotAll;
+}
+
 function pickByDifficulty(st, need, seenIds) {
   const isHot = st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
@@ -433,37 +460,21 @@ function pickByDifficulty(st, need, seenIds) {
   const chosenIds = new Set();
   const chosenTitles = new Set();
 
-  for (const [tierVal, ratio] of mix) {
-    const quota = Math.max(1, Math.round(need * ratio));
-    const rem = need - chosen.length;
-    if (rem <= 0) break;
-    const take = Math.min(quota, rem);
-    const bucket = base.filter(x => x.tier === tierVal && !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
-    let got;
-    if (langs.length > 1) {
-      // Balance fairly across selected languages round-robin
-      const perLang = shuffle(langs).map(l => pickDiverse(bucket.filter(x => x.language === l), take, seenIds, balanceDecades));
-      got = [];
-      for (let round = 0; got.length < take; round++) {
-        let added = false;
-        for (const list of perLang) {
-          if (list[round] && got.length < take) {
-            got.push(list[round]);
-            added = true;
-          }
-        }
-        if (!added) break;
-      }
-    } else {
-      got = pickDiverse(bucket, take, seenIds, balanceDecades);
-    }
-    for (const s of got) {
-      chosen.push(s);
-      chosenIds.add(s.id);
-      const tk = normTitleKey(s.title);
-      if (tk) chosenTitles.add(tk);
-    }
+  if (langs.length > 1) {
+    // Strictly even quotas across selected languages (e.g. 10/3 => 4,3,3; 10/2 => 5,5; 10/5 => 2,2,2,2,2)
+    const order = shuffle(langs);
+    const baseQuota = Math.floor(need / order.length);
+    const extra = need % order.length;
+    order.forEach((lang, idx) => {
+      const q = baseQuota + (idx < extra ? 1 : 0);
+      if (q <= 0) return;
+      const langBase = base.filter(x => x.language === lang);
+      chosen.push(...pickForLang(langBase, q, mix, seenIds, balanceDecades, chosenIds, chosenTitles));
+    });
+  } else {
+    chosen.push(...pickForLang(base, need, mix, seenIds, balanceDecades, chosenIds, chosenTitles));
   }
+
   if (chosen.length < need) {
     const fallback = pool(st).filter(x => !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
     for (const s of pickDiverse(fallback, need - chosen.length, seenIds, balanceDecades)) {

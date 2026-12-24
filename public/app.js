@@ -978,8 +978,6 @@ function renderHostSettingsHTML(st) {
     ['2010s', 2010, 2019],
     ['2020s', 2020, 2026],
   ];
-  const years = [];
-  for (let y = 1990; y <= 2026; y++) years.push(y);
   return `
     <div id="hostSettings" class="mp-settings-stack">
       <section class="layer-card layer-2">
@@ -1011,15 +1009,17 @@ function renderHostSettingsHTML(st) {
             </div>
           </div>
           <div class="sub-field">
-            <h3>年代範圍（${st.yearFrom} – ${st.yearTo}）</h3>
+            <h3>年代範圍</h3>
             <div class="year-presets">
               ${YEAR_PRESETS.map(([lbl, a, b]) =>
                 `<button type="button" data-hs-yr="${a}-${b}" class="${st.yearFrom === a && st.yearTo === b ? 'sel' : ''}">${lbl}</button>`
               ).join('')}
             </div>
-            <div class="two-col" style="margin-top:8px;gap:8px">
-              <select data-hs="yearFrom" aria-label="起始年份">${years.map(y => `<option value="${y}" ${st.yearFrom === y ? 'selected' : ''}>${y} 起</option>`).join('')}</select>
-              <select data-hs="yearTo" aria-label="結束年份">${years.map(y => `<option value="${y}" ${st.yearTo === y ? 'selected' : ''}>至 ${y}</option>`).join('')}</select>
+            <div id="mpYearLabel" class="year-label-big">${st.yearFrom} – ${st.yearTo} 年</div>
+            <div class="dual-slider">
+              <div class="dual-track"><div id="mpYearFill" class="dual-fill" style="left:${((st.yearFrom - 1990) / 36) * 100}%;width:${Math.max(0, ((st.yearTo - st.yearFrom) / 36) * 100)}%"></div></div>
+              <input id="mpYearFrom" type="range" min="1990" max="2026" value="${st.yearFrom}" aria-label="開始年份">
+              <input id="mpYearTo" type="range" min="1990" max="2026" value="${st.yearTo}" aria-label="結束年份">
             </div>
           </div>
         </div>
@@ -1294,6 +1294,35 @@ function renderRoom() {
           catch (e) { toast(e.message); }
         };
       });
+      const mpYF = $('#mpYearFrom'), mpYT = $('#mpYearTo'), mpFill = $('#mpYearFill'), mpLbl = $('#mpYearLabel');
+      const syncMpYearUI = () => {
+        if (!mpYF || !mpYT) return;
+        const a = Math.min(+mpYF.value, +mpYT.value);
+        const b = Math.max(+mpYF.value, +mpYT.value);
+        if (mpLbl) mpLbl.textContent = `${a} – ${b} 年`;
+        if (mpFill) {
+          const left = ((a - 1990) / 36) * 100;
+          const right = ((b - 1990) / 36) * 100;
+          mpFill.style.left = `${left}%`;
+          mpFill.style.width = `${Math.max(0, right - left)}%`;
+        }
+        el.querySelectorAll('[data-hs-yr]').forEach(btn => {
+          const [pa, pb] = btn.dataset.hsYr.split('-').map(Number);
+          btn.classList.toggle('sel', a === pa && b === pb);
+        });
+      };
+      if (mpYF && mpYT) {
+        mpYF.oninput = () => { if (+mpYF.value > +mpYT.value) mpYF.value = mpYT.value; syncMpYearUI(); };
+        mpYT.oninput = () => { if (+mpYT.value < +mpYF.value) mpYT.value = mpYF.value; syncMpYearUI(); };
+        const commitMpYears = async () => {
+          const a = Math.min(+mpYF.value, +mpYT.value);
+          const b = Math.max(+mpYF.value, +mpYT.value);
+          try { await act('settings', { settings: { yearFrom: a, yearTo: b } }); toast('已同步年份範圍'); }
+          catch (e) { toast(e.message); }
+        };
+        mpYF.onchange = commitMpYears;
+        mpYT.onchange = commitMpYears;
+      }
     }
     return;
   }
