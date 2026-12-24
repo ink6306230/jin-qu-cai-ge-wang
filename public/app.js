@@ -2135,6 +2135,7 @@ async function playClip(ms) {
       };
       audio.addEventListener('canplay', onReady, { once: true });
     }
+    const posBefore = audio.currentTime || 0;
     try {
       await audio.play();
     } catch (err) {
@@ -2146,24 +2147,34 @@ async function playClip(ms) {
       }
       throw err;
     }
-    // Wait for real audio frames before starting the answer countdown timer!
-    if (audio.readyState < 2 && !audio.error) {
+    // Strictly wait until real audio playback advances (currentTime moves) before starting the countdown timer!
+    if (!audio.error && (audio.paused || audio.currentTime <= posBefore + 0.05)) {
       await new Promise((resolve, reject) => {
         const cleanup = () => {
-          audio.removeEventListener('playing', onOk);
-          audio.removeEventListener('canplay', onOk);
+          audio.removeEventListener('timeupdate', check);
           audio.removeEventListener('error', onErr);
+          clearInterval(pollId);
           clearTimeout(timer);
         };
-        const onOk = () => { cleanup(); resolve(); };
+        const check = () => {
+          if (myGen !== playGen) { cleanup(); resolve(); return; }
+          if (audio.error) { cleanup(); reject(new Error('Audio load failed')); return; }
+          if (!audio.paused && audio.readyState >= 2 && audio.currentTime > posBefore + 0.05) {
+            cleanup();
+            resolve();
+          }
+        };
         const onErr = () => { cleanup(); reject(new Error('Audio load failed')); };
+        const pollId = setInterval(check, 60);
         const timer = setTimeout(() => {
           cleanup();
-          if (audio.readyState >= 2 && !audio.error) resolve();
-          else reject(new Error('Audio buffer timeout'));
-        }, 4500);
-        audio.addEventListener('playing', onOk, { once: true });
-        audio.addEventListener('canplay', onOk, { once: true });
+          if (!audio.paused && !audio.error && audio.readyState >= 2 && audio.currentTime > posBefore) resolve();
+          else {
+            try { audio.pause(); } catch {}
+            reject(new Error('Audio did not start playing'));
+          }
+        }, 5000);
+        audio.addEventListener('timeupdate', check);
         audio.addEventListener('error', onErr, { once: true });
       });
     }
