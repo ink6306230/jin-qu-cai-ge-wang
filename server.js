@@ -432,6 +432,9 @@ function publicRoom(room, playerId) {
       isFinal: !!r.isFinal,
       options: r.options.map(o => ({ label: o.label })),
       preview: r.preview,
+      nextPreviewUrl: (room.rounds[room.current + 1] && room.rounds[room.current + 1].preview)
+        ? room.rounds[room.current + 1].preview.url
+        : null,
       myAnswer: me ? r.answers[me.id] || null : null,
       myExtends: me ? (r.extendsUsed && r.extendsUsed[me.id]) || 0 : 0,
       tools: me ? me.tools : null,

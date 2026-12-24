@@ -506,6 +506,34 @@ input:focus, select:focus { outline: none; border-color: var(--mint); box-shadow
 .opts button.removed { opacity: 0.22; text-decoration: line-through; }
 
 .helper-row { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+/* Desktop PC large full-height answer cards (must come after base .opts button rules) */
+@media (min-width: 1024px) {
+  .game-split { align-items: stretch; }
+  .game-stage-col { display: flex; flex-direction: column; justify-content: center; }
+  .game-deck-col { display: flex; flex-direction: column; justify-content: center; }
+  .opts { gap: clamp(14px, 1.3vw, 22px); margin: 0 0 18px; }
+  .opts button {
+    min-height: clamp(106px, 13.5vh, 172px);
+    padding: clamp(18px, 1.8vw, 28px) clamp(22px, 2vw, 32px);
+    font-size: clamp(22px, 1.65vw, 30px);
+    font-weight: 700;
+    border-radius: 22px;
+    gap: 18px;
+    line-height: 1.25;
+  }
+  .opts button .opt-num {
+    width: clamp(40px, 2.8vw, 52px);
+    height: clamp(40px, 2.8vw, 52px);
+    border-radius: 12px;
+    font-size: clamp(16px, 1.15vw, 22px);
+  }
+  .reveal-meta h2 { font-size: clamp(30px, 2.4vw, 42px); }
+  .helper-row button {
+    padding: clamp(12px, 1.05vw, 18px) clamp(22px, 1.8vw, 32px);
+    font-size: clamp(16px, 1.15vw, 20px);
+    border-radius: 14px;
+  }
+}
 /* Hide top brand banner during active gameplay to maximize vertical space */
 body.in-game .topbar { display: none; }
 body.in-game main { padding-top: 10px; padding-bottom: 18px; }

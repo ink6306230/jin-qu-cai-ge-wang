@@ -371,6 +371,7 @@ async function refresh() {
     const before = room && room.current;
     const beforePhase = room && room.round && room.round.phase;
     room = j.room;
+    if (room.round && room.round.nextPreviewUrl) preloadNextSong(room.round.nextPreviewUrl);
     if (before !== room.current) {
       removed = new Set();
       stopClip();
@@ -848,11 +849,12 @@ function renderRoom() {
         if (room && room.round && room.round.phase === 'reveal' && room.current === roundIdx) {
           playClip(8000).catch(() => {});
         }
-      }, 1000);
+      }, 2000);
     } else {
       playClip(8000).catch(() => {});
     }
   }
+  if (r.nextPreviewUrl) preloadNextSong(r.nextPreviewUrl);
 }
 
 const prefetchingRounds = new Set();
@@ -860,6 +862,18 @@ const autoSwapTries = new Map();
 const previewPromises = new Map();
 let playInFlight = false;
 let revealPlayTimer = null;
+const preloadAudio = new Audio();
+preloadAudio.preload = 'auto';
+let lastPreloadedUrl = '';
+
+function preloadNextSong(url) {
+  if (!url || url === lastPreloadedUrl) return;
+  lastPreloadedUrl = url;
+  try {
+    preloadAudio.src = url;
+    preloadAudio.load();
+  } catch {}
+}
 
 function resetAudioFlow() {
   prefetchingRounds.clear();
