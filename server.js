@@ -1062,10 +1062,12 @@ const server = http.createServer(async (req, res) => {
           history: [],
           updatedAt: Date.now(),
         };
+        const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || (req.socket && req.socket.remoteAddress) || '';
+        const cid = /^[a-z0-9]{8,32}$/.test(String(b.cid || '')) ? String(b.cid) : '';
         const player = {
           id: id(), name: name || '玩家', ready: solo, score: 0, buzzWins: 0, lives: 3, alive: true,
           streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
-          tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
+          tools: { fifty: 1, extra: 1, double: 1 }, recorded: false, ip, cid,
         };
         room.players.push(player);
         room.hostId = player.id;
@@ -1090,12 +1092,27 @@ const server = http.createServer(async (req, res) => {
         if (action === 'join') {
           const name = (b.name || '').trim();
           if (!name) return send(res, 400, { error: '多人一定要填名' });
+          const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || (req.socket && req.socket.remoteAddress) || '';
+          const cid = /^[a-z0-9]{8,32}$/.test(String(b.cid || '')) ? String(b.cid) : '';
+          const normName = name.toLowerCase();
+          // Rejoin existing seat if same device (cid) OR same IP + same nickname (never duplicate!)
+          const existing = room.players.find(x =>
+            (cid && x.cid && x.cid === cid) ||
+            (ip && x.ip && x.ip === ip && String(x.name || '').trim().toLowerCase() === normName)
+          );
+          if (existing) {
+            if (room.phase === 'lobby' && cid && existing.cid === cid) existing.name = name;
+            if (ip) existing.ip = ip;
+            if (cid) existing.cid = cid;
+            touch(room);
+            return send(res, 200, { code: room.code, playerId: existing.id, rejoined: true, room: publicRoom(room, existing.id) });
+          }
           if (room.players.length >= 20) return send(res, 400, { error: '房間已滿（20人）' });
-          if (room.phase !== 'lobby') return send(res, 400, { error: '遊戲已開始' });
+          if (room.phase === 'finished') return send(res, 400, { error: '遊戲已完結' });
           const player = {
-            id: id(), name, ready: false, score: 0, buzzWins: 0, lives: 3, alive: true,
+            id: id(), name, ready: room.phase !== 'lobby', score: 0, buzzWins: 0, lives: 3, alive: true,
             streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
-            tools: { fifty: 1, extra: 1, double: 1 }, recorded: false,
+            tools: { fifty: 1, extra: 1, double: 1 }, recorded: false, ip, cid,
           };
           room.players.push(player);
           touch(room);
@@ -1260,6 +1277,29 @@ const server = http.createServer(async (req, res) => {
             return send(res, 400, { error: '多人模式只會 6 秒後自動下一首' });
           }
           if (r && r.phase === 'reveal') nextRound(room);
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'rematch') {
+          if (room.phase !== 'finished') return send(res, 400, { error: '遊戲未完結' });
+          if (me.id !== room.hostId) return send(res, 403, { error: '只有房主可以再開 1 場' });
+          room.phase = 'lobby';
+          room.rounds = [];
+          room.current = 0;
+          room.history = [];
+          for (const pl of room.players) {
+            pl.ready = pl.id === room.hostId;
+            pl.score = 0;
+            pl.buzzWins = 0;
+            pl.lives = 3;
+            pl.alive = true;
+            pl.streak = 0;
+            pl.bestStreak = 0;
+            pl.correct = 0;
+            pl.answered = 0;
+            pl.totalMs = 0;
+            pl.recorded = false;
+          }
+          touch(room);
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'quit') {

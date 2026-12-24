@@ -404,7 +404,7 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
     if (!name) return toast('一定要填暱稱');
     try {
       localStorage.setItem('gq_name', name);
-      const j = await api(`/api/rooms/${inviteRoom}/join`, { name });
+      const j = await api(`/api/rooms/${inviteRoom}/join`, { name, cid: clientId() });
       inv.hidden = true;
       enter(j);
     } catch (e) { toast(e.message); }
@@ -1030,7 +1030,7 @@ $('#solo').onclick = async () => {
   if (friendSelected) {
     const nm = $('#name');
     if (!nm.value.trim()) { nm.focus(); return toast('多人一定要填暱稱'); }
-    try { resetAudioFlow(); enter(await api('/api/rooms', { name: nm.value.trim(), settings: S })); } catch (e) { toast(e.message); }
+    try { resetAudioFlow(); enter(await api('/api/rooms', { name: nm.value.trim(), settings: S, cid: clientId() })); } catch (e) { toast(e.message); }
     return;
   }
   try {
@@ -1051,14 +1051,14 @@ $('#solo').onclick = async () => {
 $('#create').onclick = async () => {
   const name = $('#name').value.trim();
   if (!name) return toast('多人一定要填名');
-  try { enter(await api('/api/rooms', { name, settings: S })); } catch (e) { toast(e.message); }
+  try { enter(await api('/api/rooms', { name, settings: S, cid: clientId() })); } catch (e) { toast(e.message); }
 };
 $('#join').onclick = async () => {
   const name = $('#name').value.trim();
   if (!name) return toast('多人一定要填名');
   const jc = $('#joinCode').value.trim();
   if (!/^\d{4}$/.test(jc)) return toast('請輸入 4 位房間碼');
-  try { enter(await api(`/api/rooms/${jc}/join`, { name })); } catch (e) { toast(e.message); }
+  try { enter(await api(`/api/rooms/${jc}/join`, { name, cid: clientId() })); } catch (e) { toast(e.message); }
 };
 
 async function act(action, extra = {}) {
@@ -1512,9 +1512,21 @@ function renderRoom() {
         </table>
         <h3 style="margin-top:16px;font-size:14px;color:var(--gold)">逐題回顧</h3>
         ${room.history.map((h, i) => `<p class="small" style="margin:5px 0">${i + 1}. ${h.results.some(x => x.correct) ? '✅' : '❌'} ${esc(h.song.title)} — ${esc(h.song.artist)}（${h.song.year}）</p>`).join('')}
-        <button class="btn-primary big" id="backHome">回主選單</button>
+        ${room.solo
+          ? `<button class="btn-primary big" id="backHome">回主選單</button>`
+          : `<div class="helper-row" style="margin-top:16px;gap:10px">
+               ${room.hostId === playerId
+                 ? `<button class="btn-primary big" id="rematchBtn" style="flex:1">🔁 再玩 1 場</button>`
+                 : `<div class="muted small" style="flex:1;align-self:center;text-align:center">等待房主再開 1 場…</div>`}
+               <button class="btn-ghost" id="leaveFinishedBtn">離開房間</button>
+             </div>`}
       </div>`;
-    $('#backHome').onclick = () => { location.href = '/'; };
+    const bh = $('#backHome');
+    if (bh) bh.onclick = () => { location.href = '/'; };
+    const rm = $('#rematchBtn');
+    if (rm) rm.onclick = () => { resetAudioFlow(); act('rematch').catch(e => toast(e.message)); };
+    const lf = $('#leaveFinishedBtn');
+    if (lf) lf.onclick = () => leaveRoomSafely('leave');
     updateCloudStatusUI();
     return;
   }
