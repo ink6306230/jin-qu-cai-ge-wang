@@ -970,13 +970,7 @@ const PRAISE = s => s >= 8 ? '大癲' : s >= 6 ? '橄欖firm' : s >= 4 ? 'Legend
 function renderHostSettingsHTML(st) {
   const curLangs = getSelectedLangs(st);
   const allSel = curLangs.length >= ALL_LANG_KEYS.length;
-  const availGenres = getUnionGenres(curLangs);
-  const visibleGenres = availGenres
-    ? GENRES.filter(([v]) => v === 'all' || v === 'tophits' || availGenres.includes(v))
-    : GENRES;
   const cols = getUnionCollections(curLangs);
-  const years = [];
-  for (let y = 1990; y <= 2026; y++) years.push(y);
   const YEAR_PRESETS = [
     ['全部', 1990, 2026],
     ['1990s', 1990, 1999],
@@ -984,65 +978,106 @@ function renderHostSettingsHTML(st) {
     ['2010s', 2010, 2019],
     ['2020s', 2020, 2026],
   ];
+  const years = [];
+  for (let y = 1990; y <= 2026; y++) years.push(y);
   return `
-    <div id="hostSettings" class="card mp-settings-card">
-      <div class="mp-card-head">
-        <div class="side-label" style="margin:0">⚙️ 房主設定（全場即時同步）</div>
-        <span id="mpCount" class="mp-count-pill">計算曲庫中…</span>
-      </div>
-
-      <div class="mp-sec">
-        <div class="mp-sec-title">01 模式與玩法</div>
-        <div class="two-col">
-          <div class="group"><h3>模式</h3><select data-hs="mode">${Object.entries(MODE_LABELS).map(([k, v]) => `<option value="${k}" ${st.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-          <div class="group"><h3>玩法</h3><select data-hs="play">${Object.entries(PLAY_LABELS).map(([k, v]) => `<option value="${k}" ${st.play === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div id="hostSettings" class="mp-settings-stack">
+      <section class="layer-card layer-2">
+        <div class="l2-head">
+          <div class="step-head md"><span class="step-num">02</span><span>出題範圍</span></div>
+          <div id="mpCount" class="count-pill">— 首</div>
         </div>
-      </div>
-
-      <div class="mp-sec">
-        <div class="mp-sec-title">02 歌曲範圍</div>
-        <div class="group">
-          <h3>歌曲語言（可多選）</h3>
-          <div class="chips" style="margin-top:5px">
-            ${Object.entries(LANG_LABELS).map(([k, v]) => `<button type="button" data-hs-lang="${k}" class="${curLangs.includes(k) ? 'sel' : ''}"><span>${v}</span></button>`).join('')}
-            <button type="button" data-hs-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>
+        <div class="lang-bar">
+          ${Object.entries(LANG_LABELS).map(([k, v]) =>
+            `<button type="button" data-hs-lang="${k}" class="${curLangs.includes(k) ? 'sel' : ''}"><span>${v}</span></button>`
+          ).join('')}
+          <button type="button" data-hs-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>
+        </div>
+        <div class="sub-field" style="margin-top:14px">
+          <h3>模式</h3>
+          <div class="seg-row">
+            ${Object.entries(MODE_LABELS).map(([k, v]) =>
+              `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
+            ).join('')}
           </div>
         </div>
-        <div class="two-col" style="margin-top:8px">
-          <div class="group"><h3>難度</h3><select data-hs="tier">${Object.entries(TIER_LABELS).map(([k, v]) => `<option value="${k}" ${String(st.tier) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-          <div class="group"><h3>歌曲風格</h3><select data-hs="genre">${visibleGenres.map(([v, l]) => `<option value="${v}" ${st.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="two-col" style="margin-top:14px;gap:16px">
+          <div class="sub-field">
+            <h3>難度</h3>
+            <div class="row">
+              ${Object.entries(TIER_LABELS).map(([k, v]) =>
+                `<button type="button" data-hs-btn="tier" data-v="${k}" class="${String(st.tier) === k ? 'sel' : ''}"><span>${v}</span></button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="sub-field">
+            <h3>年代範圍（${st.yearFrom} – ${st.yearTo}）</h3>
+            <div class="year-presets">
+              ${YEAR_PRESETS.map(([lbl, a, b]) =>
+                `<button type="button" data-hs-yr="${a}-${b}" class="${st.yearFrom === a && st.yearTo === b ? 'sel' : ''}">${lbl}</button>`
+              ).join('')}
+            </div>
+            <div class="two-col" style="margin-top:8px;gap:8px">
+              <select data-hs="yearFrom" aria-label="起始年份">${years.map(y => `<option value="${y}" ${st.yearFrom === y ? 'selected' : ''}>${y} 起</option>`).join('')}</select>
+              <select data-hs="yearTo" aria-label="結束年份">${years.map(y => `<option value="${y}" ${st.yearTo === y ? 'selected' : ''}>至 ${y}</option>`).join('')}</select>
+            </div>
+          </div>
         </div>
-        <div class="group" style="margin-top:8px">
-          <h3>精選合集</h3>
+        <div class="sub-field" style="margin-top:14px">
+          <h3>主題合集</h3>
           <select data-hs="collection">
             <option value="all" ${st.collection === 'all' ? 'selected' : ''}>全部合集</option>
             ${cols.map(c => `<option value="${esc(c)}" ${st.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
           </select>
         </div>
-        <div class="group" style="margin-top:8px">
-          <h3>發行年份（${st.yearFrom} – ${st.yearTo} 年）</h3>
-          <div class="two-col" style="margin-top:4px">
-            <select data-hs="yearFrom" aria-label="起始年份">${years.map(y => `<option value="${y}" ${st.yearFrom === y ? 'selected' : ''}>${y} 年起</option>`).join('')}</select>
-            <select data-hs="yearTo" aria-label="結束年份">${years.map(y => `<option value="${y}" ${st.yearTo === y ? 'selected' : ''}>至 ${y} 年</option>`).join('')}</select>
-          </div>
-          <div class="chips" style="margin-top:6px">
-            ${YEAR_PRESETS.map(([lbl, a, b]) => `<button type="button" data-hs-yr="${a}-${b}" class="${st.yearFrom === a && st.yearTo === b ? 'sel' : ''}"><span>${lbl}</span></button>`).join('')}
-          </div>
-        </div>
-      </div>
+        <p id="mpWarn" class="warn" style="margin-top:8px"></p>
+      </section>
 
-      <div class="mp-sec">
-        <div class="mp-sec-title">03 局內規則</div>
-        <div class="two-col">
-          <div class="group"><h3>題數</h3><select data-hs="questions">${[5, 10, 15, 20].map(n => `<option value="${n}" ${st.questions === n ? 'selected' : ''}>${n} 題</option>`).join('')}</select></div>
-          <div class="group"><h3>答案選項</h3><select data-hs="options">${[4, 6, 8].map(n => `<option value="${n}" ${st.options === n ? 'selected' : ''}>${n} 個</option>`).join('')}</select></div>
+      <section class="layer-card layer-3">
+        <div class="step-head sm"><span class="step-num">03</span><span>答題設定</span></div>
+        <div class="l3-grid" style="gap:14px">
+          <div class="sub-field">
+            <h3>玩法</h3>
+            <div class="seg-row">
+              ${Object.entries(PLAY_LABELS).map(([k, v]) =>
+                `<button type="button" data-hs-btn="play" data-v="${k}" class="${st.play === k ? 'sel' : ''}"><span>${v}</span></button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="sub-field">
+            <h3>題數</h3>
+            <div class="seg-row">
+              ${[5, 10, 15, 20].map(n =>
+                `<button type="button" data-hs-btn="questions" data-v="${n}" class="${st.questions === n ? 'sel' : ''}"><span>${n}題</span></button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="sub-field">
+            <h3>選項數</h3>
+            <div class="seg-row">
+              ${[4, 6, 8].map(n =>
+                `<button type="button" data-hs-btn="options" data-v="${n}" class="${st.options === n ? 'sel' : ''}"><span>${n}個</span></button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="sub-field">
+            <h3>每題秒數</h3>
+            <div class="seg-row">
+              ${[10, 15, 20, 30].map(n =>
+                `<button type="button" data-hs-btn="seconds" data-v="${n}" class="${st.seconds === n ? 'sel' : ''}"><span>${n}秒</span></button>`
+              ).join('')}
+            </div>
+          </div>
         </div>
-        <div class="two-col" style="margin-top:8px">
-          <div class="group"><h3>片段長度</h3><select data-hs="clipSeconds">${[3, 5, 8, 10, 15].map(n => `<option value="${n}" ${st.clipSeconds === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></div>
-          <div class="group"><h3>每題秒數</h3><select data-hs="seconds">${[10, 15, 20, 30].map(n => `<option value="${n}" ${st.seconds === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></div>
+        <div class="sub-field" style="margin-top:14px">
+          <h3>片段長度</h3>
+          <div class="seg-row">
+            ${[3, 5, 8, 10, 15].map(n =>
+              `<button type="button" data-hs-btn="clipSeconds" data-v="${n}" class="${st.clipSeconds === n ? 'sel' : ''}"><span>${n}秒</span></button>`
+            ).join('')}
+          </div>
         </div>
-      </div>
-      <div id="mpWarn" class="warn" style="margin-top:8px"></div>
+      </section>
     </div>`;
 }
 
@@ -1217,6 +1252,15 @@ function renderRoom() {
           const v = ['tier', 'questions', 'options', 'seconds', 'clipSeconds', 'yearFrom', 'yearTo'].includes(k) ? +sel.value : sel.value;
           const patch = { [k]: v };
           try { await act('settings', { settings: patch }); toast('已同步設定'); }
+          catch (e) { toast(e.message); }
+        };
+      });
+      el.querySelectorAll('[data-hs-btn]').forEach(btn => {
+        btn.onclick = async () => {
+          const k = btn.dataset.hsBtn;
+          const raw = btn.dataset.v;
+          const v = ['tier', 'questions', 'options', 'seconds', 'clipSeconds'].includes(k) ? +raw : raw;
+          try { await act('settings', { settings: { [k]: v } }); toast('已同步設定'); }
           catch (e) { toast(e.message); }
         };
       });
