@@ -184,6 +184,11 @@ function matchesCollection(x, col) {
   return false;
 }
 
+const COVER_TRACK_RE = /(?:\bcover\s*(?:ver(?:sion)?|song|by)|\(cover\)|\[cover\]|翻唱|致敬|tribute|\bremake\b|originally\s+by|made\s+famous\s+by|in\s+the\s+style\s+of|原唱\s*[:：]|滾石撞樂隊|40團拚經典)/i;
+function isCoverTrack(s) {
+  return COVER_TRACK_RE.test(String((s && s.title) || '') + ' ' + String((s && s.artist) || ''));
+}
+
 function pool(st) {
   const isHot = st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
@@ -194,7 +199,8 @@ function pool(st) {
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
     (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
-    matchesCollection(x, st.collection)
+    matchesCollection(x, st.collection) &&
+    (st.play !== 'artist' || !isCoverTrack(x))
   );
   // Each tier draws from its OWN difficulty band first; widen only when a narrow filter is short
   const orderByTier = {
@@ -504,7 +510,8 @@ function pickByDifficulty(st, need, seenIds) {
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
     (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
-    matchesCollection(x, st.collection)
+    matchesCollection(x, st.collection) &&
+    (st.play !== 'artist' || !isCoverTrack(x))
   );
   if (base.length < need) return [];
   const mix = TIER_MIX[target] || [[target, 1.0]];
@@ -734,6 +741,7 @@ function isMatch(song, resArtist, resTitle) {
   const rawTitle = String(resTitle || '');
   if (song.language === 'yue' && ZH_VER_RE.test(rawTitle)) return false;
   if (song.language === 'zh' && YUE_VER_RE.test(rawTitle)) return false;
+  if (COVER_TRACK_RE.test(rawTitle + ' ' + String(resArtist || '')) && !isCoverTrack(song)) return false;
   const ra = normText(resArtist);
   const rt = normText(rawTitle);
   const st = normText(song.title);
