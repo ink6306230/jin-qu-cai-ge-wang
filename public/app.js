@@ -285,6 +285,7 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
   $('#home').hidden = true;
   const inv = $('#invite');
   inv.hidden = false;
+  const savedName = localStorage.getItem('gq_name') || '';
   inv.innerHTML = `
     <div class="card invite-card">
       <div class="side-label">收到好友對戰邀請</div>
@@ -292,20 +293,23 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
       <p class="muted small">輸入暱稱即刻加入房間</p>
       <label class="field" style="text-align:left;margin-top:14px">
         <span>你個名</span>
-        <input id="invName" maxlength="16" placeholder="輸入暱稱" autofocus>
+        <input id="invName" maxlength="16" placeholder="輸入暱稱" value="${esc(savedName)}" autofocus>
       </label>
       <button id="invJoin" class="btn-primary big">加入房間 ${esc(inviteRoom)}</button>
       <button id="invHome" class="btn-ghost big">回到首頁</button>
     </div>`;
-  $('#invJoin').onclick = async () => {
+  const doInvJoin = async () => {
     const name = $('#invName').value.trim();
     if (!name) return toast('一定要填暱稱');
     try {
+      localStorage.setItem('gq_name', name);
       const j = await api(`/api/rooms/${inviteRoom}/join`, { name });
       inv.hidden = true;
       enter(j);
     } catch (e) { toast(e.message); }
   };
+  $('#invJoin').onclick = doInvJoin;
+  $('#invName').onkeydown = e => { if (e.key === 'Enter') doInvJoin(); };
   $('#invHome').onclick = () => { location.href = '/'; };
 }
 
@@ -515,6 +519,7 @@ function renderRoom() {
 
   if (room.phase === 'lobby') {
     const inviteUrl = `${location.origin}/?room=${room.code}`;
+    const shareText = `嚟一齊玩《無敵估歌仔》！房號 ${room.code}，撳連結即刻入場：`;
     el.innerHTML = `
       <div class="card">
         <div class="lobby-head">
@@ -523,11 +528,15 @@ function renderRoom() {
             <div class="code">${room.code}</div>
           </div>
           <div class="row">
-            <button id="copyInvite" class="btn-accent">🔗 複製邀請連結</button>
+            <button id="shareInvite" class="btn-primary">📤 分享俾朋友</button>
+            <button id="copyInvite" class="btn-accent">🔗 複製連結</button>
             <button id="leave" class="btn-ghost">離開房間</button>
           </div>
         </div>
-        <div class="summary-box" style="margin-top:12px">
+        <div class="row nowrap" style="margin-top:10px;gap:6px">
+          <input id="inviteLinkInput" type="text" readonly value="${esc(inviteUrl)}" aria-label="邀請連結" style="font-size:12.5px;color:var(--mint);background:rgba(77,243,201,0.06);border-color:rgba(77,243,201,0.35)">
+        </div>
+        <div class="summary-box" style="margin-top:10px">
           <strong>這局的設定：</strong>${esc(summarizeSettings(room.settings))}
           ${!isHost ? '<div class="muted tiny">等房主調整設定或開始對戰…</div>' : ''}
         </div>
@@ -550,9 +559,22 @@ function renderRoom() {
             <p class="muted small">• 速度＋連擊加分，最快答啱額外 +50 分。</p>
             <p class="muted small">• 多人最後一題雙倍分！</p>
             <p class="muted small">• 聽長一點會有分數折扣（×0.6／×0.35）。</p>
-            <p class="muted tiny">${esc(inviteUrl)}</p>
           </div>`}
       </div>`;
+    const linkInput = $('#inviteLinkInput');
+    if (linkInput) linkInput.onclick = () => linkInput.select();
+    $('#shareInvite').onclick = async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: '無敵估歌仔 · 好友對戰', text: shareText, url: inviteUrl });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      try { await navigator.clipboard.writeText(`${shareText} ${inviteUrl}`); toast('已複製邀請訊息同連結，直接貼上就得！'); }
+      catch { prompt('複製呢條連結俾朋友：', inviteUrl); }
+    };
     $('#copyInvite').onclick = async () => {
       try { await navigator.clipboard.writeText(inviteUrl); toast('已複製邀請連結！'); }
       catch { prompt('複製呢條連結俾朋友：', inviteUrl); }
