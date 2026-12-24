@@ -394,7 +394,7 @@ function soloSyncRoundView() {
   room.round = {
     phase: rd.phase,
     startedAt: rd.startedAt || 0,
-    countdownUntil: 0,
+    countdownUntil: rd.countdownUntil || 0,
     deadline: rd.deadline || 0,
     revealUntil: rd.revealUntil || 0,
     isFinal: !!rd.isFinal,
@@ -471,7 +471,7 @@ function soloFinish() {
   soloSyncRoundView();
 }
 
-function soloAdvance() {
+function soloAdvance(manual = false) {
   if (!soloMode || !room) return;
   const rd = soloMode.rounds[room.current];
   if (rd && rd.phase !== 'reveal') return;
@@ -484,6 +484,10 @@ function soloAdvance() {
     if (stageCorrect < 3) return soloFinish();
   }
   room.current++;
+  const nextRd = soloMode.rounds[room.current];
+  if (nextRd) nextRd.countdownUntil = manual ? Date.now() + 1500 : 0;
+  clearTimeout(countdownTimer);
+  clearTimeout(revealPlayTimer);
   removed = new Set();
   stopClip();
   autoPlayAttemptedRound = -1;
@@ -563,6 +567,7 @@ async function soloAct(action, extra = {}) {
   if (action === 'begin') {
     if (rd && rd.phase === 'waiting') {
       rd.phase = 'playing';
+      rd.countdownUntil = 0;
       rd.startedAt = Date.now();
       const clip = room.settings.clipSeconds * 1000;
       const stage = room.settings.mode === 'challenge' ? Math.floor(room.current / 5) : 0;
@@ -668,7 +673,7 @@ async function soloAct(action, extra = {}) {
     return { room };
   }
   if (action === 'advance') {
-    soloAdvance();
+    soloAdvance(!!extra.manual);
     renderRoom();
     return { room };
   }
@@ -857,10 +862,11 @@ function updateLiveGameHUD() {
   const r = room.round;
   const statusEl = $('#gameStatus');
   if (r.phase === 'waiting' && r.countdownUntil > Date.now()) {
-    const sec = Math.max(1, Math.ceil((r.countdownUntil - Date.now()) / 1000));
-    const disc = $('#disc');
-    if (disc && !r.song) disc.textContent = String(sec);
-    if (statusEl) statusEl.textContent = `準備好！${sec} 秒後大家一齊開播`;
+    const leftMs = r.countdownUntil - Date.now();
+    const sec = Math.max(1, Math.ceil(leftMs / 1000));
+    const dc = $('#disc .disc-center');
+    if (dc && !r.song) dc.textContent = String(sec);
+    if (statusEl) statusEl.textContent = room.solo ? `準備好！${(leftMs / 1000).toFixed(1)} 秒後開播` : `準備好！${sec} 秒後大家一齊開播`;
   } else if (r.phase === 'playing') {
     const remain = Math.max(0, (r.deadline - Date.now()) / 1000);
     const bar = $('#room .bar i');
@@ -1014,7 +1020,7 @@ function renderRoom() {
       <div class="bar"><i style="width:${r.phase === 'playing' ? Math.min(100, (remain / room.settings.seconds) * 100) : 100}%"></i></div>
       <div class="game-split">
         <div class="game-stage-col">
-          <p id="gameStatus" class="muted small" style="text-align:center">${isCounting ? `準備好！${countSec} 秒後大家一齊開播` : r.phase === 'waiting' ? '自動開播中…（或撳黑膠）' : r.phase === 'playing' ? `<span class="eq"><i></i><i></i><i></i></span>剩 ${remain.toFixed(1)} 秒` : '開估'}</p>
+          <p id="gameStatus" class="muted small" style="text-align:center">${isCounting ? (room.solo ? `準備好！${((r.countdownUntil - Date.now()) / 1000).toFixed(1)} 秒後開播` : `準備好！${countSec} 秒後大家一齊開播`) : r.phase === 'waiting' ? '自動開播中…（或撳黑膠）' : r.phase === 'playing' ? `<span class="eq"><i></i><i></i><i></i></span>剩 ${remain.toFixed(1)} 秒` : '開估'}</p>
 
           <div class="disc-stage">
             <svg class="disc-ring" viewBox="0 0 196 196">
@@ -1152,7 +1158,7 @@ function renderRoom() {
     } catch (e) { toast(e.message); }
   };
   const nx = $('#next');
-  if (nx) nx.onclick = () => { stopClip(); act('advance').catch(e => toast(e.message)); };
+  if (nx) nx.onclick = () => { stopClip(); act('advance', { manual: true }).catch(e => toast(e.message)); };
   const tf = $('#toolFifty');
   if (tf) tf.onclick = async () => {
     try {
