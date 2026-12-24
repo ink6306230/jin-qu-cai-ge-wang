@@ -111,9 +111,9 @@ for (const lang of LANGS) {
         tier = i < 10 ? 1 : i < 20 ? 2 : i < 25 ? 4 : 5;
       } else if (maxPop >= 90) {
         tier = i < 20 ? 2 : i < 25 ? 4 : 5;
-      } else if (maxPop >= 85) {
+      } else if (maxPop >= 75) {
         tier = i < 10 ? 3 : i < 25 ? 4 : 5;
-      } else if (maxPop >= 80) {
+      } else if (maxPop >= 70) {
         tier = i < 25 ? 4 : 5;
       } else {
         tier = 5;
