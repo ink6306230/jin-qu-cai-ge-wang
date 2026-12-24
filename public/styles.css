@@ -113,10 +113,20 @@ main { max-width: min(94vw, 1880px); margin: 0 auto; padding: 18px 24px 88px; }
   display: grid;
   grid-template-columns: 400px 1fr;
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
 }
-@media (max-width: 900px) { .step-layout { grid-template-columns: 1fr; gap: 20px; } }
-.step-right { display: flex; flex-direction: column; gap: 14px; }
+.step-right { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+.step-right > .layer-3 {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+@media (max-width: 900px) {
+  .step-layout { grid-template-columns: 1fr; gap: 20px; align-items: start; }
+  .step-right { height: auto; }
+  .step-right > .layer-3 { flex: none; }
+}
 
 .group-sublabel { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 1px; margin: 0 0 8px 2px; text-transform: uppercase; }
 
