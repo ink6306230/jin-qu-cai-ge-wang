@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-24T16:33:18.499Z",
+  "generatedAt": "2026-12-24T16:48:19.511Z",
   "rules": {
-    "minMaxPopExclusive": 90,
+    "minMaxPopExclusive": 75,
     "minTracks": 20,
     "maxTracksPerArtist": 250,
     "tiering": "single_pool",
     "chineseMerged": true
   },
   "totals": {
-    "artists": 259,
-    "tracks": 15607
+    "artists": 492,
+    "tracks": 25044
   },
   "groups": {
     "zh_yue": {
-      "artistCount": 79,
-      "trackCount": 3715,
+      "artistCount": 150,
+      "trackCount": 6721,
       "artists": [
         {
           "artist": "Beyond",
@@ -27,10 +27,39 @@
           ]
         },
         {
+          "artist": "Twins",
+          "group": "zh_yue",
+          "count": 159,
+          "maxPop": 85,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
           "artist": "容祖兒",
           "group": "zh_yue",
           "count": 129,
           "maxPop": 95,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "Serrini",
+          "group": "zh_yue",
+          "count": 111,
+          "maxPop": 84,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "林憶蓮",
+          "group": "zh_yue",
+          "count": 93,
+          "maxPop": 85,
           "langs": [
             "yue",
             "zh"
@@ -75,6 +104,15 @@
           ]
         },
         {
+          "artist": "關淑怡",
+          "group": "zh_yue",
+          "count": 84,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
           "artist": "Supper Moment",
           "group": "zh_yue",
           "count": 71,
@@ -110,6 +148,15 @@
           "maxPop": 95,
           "langs": [
             "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "伍佰",
+          "group": "zh_yue",
+          "count": 63,
+          "maxPop": 85,
+          "langs": [
             "zh"
           ]
         },
@@ -151,6 +198,16 @@
           ]
         },
         {
+          "artist": "張衛健",
+          "group": "zh_yue",
+          "count": 53,
+          "maxPop": 78,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
           "artist": "彭羚",
           "group": "zh_yue",
           "count": 52,
@@ -161,12 +218,77 @@
           ]
         },
         {
+          "artist": "范曉萱",
+          "group": "zh_yue",
+          "count": 52,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
           "artist": "郭富城",
           "group": "zh_yue",
           "count": 51,
           "maxPop": 95,
           "langs": [
             "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "杜德偉",
+          "group": "zh_yue",
+          "count": 50,
+          "maxPop": 78,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "許茹芸",
+          "group": "zh_yue",
+          "count": 50,
+          "maxPop": 78,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "那英",
+          "group": "zh_yue",
+          "count": 50,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "張信哲",
+          "group": "zh_yue",
+          "count": 49,
+          "maxPop": 85,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "蘇慧倫",
+          "group": "zh_yue",
+          "count": 49,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "辛曉琪",
+          "group": "zh_yue",
+          "count": 49,
+          "maxPop": 78,
+          "langs": [
             "zh"
           ]
         },
@@ -237,6 +359,24 @@
           ]
         },
         {
+          "artist": "張宇",
+          "group": "zh_yue",
+          "count": 46,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "徐懷鈺",
+          "group": "zh_yue",
+          "count": 46,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
           "artist": "鄭秀文",
           "group": "zh_yue",
           "count": 45,
@@ -275,6 +415,16 @@
           ]
         },
         {
+          "artist": "呂方",
+          "group": "zh_yue",
+          "count": 44,
+          "maxPop": 78,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
           "artist": "楊千嬅",
           "group": "zh_yue",
           "count": 43,
@@ -302,6 +452,43 @@
           ]
         },
         {
+          "artist": "王力宏",
+          "group": "zh_yue",
+          "count": 43,
+          "maxPop": 85,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "林志炫",
+          "group": "zh_yue",
+          "count": 43,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "梁詠琪",
+          "group": "zh_yue",
+          "count": 43,
+          "maxPop": 78,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "游鴻明",
+          "group": "zh_yue",
+          "count": 43,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
           "artist": "梁靜茹",
           "group": "zh_yue",
           "count": 42,
@@ -320,12 +507,76 @@
           ]
         },
         {
+          "artist": "楊乃文",
+          "group": "zh_yue",
+          "count": 42,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "萬芳",
+          "group": "zh_yue",
+          "count": 42,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "陳綺貞",
+          "group": "zh_yue",
+          "count": 42,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
           "artist": "孫燕姿",
           "group": "zh_yue",
           "count": 41,
           "maxPop": 98,
           "langs": [
             "zh"
+          ]
+        },
+        {
+          "artist": "韋禮安",
+          "group": "zh_yue",
+          "count": 41,
+          "maxPop": 90,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "單依純",
+          "group": "zh_yue",
+          "count": 41,
+          "maxPop": 89,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "譚詠麟",
+          "group": "zh_yue",
+          "count": 41,
+          "maxPop": 87,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "李蕙敏",
+          "group": "zh_yue",
+          "count": 41,
+          "maxPop": 78,
+          "langs": [
+            "yue"
           ]
         },
         {
@@ -362,6 +613,33 @@
           "maxPop": 91,
           "langs": [
             "zh"
+          ]
+        },
+        {
+          "artist": "陳慧嫻",
+          "group": "zh_yue",
+          "count": 40,
+          "maxPop": 85,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "品冠",
+          "group": "zh_yue",
+          "count": 40,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "黎瑞恩",
+          "group": "zh_yue",
+          "count": 40,
+          "maxPop": 78,
+          "langs": [
+            "yue"
           ]
         },
         {
@@ -411,6 +689,16 @@
           ]
         },
         {
+          "artist": "王馨平",
+          "group": "zh_yue",
+          "count": 39,
+          "maxPop": 78,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
           "artist": "Gareth.T",
           "group": "zh_yue",
           "count": 38,
@@ -443,6 +731,34 @@
           "group": "zh_yue",
           "count": 38,
           "maxPop": 91,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "李宗盛",
+          "group": "zh_yue",
+          "count": 38,
+          "maxPop": 85,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "毛不易",
+          "group": "zh_yue",
+          "count": 38,
+          "maxPop": 83,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "許志安",
+          "group": "zh_yue",
+          "count": 38,
+          "maxPop": 78,
           "langs": [
             "yue",
             "zh"
@@ -519,6 +835,43 @@
           "group": "zh_yue",
           "count": 37,
           "maxPop": 93,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "李克勤",
+          "group": "zh_yue",
+          "count": 37,
+          "maxPop": 85,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "馮允謙",
+          "group": "zh_yue",
+          "count": 37,
+          "maxPop": 84,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "梁漢文",
+          "group": "zh_yue",
+          "count": 37,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "趙傳",
+          "group": "zh_yue",
+          "count": 37,
+          "maxPop": 78,
           "langs": [
             "zh"
           ]
@@ -753,12 +1106,313 @@
           "langs": [
             "yue"
           ]
+        },
+        {
+          "artist": "于文文",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 86,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "胡夏",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 86,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "吳青峰",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 85,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "陶喆",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 85,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "Kolor",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "MC HotDog 熱狗",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "ØZI",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "太極",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "小虎隊",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "庾澄慶",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "張懸",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "戴佩妮",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "湯寶如",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "落日飛車",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "蕭敬騰",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "陳淑樺",
+          "group": "zh_yue",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "齊秦",
+          "group": "zh_yue",
+          "count": 35,
+          "maxPop": 85,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "盧瀚霆",
+          "group": "zh_yue",
+          "count": 35,
+          "maxPop": 82,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "9m88",
+          "group": "zh_yue",
+          "count": 35,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "柳應廷",
+          "group": "zh_yue",
+          "count": 33,
+          "maxPop": 82,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "瘦子E.SO",
+          "group": "zh_yue",
+          "count": 33,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "黃凱芹",
+          "group": "zh_yue",
+          "count": 33,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "林曉培",
+          "group": "zh_yue",
+          "count": 32,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "熊天平",
+          "group": "zh_yue",
+          "count": 32,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "羅大佑",
+          "group": "zh_yue",
+          "count": 31,
+          "maxPop": 78,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "茄子蛋",
+          "group": "zh_yue",
+          "count": 28,
+          "maxPop": 88,
+          "langs": [
+            "zh"
+          ]
+        },
+        {
+          "artist": "林子祥",
+          "group": "zh_yue",
+          "count": 28,
+          "maxPop": 84,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "My Little Airport",
+          "group": "zh_yue",
+          "count": 27,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "達明一派",
+          "group": "zh_yue",
+          "count": 26,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "陳曉東",
+          "group": "zh_yue",
+          "count": 25,
+          "maxPop": 78,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "梅艷芳",
+          "group": "zh_yue",
+          "count": 24,
+          "maxPop": 87,
+          "langs": [
+            "yue",
+            "zh"
+          ]
+        },
+        {
+          "artist": "MIRROR",
+          "group": "zh_yue",
+          "count": 21,
+          "maxPop": 80,
+          "langs": [
+            "yue"
+          ]
+        },
+        {
+          "artist": "周慧敏",
+          "group": "zh_yue",
+          "count": 21,
+          "maxPop": 78,
+          "langs": [
+            "yue"
+          ]
         }
       ]
     },
     "en": {
-      "artistCount": 63,
-      "trackCount": 4632,
+      "artistCount": 88,
+      "trackCount": 5886,
       "artists": [
         {
           "artist": "Drake",
@@ -792,6 +1446,15 @@
           "group": "en",
           "count": 159,
           "maxPop": 95,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Johnny Cash",
+          "group": "en",
+          "count": 159,
+          "maxPop": 78,
           "langs": [
             "en"
           ]
@@ -855,6 +1518,15 @@
           "group": "en",
           "count": 123,
           "maxPop": 96,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Morgan Wallen",
+          "group": "en",
+          "count": 114,
+          "maxPop": 90,
           "langs": [
             "en"
           ]
@@ -959,6 +1631,15 @@
           ]
         },
         {
+          "artist": "Foo Fighters",
+          "group": "en",
+          "count": 86,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
           "artist": "Dua Lipa",
           "group": "en",
           "count": 82,
@@ -1031,10 +1712,82 @@
           ]
         },
         {
+          "artist": "Lana Del Rey",
+          "group": "en",
+          "count": 59,
+          "maxPop": 85,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Kanye West",
+          "group": "en",
+          "count": 57,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Muse",
+          "group": "en",
+          "count": 55,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
           "artist": "Celine Dion",
           "group": "en",
           "count": 53,
           "maxPop": 95,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "2Pac",
+          "group": "en",
+          "count": 49,
+          "maxPop": 85,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Pearl Jam",
+          "group": "en",
+          "count": 48,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "The Cranberries",
+          "group": "en",
+          "count": 45,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Mary J. Blige",
+          "group": "en",
+          "count": 44,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Destiny's Child",
+          "group": "en",
+          "count": 43,
+          "maxPop": 85,
           "langs": [
             "en"
           ]
@@ -1094,6 +1847,24 @@
           ]
         },
         {
+          "artist": "Spice Girls",
+          "group": "en",
+          "count": 40,
+          "maxPop": 85,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Boyz II Men",
+          "group": "en",
+          "count": 40,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
           "artist": "Backstreet Boys",
           "group": "en",
           "count": 39,
@@ -1116,6 +1887,24 @@
           "group": "en",
           "count": 39,
           "maxPop": 93,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Janet Jackson",
+          "group": "en",
+          "count": 39,
+          "maxPop": 85,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "The Notorious B.I.G.",
+          "group": "en",
+          "count": 39,
+          "maxPop": 85,
           "langs": [
             "en"
           ]
@@ -1152,6 +1941,15 @@
           "group": "en",
           "count": 38,
           "maxPop": 96,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Chris Brown",
+          "group": "en",
+          "count": 38,
+          "maxPop": 90,
           "langs": [
             "en"
           ]
@@ -1265,6 +2063,60 @@
           ]
         },
         {
+          "artist": "Daft Punk",
+          "group": "en",
+          "count": 36,
+          "maxPop": 89,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Glass Animals",
+          "group": "en",
+          "count": 36,
+          "maxPop": 86,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Snoop Dogg",
+          "group": "en",
+          "count": 36,
+          "maxPop": 85,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Justin Timberlake",
+          "group": "en",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Luke Combs",
+          "group": "en",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "Shania Twain",
+          "group": "en",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
           "artist": "Britney Spears",
           "group": "en",
           "count": 35,
@@ -1292,6 +2144,15 @@
           ]
         },
         {
+          "artist": "Guns N' Roses",
+          "group": "en",
+          "count": 32,
+          "maxPop": 78,
+          "langs": [
+            "en"
+          ]
+        },
+        {
           "artist": "Oasis",
           "group": "en",
           "count": 27,
@@ -1301,10 +2162,28 @@
           ]
         },
         {
+          "artist": "TLC",
+          "group": "en",
+          "count": 27,
+          "maxPop": 86,
+          "langs": [
+            "en"
+          ]
+        },
+        {
           "artist": "Nirvana",
           "group": "en",
           "count": 24,
           "maxPop": 95,
+          "langs": [
+            "en"
+          ]
+        },
+        {
+          "artist": "R.E.M.",
+          "group": "en",
+          "count": 24,
+          "maxPop": 78,
           "langs": [
             "en"
           ]
@@ -1330,8 +2209,8 @@
       ]
     },
     "ja": {
-      "artistCount": 56,
-      "trackCount": 2968,
+      "artistCount": 124,
+      "trackCount": 5276,
       "artists": [
         {
           "artist": "スピッツ",
@@ -1388,10 +2267,28 @@
           ]
         },
         {
+          "artist": "倖田來未",
+          "group": "ja",
+          "count": 76,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "Aimer",
           "group": "ja",
           "count": 74,
           "maxPop": 91,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "水樹奈々",
+          "group": "ja",
+          "count": 63,
+          "maxPop": 78,
           "langs": [
             "ja"
           ]
@@ -1419,6 +2316,15 @@
           "group": "ja",
           "count": 59,
           "maxPop": 95,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "ReoNa",
+          "group": "ja",
+          "count": 58,
+          "maxPop": 78,
           "langs": [
             "ja"
           ]
@@ -1460,6 +2366,15 @@
           ]
         },
         {
+          "artist": "GACKT",
+          "group": "ja",
+          "count": 52,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "サザンオールスターズ",
           "group": "ja",
           "count": 51,
@@ -1478,10 +2393,55 @@
           ]
         },
         {
+          "artist": "槇原敬之",
+          "group": "ja",
+          "count": 50,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "相川七瀬",
+          "group": "ja",
+          "count": 49,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "SPYAIR",
           "group": "ja",
           "count": 48,
           "maxPop": 91,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "T.M.Revolution",
+          "group": "ja",
+          "count": 48,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "JUDY AND MARY",
+          "group": "ja",
+          "count": 47,
+          "maxPop": 85,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "THE YELLOW MONKEY",
+          "group": "ja",
+          "count": 45,
+          "maxPop": 78,
           "langs": [
             "ja"
           ]
@@ -1496,10 +2456,37 @@
           ]
         },
         {
+          "artist": "LUNA SEA",
+          "group": "ja",
+          "count": 44,
+          "maxPop": 85,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "影山ヒロノブ",
+          "group": "ja",
+          "count": 43,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "back number",
           "group": "ja",
           "count": 42,
           "maxPop": 98,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "大黒摩季",
+          "group": "ja",
+          "count": 42,
+          "maxPop": 85,
           "langs": [
             "ja"
           ]
@@ -1514,10 +2501,46 @@
           ]
         },
         {
+          "artist": "林原めぐみ",
+          "group": "ja",
+          "count": 41,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "藤井風",
           "group": "ja",
           "count": 40,
           "maxPop": 95,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "MISIA",
+          "group": "ja",
+          "count": 40,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "華原朋美",
+          "group": "ja",
+          "count": 40,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "TRF",
+          "group": "ja",
+          "count": 40,
+          "maxPop": 85,
           "langs": [
             "ja"
           ]
@@ -1559,6 +2582,51 @@
           ]
         },
         {
+          "artist": "広瀬香美",
+          "group": "ja",
+          "count": 39,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "福山雅治",
+          "group": "ja",
+          "count": 39,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "ClariS",
+          "group": "ja",
+          "count": 38,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "藍井エイル",
+          "group": "ja",
+          "count": 38,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "aiko",
+          "group": "ja",
+          "count": 38,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "倉木麻衣",
           "group": "ja",
           "count": 37,
@@ -1581,6 +2649,33 @@
           "group": "ja",
           "count": 37,
           "maxPop": 95,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "坂本真綾",
+          "group": "ja",
+          "count": 37,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "絢香",
+          "group": "ja",
+          "count": 37,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "globe",
+          "group": "ja",
+          "count": 37,
+          "maxPop": 85,
           "langs": [
             "ja"
           ]
@@ -1766,6 +2861,159 @@
           ]
         },
         {
+          "artist": "HYDE",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "imase",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "Perfume",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "Superfly",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "レミオロメン",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "平井堅",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "東京事変",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "菅田将暉",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "西野カナ",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "竹内まりや",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 86,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "KinKi Kids",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 85,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "小田和正",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 85,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "MAN WITH A MISSION",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "ORANGE RANGE",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "ケツメイシ",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "スキマスイッチ",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "モーニング娘。",
+          "group": "ja",
+          "count": 36,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "山下達郎",
           "group": "ja",
           "count": 35,
@@ -1802,10 +3050,28 @@
           ]
         },
         {
+          "artist": "WANDS",
+          "group": "ja",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "星野源",
           "group": "ja",
           "count": 33,
           "maxPop": 95,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "YUI",
+          "group": "ja",
+          "count": 32,
+          "maxPop": 88,
           "langs": [
             "ja"
           ]
@@ -1829,6 +3095,141 @@
           ]
         },
         {
+          "artist": "DREAMS COME TRUE",
+          "group": "ja",
+          "count": 26,
+          "maxPop": 85,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "松本梨香",
+          "group": "ja",
+          "count": 26,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "Aqours",
+          "group": "ja",
+          "count": 24,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "Kalafina",
+          "group": "ja",
+          "count": 24,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "μ's",
+          "group": "ja",
+          "count": 24,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "中島みゆき",
+          "group": "ja",
+          "count": 23,
+          "maxPop": 85,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "SawanoHiroyuki[nZk]",
+          "group": "ja",
+          "count": 23,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "ASCA",
+          "group": "ja",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "fripSide",
+          "group": "ja",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "GARNET CROW",
+          "group": "ja",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "GRANRODEO",
+          "group": "ja",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "JAM Project",
+          "group": "ja",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "KOTOKO",
+          "group": "ja",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "Roselia",
+          "group": "ja",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "鈴木このみ",
+          "group": "ja",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
           "artist": "高橋洋子",
           "group": "ja",
           "count": 21,
@@ -1836,12 +3237,102 @@
           "langs": [
             "ja"
           ]
+        },
+        {
+          "artist": "BEAT CRUSADERS",
+          "group": "ja",
+          "count": 21,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "GARNiDELiA",
+          "group": "ja",
+          "count": 21,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "SIAM SHADE",
+          "group": "ja",
+          "count": 20,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "T-BOLAN",
+          "group": "ja",
+          "count": 20,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "UA",
+          "group": "ja",
+          "count": 20,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "宮野真守",
+          "group": "ja",
+          "count": 20,
+          "maxPop": 88,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "Do As Infinity",
+          "group": "ja",
+          "count": 20,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "May'n",
+          "group": "ja",
+          "count": 20,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "UNISON SQUARE GARDEN",
+          "group": "ja",
+          "count": 20,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
+        },
+        {
+          "artist": "結束バンド",
+          "group": "ja",
+          "count": 20,
+          "maxPop": 78,
+          "langs": [
+            "ja"
+          ]
         }
       ]
     },
     "ko": {
-      "artistCount": 61,
-      "trackCount": 4292,
+      "artistCount": 130,
+      "trackCount": 7161,
       "artists": [
         {
           "artist": "거미 (Gummy)",
@@ -1943,10 +3434,37 @@
           ]
         },
         {
+          "artist": "NCT 127",
+          "group": "ko",
+          "count": 115,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "트와이스 (TWICE)",
           "group": "ko",
           "count": 107,
           "maxPop": 95,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "ENHYPEN",
+          "group": "ko",
+          "count": 104,
+          "maxPop": 90,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "있지 (ITZY)",
+          "group": "ko",
+          "count": 98,
+          "maxPop": 88,
           "langs": [
             "ko"
           ]
@@ -2006,6 +3524,60 @@
           ]
         },
         {
+          "artist": "NCT DREAM",
+          "group": "ko",
+          "count": 77,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "CNBLUE",
+          "group": "ko",
+          "count": 76,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "마마무 (MAMAMOO)",
+          "group": "ko",
+          "count": 75,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "몬스타엑스 (MONSTA X)",
+          "group": "ko",
+          "count": 73,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "더보이즈 (THE BOYZ)",
+          "group": "ko",
+          "count": 72,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "빅스 (VIXX)",
+          "group": "ko",
+          "count": 71,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "Fin.K.L",
           "group": "ko",
           "count": 70,
@@ -2060,6 +3632,15 @@
           ]
         },
         {
+          "artist": "오마이걸 (OH MY GIRL)",
+          "group": "ko",
+          "count": 61,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "Baby V.O.X",
           "group": "ko",
           "count": 60,
@@ -2078,10 +3659,46 @@
           ]
         },
         {
+          "artist": "DJ DOC",
+          "group": "ko",
+          "count": 57,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "딘 (DEAN)",
+          "group": "ko",
+          "count": 57,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "aespa",
           "group": "ko",
           "count": 56,
           "maxPop": 95,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "씨스타 (SISTAR)",
+          "group": "ko",
+          "count": 56,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "ZEROBASEONE",
+          "group": "ko",
+          "count": 54,
+          "maxPop": 85,
           "langs": [
             "ko"
           ]
@@ -2109,6 +3726,15 @@
           "group": "ko",
           "count": 52,
           "maxPop": 91,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "로꼬 (Loco)",
+          "group": "ko",
+          "count": 52,
+          "maxPop": 78,
           "langs": [
             "ko"
           ]
@@ -2150,6 +3776,24 @@
           ]
         },
         {
+          "artist": "BOYNEXTDOOR",
+          "group": "ko",
+          "count": 46,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "걸스데이 (Girl's Day)",
+          "group": "ko",
+          "count": 45,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "(G)I-DLE",
           "group": "ko",
           "count": 44,
@@ -2177,10 +3821,55 @@
           ]
         },
         {
+          "artist": "RIIZE",
+          "group": "ko",
+          "count": 43,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "이효리 (Lee Hyori)",
           "group": "ko",
           "count": 42,
           "maxPop": 91,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "VIVIZ",
+          "group": "ko",
+          "count": 42,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "SF9",
+          "group": "ko",
+          "count": 40,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "아이즈원 (IZ*ONE)",
+          "group": "ko",
+          "count": 40,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "포미닛 (4Minute)",
+          "group": "ko",
+          "count": 40,
+          "maxPop": 88,
           "langs": [
             "ko"
           ]
@@ -2213,6 +3902,42 @@
           ]
         },
         {
+          "artist": "이무진 (Lee Mujin)",
+          "group": "ko",
+          "count": 39,
+          "maxPop": 89,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "FTISLAND",
+          "group": "ko",
+          "count": 39,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "다비치 (Davichi)",
+          "group": "ko",
+          "count": 39,
+          "maxPop": 81,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "Lovelyz",
+          "group": "ko",
+          "count": 38,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "(여자)아이들 ((G)I-DLE)",
           "group": "ko",
           "count": 37,
@@ -2235,6 +3960,15 @@
           "group": "ko",
           "count": 37,
           "maxPop": 91,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "HIGHLIGHT",
+          "group": "ko",
+          "count": 37,
+          "maxPop": 88,
           "langs": [
             "ko"
           ]
@@ -2321,10 +4055,190 @@
           ]
         },
         {
+          "artist": "EXID",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "LUCY",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "STAYC",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "멜로망스 (MeloMance)",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "박재범 (Jay Park)",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "볼빨간사춘기 (BOL4)",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "비비 (BIBI)",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "엔플라잉 (N.Flying)",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "우주소녀 (WJSN)",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "잔나비 (JANNABI)",
+          "group": "ko",
+          "count": 36,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "지코 (ZICO)",
           "group": "ko",
           "count": 35,
           "maxPop": 95,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "AB6IX",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "B.A.P",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "B1A4",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "Kep1er",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "NU'EST",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "P1Harmony",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "다이나믹 듀오 (Dynamicduo)",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "미쓰에이 (miss A)",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "백현 (BAEKHYUN)",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "십센치 (10CM)",
+          "group": "ko",
+          "count": 35,
+          "maxPop": 78,
           "langs": [
             "ko"
           ]
@@ -2339,10 +4253,55 @@
           ]
         },
         {
+          "artist": "Shin Seung Hun",
+          "group": "ko",
+          "count": 33,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "SS501",
+          "group": "ko",
+          "count": 33,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "BABYMONSTER",
           "group": "ko",
           "count": 32,
           "maxPop": 91,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "서태지와 아이들 (Seo Taiji and Boys)",
+          "group": "ko",
+          "count": 32,
+          "maxPop": 85,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "Roo'Ra",
+          "group": "ko",
+          "count": 32,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "플라이 투 더 스카이 (Fly to the Sky)",
+          "group": "ko",
+          "count": 31,
+          "maxPop": 78,
           "langs": [
             "ko"
           ]
@@ -2366,10 +4325,46 @@
           ]
         },
         {
+          "artist": "엠블랙 (MBLAQ)",
+          "group": "ko",
+          "count": 30,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "샤크라 (Chakra)",
+          "group": "ko",
+          "count": 30,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "9MUSES",
+          "group": "ko",
+          "count": 29,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "뉴진스 (NewJeans)",
           "group": "ko",
           "count": 28,
           "maxPop": 95,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "Uhm Jung Hwa",
+          "group": "ko",
+          "count": 27,
+          "maxPop": 78,
           "langs": [
             "ko"
           ]
@@ -2384,10 +4379,127 @@
           ]
         },
         {
+          "artist": "QWER",
+          "group": "ko",
+          "count": 26,
+          "maxPop": 82,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "Jo Sung Mo",
+          "group": "ko",
+          "count": 25,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "xikers",
+          "group": "ko",
+          "count": 25,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "Kim Kwang Seok",
+          "group": "ko",
+          "count": 25,
+          "maxPop": 85,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "NRG",
+          "group": "ko",
+          "count": 25,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "윤하 (Younha)",
+          "group": "ko",
+          "count": 24,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
           "artist": "So Chan Whee",
           "group": "ko",
           "count": 23,
           "maxPop": 91,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "H1-KEY",
+          "group": "ko",
+          "count": 22,
+          "maxPop": 88,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "Shin Hae Chul",
+          "group": "ko",
+          "count": 22,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "KISS OF LIFE",
+          "group": "ko",
+          "count": 21,
+          "maxPop": 82,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "클론 (Clon)",
+          "group": "ko",
+          "count": 21,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "015B",
+          "group": "ko",
+          "count": 20,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "Jaurim",
+          "group": "ko",
+          "count": 20,
+          "maxPop": 78,
+          "langs": [
+            "ko"
+          ]
+        },
+        {
+          "artist": "N.EX.T",
+          "group": "ko",
+          "count": 20,
+          "maxPop": 78,
           "langs": [
             "ko"
           ]

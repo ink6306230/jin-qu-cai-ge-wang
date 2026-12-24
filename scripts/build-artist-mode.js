@@ -123,7 +123,7 @@ function main() {
   const summary = {
     generatedAt: new Date().toISOString(),
     rules: {
-      minMaxPopExclusive: 90,
+      minMaxPopExclusive: 75,
       minTracks: MIN_TRACKS_QUALIFY,
       maxTracksPerArtist: MAX_TRACKS_PER_ARTIST,
       tiering: 'single_pool',
@@ -138,7 +138,7 @@ function main() {
     const artistTracksMap = {};
 
     for (const [ak, rec] of mainByGroup[grp].entries()) {
-      if (rec.maxPop <= 90) continue;
+      if (rec.maxPop <= 75) continue;
 
       // Merge main catalog tracks + previously expanded artist-mode tracks for this artist
       const combined = [...rec.tracks];
