@@ -818,19 +818,54 @@ async function preview(song) {
       trackUrl: hit.link || null,
     };
   };
-  const tryQQ = async q => {
-    const j = await fetchJSON(`https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&w=${q}&p=1&n=5`, 2500);
-    const list = j && j.data && j.data.song && j.data.song.list;
-    const hit = list && list.find(x => isMatch(song, x.singer && x.singer[0] && x.singer[0].name, x.songname));
-    if (!hit || !hit.songmid) throw new Error('miss');
-    const v = await fetchJSON(`https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data=${encodeURIComponent(JSON.stringify({ req: { module: 'vkey.GetVkeyServer', method: 'CgiGetVkey', param: { guid: '10000', songmid: [hit.songmid], songtype: [0], uin: '0', loginflag: 1, platform: '20' } } }))}`, 2500);
+  const tryQQ = async rawQuery => {
+    const qqPost = async payload => {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2500);
+      try {
+        const r = await fetch('https://u.y.qq.com/cgi-bin/musicu.fcg', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Referer: 'https://y.qq.com/',
+            'User-Agent': 'Mozilla/5.0',
+          },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal,
+        });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(t);
+      }
+    };
+    const j = await qqPost({
+      req_1: {
+        method: 'DoSearchForQQMusicDesktop',
+        module: 'music.search.SearchCgiService',
+        param: { num_per_page: 5, page_num: 1, query: rawQuery, search_type: 0 },
+      },
+    });
+    const list = j && j.req_1 && j.req_1.data && j.req_1.data.body && j.req_1.data.body.song && j.req_1.data.body.song.list;
+    const hit = Array.isArray(list) && list.find(x => isMatch(song, x.singer && x.singer[0] && x.singer[0].name, x.title || x.name || x.songname));
+    const mid = hit && (hit.mid || hit.songmid);
+    if (!mid) throw new Error('miss');
+    const v = await qqPost({
+      req: {
+        module: 'vkey.GetVkeyServer',
+        method: 'CgiGetVkey',
+        param: { guid: '10000', songmid: [mid], songtype: [0], uin: '0', loginflag: 1, platform: '20' },
+      },
+    });
     const info = v && v.req && v.req.data && v.req.data.midurlinfo && v.req.data.midurlinfo[0];
     if (!info || !info.purl) throw new Error('miss');
     return {
       platform: 'QQ Music',
       url: 'https://ws.stream.qqmusic.qq.com/' + info.purl,
       artwork: null,
-      trackUrl: `https://y.qq.com/n/ryqq/songDetail/${hit.songmid}`,
+      trackUrl: `https://y.qq.com/n/ryqq/songDetail/${mid}`,
     };
   };
 
@@ -845,7 +880,7 @@ async function preview(song) {
       tasks.push(tryDeezer(`https://api.deezer.com/search?q=${q}&limit=10`));
     }
     if (sources.includes('QQ Music')) {
-      tasks.push(tryQQ(q));
+      tasks.push(tryQQ(rawQ));
     }
     if (!tasks.length) continue;
     try {
