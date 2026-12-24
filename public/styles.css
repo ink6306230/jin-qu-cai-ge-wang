@@ -506,33 +506,73 @@ input:focus, select:focus { outline: none; border-color: var(--mint); box-shadow
 .opts button.removed { opacity: 0.22; text-decoration: line-through; }
 
 .helper-row { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
-/* Desktop PC large full-height answer cards (must come after base .opts button rules) */
+/* Desktop PC balanced large answer cards + full 下一首 visibility + viewport breathing room */
 @media (min-width: 1024px) {
-  .game-split { align-items: stretch; }
-  .game-stage-col { display: flex; flex-direction: column; justify-content: center; }
-  .game-deck-col { display: flex; flex-direction: column; justify-content: center; }
-  .opts { gap: clamp(14px, 1.3vw, 22px); margin: 0 0 18px; }
+  body.in-game main {
+    padding: clamp(16px, 2.4vh, 30px) clamp(28px, 3.5vw, 56px) clamp(18px, 2.6vh, 34px);
+  }
+  body.in-game #room {
+    min-height: calc(100vh - clamp(36px, 5vh, 64px));
+    justify-content: center;
+  }
+  .game-wrap { width: 100%; max-width: min(92vw, 1720px); }
+  .game-split {
+    grid-template-columns: clamp(380px, 30vw, 480px) 1fr;
+    gap: clamp(24px, 2.6vw, 44px);
+    align-items: stretch;
+    margin-top: 12px;
+  }
+  .game-stage-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(20px, 2.2vh, 32px) clamp(20px, 2vw, 32px);
+    border-radius: 26px;
+  }
+  .game-deck-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .disc-stage {
+    width: clamp(190px, 22vh, 270px);
+    height: clamp(190px, 22vh, 270px);
+    margin: 10px auto 12px;
+  }
+  .disc-ring {
+    width: clamp(190px, 22vh, 270px);
+    height: clamp(190px, 22vh, 270px);
+  }
+  .disc { inset: 14px; font-size: clamp(48px, 4vw, 72px); }
+  .disc-stage::after { inset: 14px; }
+  .opts { gap: clamp(10px, 1.1vh, 14px) clamp(12px, 1.2vw, 18px); margin: 0 0 10px; }
   .opts button {
-    min-height: clamp(106px, 13.5vh, 172px);
-    padding: clamp(18px, 1.8vw, 28px) clamp(22px, 2vw, 32px);
-    font-size: clamp(22px, 1.65vw, 30px);
+    min-height: clamp(68px, 8.2vh, 94px);
+    padding: clamp(10px, 1.1vh, 16px) clamp(16px, 1.5vw, 24px);
+    font-size: clamp(17px, 1.25vw, 22px);
     font-weight: 700;
-    border-radius: 22px;
-    gap: 18px;
-    line-height: 1.25;
+    border-radius: 16px;
+    gap: 14px;
+    line-height: 1.22;
   }
   .opts button .opt-num {
-    width: clamp(40px, 2.8vw, 52px);
-    height: clamp(40px, 2.8vw, 52px);
-    border-radius: 12px;
-    font-size: clamp(16px, 1.15vw, 22px);
+    width: clamp(30px, 2.1vw, 38px);
+    height: clamp(30px, 2.1vw, 38px);
+    border-radius: 9px;
+    font-size: clamp(13px, 0.95vw, 16px);
   }
-  .reveal-meta h2 { font-size: clamp(30px, 2.4vw, 42px); }
+  .reveal-meta h2 { font-size: clamp(22px, 1.8vw, 32px); margin: 2px 0; }
+  .reveal-meta p { font-size: clamp(14px, 1vw, 16px); }
+  .helper-row { gap: 10px; margin: 6px 0; }
   .helper-row button {
-    padding: clamp(12px, 1.05vw, 18px) clamp(22px, 1.8vw, 32px);
-    font-size: clamp(16px, 1.15vw, 20px);
-    border-radius: 14px;
+    padding: clamp(9px, 0.9vh, 13px) clamp(18px, 1.5vw, 24px);
+    font-size: clamp(14px, 1vw, 17px);
+    border-radius: 12px;
   }
+  .game-deck-col details { margin: 6px 0 8px; }
+  .game-deck-col .card { padding: 12px 16px; margin-bottom: 0; border-radius: 16px; }
+  .game-deck-col table td, .game-deck-col table th { padding: 5px 6px; font-size: clamp(12.5px, 0.9vw, 14.5px); }
+  .game-deck-col .big { padding: 10px 14px; font-size: 15px; margin-top: 8px; border-radius: 12px; }
 }
 /* Hide top brand banner during active gameplay to maximize vertical space */
 body.in-game .topbar { display: none; }
