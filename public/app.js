@@ -389,7 +389,36 @@ async function refresh() {
     } else {
       updateLiveGameHUD();
     }
-  } catch { clearInterval(poll); }
+  } catch (e) {
+    if (e && /房間唔存在|房間不存在|404/.test(String(e.message || ''))) {
+      handleRoomLost();
+    } else {
+      clearInterval(poll);
+    }
+  }
+}
+
+let roomLostShown = false;
+function handleRoomLost() {
+  if (roomLostShown) return;
+  roomLostShown = true;
+  clearInterval(poll);
+  resetAudioFlow();
+  document.body.classList.remove('in-game');
+  toast('伺服器啱啱更新咗或連線中斷，請重新開局 🙏');
+  const el = $('#room');
+  if (el) {
+    el.hidden = false;
+    el.innerHTML = `
+      <div class="card invite-card">
+        <div class="side-label">連線已重設</div>
+        <h2 style="margin:8px 0">房間已過期或伺服器啱啱更新</h2>
+        <p class="muted small">剛才伺服器進行更新重啟，所以舊對戰房暫時被重設。唔好意思，撳下面即可重新開始！</p>
+        <button class="btn-primary big" id="lostBackHome">返回主選單</button>
+      </div>`;
+    const btn = $('#lostBackHome');
+    if (btn) btn.onclick = forceExitToHome;
+  }
 }
 
 function stopClip() {
@@ -427,16 +456,25 @@ $('#join').onclick = async () => {
 };
 
 async function act(action, extra = {}) {
-  const j = await api(`/api/rooms/${code}/${action}`, { playerId, ...extra });
-  if (j.room) room = j.room;
-  if (j.left) { forceExitToHome(); return j; }
-  renderRoom();
-  return j;
+  try {
+    const j = await api(`/api/rooms/${code}/${action}`, { playerId, ...extra });
+    if (j.room) room = j.room;
+    if (j.left) { forceExitToHome(); return j; }
+    renderRoom();
+    return j;
+  } catch (e) {
+    if (e && /房間唔存在|房間不存在|404/.test(String(e.message || ''))) {
+      handleRoomLost();
+      return null;
+    }
+    throw e;
+  }
 }
 
 function forceExitToHome() {
   clearInterval(poll);
   resetAudioFlow();
+  roomLostShown = false;
   code = null;
   playerId = null;
   room = null;
@@ -633,7 +671,7 @@ function renderRoom() {
   const countSec = isCounting ? Math.max(1, Math.ceil((r.countdownUntil - Date.now()) / 1000)) : 0;
 
   el.innerHTML = `
-    <div class="game-wrap">
+    <div class="game-wrap ${r.phase === 'reveal' ? 'is-reveal' : ''}">
       <div class="game-hud">
         <button id="quit" class="btn-ghost">✕ 離開</button>
         <span>第 <strong>${room.current + 1}/${room.total}</strong> 題</span>
