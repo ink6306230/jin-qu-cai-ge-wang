@@ -964,18 +964,32 @@ async function playClip(ms) {
   }
 }
 
-// Keyboard shortcuts
+// Keyboard shortcuts (use e.code so shortcuts work under Chinese IME, CapsLock & Numpad)
 document.addEventListener('keydown', e => {
   if (!room || room.phase !== 'playing' || !room.round) return;
-  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag && ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
   const r = room.round;
-  if (e.code === 'Space') { e.preventDefault(); const b = $('#replayBtn'); if (b) b.click(); }
-  else if (e.key === 'Enter' && r.phase === 'reveal') { const b = $('#next'); if (b) b.click(); }
-  else if ((e.key === 'e' || e.key === 'E') && r.phase === 'playing') { const b = $('#extendBtn'); if (b) b.click(); }
-  else if (/^[1-8]$/.test(e.key) && r.phase === 'playing' && !r.myAnswer) {
-    const idx = +e.key - 1;
-    const btn = document.querySelector(`.opts button[data-i="${idx}"]`);
-    if (btn && !btn.disabled) btn.click();
+  if (e.code === 'Space') {
+    e.preventDefault();
+    const b = $('#replayBtn'); if (b) b.click();
+  } else if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter') && r.phase === 'reveal') {
+    e.preventDefault();
+    const b = $('#next'); if (b) b.click();
+  } else if ((e.code === 'KeyE' || e.key === 'e' || e.key === 'E') && r.phase === 'playing') {
+    e.preventDefault();
+    const b = $('#extendBtn'); if (b) b.click();
+  } else if (r.phase === 'playing' && !r.myAnswer) {
+    let idx = -1;
+    if (/^Digit[1-8]$/.test(e.code)) idx = +e.code.slice(5) - 1;
+    else if (/^Numpad[1-8]$/.test(e.code)) idx = +e.code.slice(6) - 1;
+    else if (/^[1-8]$/.test(e.key)) idx = +e.key - 1;
+    if (idx >= 0) {
+      e.preventDefault();
+      const btn = document.querySelector(`.opts button[data-i="${idx}"]`);
+      if (btn && !btn.disabled) btn.click();
+    }
   }
 });
 
