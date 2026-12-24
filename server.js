@@ -457,10 +457,10 @@ function pickDiverse(cand, need, seenIds, balanceDecades = false) {
 
 // Rebalanced difficulty mixes: deep replayable pools + clear difficulty step-up across 輕 / 中 / 重 / 印度
 const TIER_MIX = {
-  1: [[1, 1.0]],                           // 輕度：100% Tier 1（主流 Top 100 歌手首 34 首）
-  2: [[2, 0.75], [1, 0.25]],               // 中度：主力 Tier 2（主流 Top 200／第 35–70 首）+ 25% Tier 1
-  3: [[3, 0.70], [4, 0.30]],               // 重度：主力 Tier 3（任意榜單 Top 100 首 34 首）+ 30% Tier 4
-  4: [[5, 0.60], [4, 0.40]],               // 印度：主力 Tier 5（第 70 首打後）+ 40% Tier 4
+  1: [[1, 1.0]],                           // 輕度：100% Tier 1（後備順序 T2 → T3 → T4 → T5）
+  2: [[2, 0.70], [1, 0.30]],               // 中度：70% Tier 2 + 30% Tier 1
+  3: [[3, 0.75], [4, 0.25]],               // 重度：75% Tier 3 + 25% Tier 4
+  4: [[5, 0.60], [4, 0.40]],               // 印度：60% Tier 5 + 40% Tier 4
 };
 
 function pickForLang(langBase, need, mix, seenIds, balanceDecades, chosenIds, chosenTitles) {
