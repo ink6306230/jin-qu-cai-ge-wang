@@ -472,14 +472,23 @@ function unlockAudio() {
       src.connect(ctx.destination);
       src.start(0);
     }
-    // Brief silent play on the <audio> element to satisfy iOS/Safari autoplay policy
-    const prevMuted = audio.muted;
-    audio.muted = true;
-    const p = audio.play();
-    if (p && p.then) {
-      p.then(() => { audio.pause(); audio.muted = prevMuted; }).catch(() => { audio.muted = prevMuted; });
-    } else {
-      audio.muted = prevMuted;
+    // Only do a silent unlock tap when nothing is loaded/playing yet, and never restore stale muted state
+    if (!playInFlight && !audio.src) {
+      audio.muted = true;
+      const p = audio.play();
+      if (p && p.then) {
+        p.then(() => {
+          if (!playInFlight) audio.pause();
+          audio.muted = muted;
+          audio.volume = vol;
+        }).catch(() => {
+          audio.muted = muted;
+          audio.volume = vol;
+        });
+      } else {
+        audio.muted = muted;
+        audio.volume = vol;
+      }
     }
   } catch {}
 }
@@ -2040,20 +2049,25 @@ async function playClip(ms) {
     const getVocalOffset = () => {
       if (!isArtistQuiz) return 0;
       const dur = (audio.duration && isFinite(audio.duration) && audio.duration > 5) ? audio.duration : 30;
-      return Math.max(0, Math.min(8, Math.floor(dur - targetClipSec - 1)));
+      let off = Math.max(0, Math.min(8, Math.floor(dur - targetClipSec - 1)));
+      if (audio.seekable && audio.seekable.length > 0) {
+        const maxSeek = Math.max(0, audio.seekable.end(audio.seekable.length - 1) - 1);
+        off = Math.min(off, maxSeek);
+      }
+      return off;
     };
-    if (audio.readyState >= 1) {
+    if (audio.readyState >= 2) {
       const off = getVocalOffset();
       if (off > 0 || audio.currentTime > 0.2) {
         try { audio.currentTime = off; } catch {}
       }
     } else if (isArtistQuiz) {
-      const onMeta = () => {
+      const onReady = () => {
         if (myGen !== playGen) return;
         const off = getVocalOffset();
         if (off > 0) { try { audio.currentTime = off; } catch {} }
       };
-      audio.addEventListener('loadedmetadata', onMeta, { once: true });
+      audio.addEventListener('canplay', onReady, { once: true });
     }
     try {
       await audio.play();
@@ -2087,6 +2101,24 @@ async function playClip(ms) {
     if (myGen === playGen) playInFlight = false;
   }
 }
+
+// Defensive player listeners: always keep volume/mute in sync and flag silent stalls/errors
+audio.addEventListener('playing', () => {
+  audio.muted = muted;
+  audio.volume = vol;
+});
+audio.addEventListener('waiting', () => {
+  if (!room || !room.round || room.round.phase !== 'playing') return;
+  const st = $('#gameStatus');
+  if (st) st.textContent = '音軌緩衝中…';
+});
+audio.addEventListener('error', () => {
+  if (!audio.src || !room || room.phase !== 'playing') return;
+  const h = $('#audioHelp');
+  if (h) h.open = true;
+  const st = $('#gameStatus');
+  if (st) st.textContent = '呢首歌試聽檔出錯，請撳「免費換一首」或「跳過」';
+});
 
 // Keyboard shortcuts (use e.code so shortcuts work under Chinese IME, CapsLock & Numpad)
 document.addEventListener('keydown', e => {
