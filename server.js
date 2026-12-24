@@ -173,28 +173,70 @@ function pool(st) {
 
 function similar(song, st, n, used) {
   const val = x => st.play === 'artist' ? x.artist : x.title;
+  const targetTier = st.tier || song.tier || 2;
   const base = songs.filter(x => x.language === song.language && x.id !== song.id && !used.has(val(x)));
+
+  // Tier-distance score: strongly reward matching tier and penalize big tier gaps
   const score = x =>
     (x.genre === song.genre ? 3 : 0) +
     (x.collection === song.collection ? 5 : 0) +
     (Math.abs(x.year - song.year) <= 5 ? 2 : 0) +
     (Math.abs(val(x).length - val(song).length) <= 2 ? 1 : 0) +
-    (x.tier === song.tier ? 1 : 0);
+    (x.tier === song.tier ? 6 : -Math.abs((x.tier || 2) - targetTier) * 4);
 
-  // Strongly keep distractors inside selected collection / genre first
-  let primary = base;
-  if (st.collection && st.collection !== 'all') {
-    const inCol = base.filter(x => x.collection === st.collection);
-    if (inCol.length >= n) primary = inCol;
-    else {
-      const rest = shuffle(base.filter(x => x.collection !== st.collection)).sort((a, b) => score(b) - score(a));
-      return [...shuffle(inCol).sort((a, b) => score(b) - score(a)), ...rest].slice(0, n);
+  // Ordered candidate pools from strictest (same tier + collection/genre) to broadest fallback
+  const inCol = st.collection && st.collection !== 'all'
+    ? base.filter(x => x.collection === st.collection)
+    : [];
+  const inGen = st.genre && st.genre !== 'all' && st.genre !== 'tophits'
+    ? base.filter(x => x.genre === st.genre)
+    : [];
+  const scopeBase = inCol.length >= n ? inCol : inGen.length >= n ? inGen : base;
+
+  // Hard tier filtering rules so players cannot eliminate fake answers by fame gap
+  const tierMatch = t => {
+    if (targetTier === 4) return t === 4;           // 印度：優先純 Tier 4
+    if (targetTier === 3) return t === 3;           // 重度：優先純 Tier 3
+    if (targetTier === 2) return t === 2;           // 中度：優先純 Tier 2
+    return t === 1;                                  // 輕度：優先純 Tier 1
+  };
+  const tierCompat = t => {
+    if (targetTier === 4) return t >= 3;            // 印度：嚴禁出現 Tier 1/2
+    if (targetTier === 3) return t >= 3;            // 重度：優先 Tier 3/4，唔出 Tier 1
+    if (targetTier === 2) return t === 2 || t === 3;// 中度：優先 Tier 2/3，唔出 Tier 1/4
+    return t <= 2;                                   // 輕度：優先 Tier 1/2，唔出 Tier 3/4
+  };
+  const tierSafe = t => {
+    if (targetTier >= 3) return t >= 2;             // 重度／印度最後防線仍盡量唔出 Tier 1
+    return t <= 3;                                   // 輕度／中度盡量唔出 Tier 4
+  };
+
+  const tiers = [
+    scopeBase.filter(x => tierMatch(x.tier)),
+    base.filter(x => tierMatch(x.tier)),
+    scopeBase.filter(x => tierCompat(x.tier)),
+    base.filter(x => tierCompat(x.tier)),
+    base.filter(x => tierSafe(x.tier)),
+    base,
+  ];
+
+  const picked = [];
+  const pickedIds = new Set([song.id]);
+  const seenLabels = new Set(used);
+
+  for (const cand of tiers) {
+    if (picked.length >= n) break;
+    const ranked = shuffle(cand).sort((a, b) => score(b) - score(a));
+    for (const x of ranked) {
+      if (picked.length >= n) break;
+      const lbl = val(x);
+      if (pickedIds.has(x.id) || seenLabels.has(lbl)) continue;
+      picked.push(x);
+      pickedIds.add(x.id);
+      seenLabels.add(lbl);
     }
-  } else if (st.genre && st.genre !== 'all' && st.genre !== 'tophits') {
-    const inGen = base.filter(x => x.genre === st.genre);
-    if (inGen.length >= n) primary = inGen;
   }
-  return shuffle(primary).sort((a, b) => score(b) - score(a)).slice(0, n);
+  return picked;
 }
 
 function makeRound(room, song, idx) {
