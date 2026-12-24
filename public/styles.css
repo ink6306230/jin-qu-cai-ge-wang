@@ -181,7 +181,7 @@ main { max-width: min(94vw, 1880px); margin: 0 auto; padding: 18px 24px 88px; }
   background: var(--mint-soft); border: 1px solid rgba(77, 243, 201, 0.35);
   border-radius: 999px; padding: 5px 13px; white-space: nowrap;
 }
-.lang-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.lang-bar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .lang-bar button { height: 46px; font-size: 14.5px; font-weight: 700; border-radius: 13px; display: grid; place-items: center; white-space: nowrap; }
 @media (max-width: 560px) {
   .lang-bar { display: flex; flex-wrap: wrap; justify-content: center; }
@@ -899,15 +899,15 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 /* ---- Dedicated Multiplayer Room Interface (.mp-lobby) ---- */
 .mp-lobby {
   width: 100%;
-  max-width: 1180px;
+  max-width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: 6px 0 24px;
+  padding: 6px 0 28px;
 }
 .mp-hero {
-  padding: 20px 24px;
+  padding: 20px 26px;
   background: linear-gradient(135deg, rgba(24, 34, 68, 0.92), rgba(14, 22, 46, 0.88));
   border: 1px solid rgba(77, 243, 201, 0.32);
 }
@@ -962,20 +962,40 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 }
 .mp-workspace {
   display: grid;
-  grid-template-columns: minmax(310px, 0.88fr) minmax(360px, 1.32fr);
-  gap: 22px;
+  grid-template-columns: minmax(320px, 0.68fr) minmax(0, 1.5fr);
+  gap: 24px;
   align-items: start;
 }
 .mp-players-card {
-  padding: 20px 22px;
+  padding: 22px 24px;
+  min-width: 0;
 }
 .mp-settings-stack {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
 }
 .mp-settings-stack .layer-card {
-  padding: 20px 24px;
+  padding: 22px 26px;
+  min-width: 0;
+}
+.mp-settings-stack .sub-field { min-width: 0; }
+.mp-settings-stack .sub-field .row { flex-wrap: nowrap; gap: 6px; }
+.mp-settings-stack .sub-field .row button { flex: 1 1 0; white-space: nowrap; }
+.mp-settings-stack .l3-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 22px;
+}
+@media (min-width: 1360px) {
+  .mp-settings-stack .l3-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1.4fr);
+  }
+}
+.mp-settings-stack .seg-row { flex-wrap: wrap; gap: 6px; }
+@media (max-width: 980px) {
+  .mp-workspace { grid-template-columns: 1fr; }
 }
 .mp-card-head {
   display: flex;
