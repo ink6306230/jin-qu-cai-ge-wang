@@ -441,6 +441,7 @@ function soloSyncRoundView() {
     revealUntil: rd.revealUntil || 0,
     isFinal: !!rd.isFinal,
     options: rd.options.map(o => ({ label: o.label })),
+    correctIdx: isReveal ? rd.options.findIndex(o => o.isCorrect) : null,
     preview: rd.preview || null,
     nextPreviewUrl: (soloMode.rounds[room.current + 1] && soloMode.rounds[room.current + 1].preview)
       ? soloMode.rounds[room.current + 1].preview.url
@@ -1137,7 +1138,9 @@ function renderRoom() {
           <div class="opts">${r.options.map((o, i) => {
             let cls = removed.has(i) ? 'removed' : '';
             if (song) {
-              const right = room.settings.play === 'artist' ? o.label === song.artist : o.label === song.title;
+              const right = (r.correctIdx != null && r.correctIdx >= 0)
+                ? i === r.correctIdx
+                : (room.settings.play === 'artist' ? o.label === song.artist : o.label === song.title);
               if (right) cls = 'right';
               else if (r.myAnswer && r.myAnswer.choice === i) cls = 'wrong';
               else cls = 'dim';

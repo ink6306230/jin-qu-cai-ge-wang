@@ -253,9 +253,29 @@ function similar(song, st, n, used) {
   return picked;
 }
 
+const OPTION_TAG_RE = /\s*[(\[（【](?:[^()\[\]（）【】]*?(?:主題曲|主题曲|插曲|片尾曲|片頭曲|廣告|宣传曲|宣傳曲|印象曲|印像曲|花絮|週年|周年|特別行政區|微電影|劇集|剧集|電影|电影|電視劇|电视剧|連續劇|连续剧|日劇|韓劇|TVBS?|ViuTV|Remaster|Live|Acoustic|Version|Ver\.?|Mix|Edit|Feat\.?|Ft\.?|with\s+|粵語|粤语|國語|国语|廣東話|廣東版|Mandarin|Cantonese|Original|Radio|Mono|Stereo|OST|Soundtrack|From\s+THE\s+FIRST\s+TAKE|Theme|Ending|Opening|歌曲|原聲|電影版|首唱會|音樂永續|音樂劇|競選|推廣|動畫|電視|網劇|台慶劇|舞台劇|合唱|獨唱|錄音|專輯|發行|宣傳|香港|ドラマ|アニメ|映画|主題歌|エンディング|オープニング|挿入歌|イメージソング|CM|주제가|삽입곡|홍보)[^()\[\]（）【】]*)[)\]）】]/gi;
+const OPTION_INNER_TAG_RE = /\s*[(\[（][^()\[\]（）]*?[《「【][^》」】]*?[》」】][^()\[\]（）]*?(?:主題曲|主题曲|插曲|片尾曲|片頭曲|主題歌|宣傳|廣告|電影|電視|劇集|連續劇|日劇|韓劇|ドラマ|アニメ|映画|OST)[^()\[\]（）]*?[)\]）]/gi;
+const OPTION_SUFFIX_RE = /\s*[-–—]\s*(?:《[^》]+》.*|(?:電影|电影|劇集|剧集|電視劇|电视剧|連續劇|日劇|韓劇|TVBS?|ViuTV|From\s+THE\s+FIRST\s+TAKE|OST|Soundtrack|Theme|ドラマ|アニメ|映画).*|(?:粵語|粤语|國語|国语|廣東|中文|日文|英文|Mandarin|Cantonese|Remaster|Live|Acoustic|Version).*)$/i;
+
+function cleanOptionTitle(title) {
+  const raw = String(title || '').trim();
+  let cur = raw;
+  for (let i = 0; i < 3; i++) {
+    const next = cur
+      .replace(OPTION_INNER_TAG_RE, '')
+      .replace(OPTION_TAG_RE, '')
+      .replace(OPTION_SUFFIX_RE, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    if (next === cur) break;
+    cur = next;
+  }
+  return cur || raw;
+}
+
 function makeRound(room, song, idx) {
   const st = room.settings;
-  const val = x => st.play === 'artist' ? x.artist : x.title;
+  const val = x => st.play === 'artist' ? x.artist : cleanOptionTitle(x.title);
   const opts = shuffle([song, ...similar(song, st, st.options - 1, new Set([val(song)]))]);
   const isFinal = !room.solo && room.players.length > 1 && idx === totalQ(st) - 1;
   return {
@@ -372,10 +392,10 @@ function pickDiverse(cand, need, seenIds, balanceDecades = false) {
 
 // Rebalanced difficulty mixes: deep replayable pools + clear difficulty step-up across 輕 / 中 / 重 / 印度
 const TIER_MIX = {
-  1: [[1, 1.0]],                           // 輕度：100% 純 Tier 1（目標命中率 ~7–8/10）
-  2: [[2, 0.90], [3, 0.10]],               // 中度：90% Tier 2 + 10% Tier 3（目標命中率 ~5–6/10，零 Tier 1 稀釋）
-  3: [[3, 0.75], [4, 0.25]],               // 重度：75% 專輯曲／side track + 25% 深水區（目標 ~3–4/10）
-  4: [[4, 0.85], [3, 0.15]],               // 印度：85% 深水區冷門 + 15% 罕見專輯曲（目標 ~1–2/10）
+  1: [[1, 1.0]],                           // 輕度：100% 純 Tier 1（真正主打／最多人識）
+  2: [[2, 0.85], [1, 0.10], [3, 0.05]],    // 中度：主力 Tier 2，少量經典與專輯曲
+  3: [[3, 0.80], [4, 0.20]],               // 重度：80% 專輯曲／side track + 20% 深水區
+  4: [[4, 0.85], [3, 0.15]],               // 印度：85% 深水區冷門 + 15% 罕見專輯曲
 };
 
 function pickByDifficulty(st, need, seenIds) {
@@ -445,6 +465,7 @@ function publicRoom(room, playerId) {
       revealUntil: r.revealUntil,
       isFinal: !!r.isFinal,
       options: r.options.map(o => ({ label: o.label })),
+      correctIdx: reveal ? r.options.findIndex(o => o.songId === r.songId) : null,
       preview: r.preview,
       nextPreviewUrl: (room.rounds[room.current + 1] && room.rounds[room.current + 1].preview)
         ? room.rounds[room.current + 1].preview.url
