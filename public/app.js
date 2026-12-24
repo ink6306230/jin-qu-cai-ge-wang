@@ -85,12 +85,47 @@ function playTestBeep() {
   }
 }
 
-// Settings state
+// Settings state (persisted in localStorage)
 const S = {
   mode: 'classic', play: 'title', language: 'yue', tier: 2,
   genre: 'all', collection: 'all', segment: 'intro', clipSeconds: 10,
   seconds: 15, questions: 10, options: 8, yearFrom: 1990, yearTo: 2026,
 };
+const VALID_MODES = new Set(['classic', 'survival', 'challenge']);
+const VALID_PLAYS = new Set(['title', 'artist']);
+const VALID_LANGS = new Set(['yue', 'zh', 'en', 'ja', 'ko']);
+function loadSavedSettings() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('gq_settings') || 'null');
+    if (raw && typeof raw === 'object') {
+      if (VALID_MODES.has(raw.mode)) S.mode = raw.mode;
+      if (VALID_PLAYS.has(raw.play)) S.play = raw.play;
+      if (VALID_LANGS.has(raw.language)) S.language = raw.language;
+      if ([1, 2, 3, 4].includes(+raw.tier)) S.tier = +raw.tier;
+      if (typeof raw.genre === 'string' && raw.genre) S.genre = raw.genre;
+      if (typeof raw.collection === 'string' && raw.collection) S.collection = raw.collection;
+      if ([3, 5, 8, 10, 15].includes(+raw.clipSeconds)) S.clipSeconds = +raw.clipSeconds;
+      if ([10, 15, 20, 30].includes(+raw.seconds)) S.seconds = +raw.seconds;
+      if ([5, 10, 15, 20].includes(+raw.questions)) S.questions = +raw.questions;
+      if ([4, 6, 8].includes(+raw.options)) S.options = +raw.options;
+      if (+raw.yearFrom >= 1990 && +raw.yearFrom <= 2026) S.yearFrom = +raw.yearFrom;
+      if (+raw.yearTo >= S.yearFrom && +raw.yearTo <= 2026) S.yearTo = +raw.yearTo;
+    }
+    const savedName = localStorage.getItem('gq_name');
+    const nm = $('#name');
+    if (savedName && nm && !nm.value) nm.value = savedName;
+  } catch {}
+}
+function saveSettings() {
+  try { localStorage.setItem('gq_settings', JSON.stringify(S)); } catch {}
+}
+loadSavedSettings();
+const nameInputEl = $('#name');
+if (nameInputEl) {
+  nameInputEl.addEventListener('input', () => {
+    try { localStorage.setItem('gq_name', nameInputEl.value.trim().slice(0, 16)); } catch {}
+  });
+}
 let stats = { total: 0, previewTracked: 0, fallbackNote: '', collections: {} };
 
 const MODE_LABELS = { classic: '經典模式', survival: '生存模式', challenge: '闖關模式' };
@@ -198,6 +233,7 @@ const TIER_DESC = {
     });
   }
   syncYearSlider();
+  saveSettings();
   updateCount();
 }
 
@@ -221,16 +257,18 @@ function syncYearSlider() {
   }
 }
 
-if ($('#genre')) $('#genre').onchange = e => { S.genre = e.target.value; updateCount(); };
-$('#collection').onchange = e => { S.collection = e.target.value; updateCount(); };
+if ($('#genre')) $('#genre').onchange = e => { S.genre = e.target.value; saveSettings(); updateCount(); };
+$('#collection').onchange = e => { S.collection = e.target.value; saveSettings(); updateCount(); };
 $('#yearFrom').oninput = e => {
   S.yearFrom = Math.min(parseInt(e.target.value, 10), S.yearTo);
   syncYearSlider();
+  saveSettings();
   updateCount();
 };
 $('#yearTo').oninput = e => {
   S.yearTo = Math.max(parseInt(e.target.value, 10), S.yearFrom);
   syncYearSlider();
+  saveSettings();
   updateCount();
 };
 
@@ -318,6 +356,10 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
     stats = await api('/api/stats');
     $('#totalBadge').textContent = `${stats.total} 首 · Apple / Deezer / QQ`;
     $('#sourceNote').textContent = stats.fallbackNote || '';
+    const cols = stats.collections && stats.collections[S.language];
+    if (cols && S.collection !== 'all' && !cols.includes(S.collection)) S.collection = 'all';
+    const avail = stats.genresByLanguage && stats.genresByLanguage[S.language];
+    if (avail && S.genre !== 'all' && S.genre !== 'tophits' && !avail.includes(S.genre)) S.genre = 'all';
   } catch {}
   renderSettings();
   loadLB();
@@ -1035,21 +1077,33 @@ function renderRoom() {
   const extDisc = r.myExtends === 0 ? '×0.6' : '×0.35';
   const isCounting = r.phase === 'waiting' && r.countdownUntil > Date.now();
   const countSec = isCounting ? Math.max(1, Math.ceil((r.countdownUntil - Date.now()) / 1000)) : 0;
+  const isReveal = r.phase === 'reveal';
+  const myCorrect = isReveal && !!(r.myAnswer && r.myAnswer.correct);
+  const myWrong = isReveal && !!(r.myAnswer && r.myAnswer.choice != null && !r.myAnswer.correct);
+  const myTimeout = isReveal && (!r.myAnswer || r.myAnswer.choice == null);
+  const outcomeCls = myCorrect ? 'is-right' : myWrong ? 'is-wrong' : myTimeout ? 'is-timeout' : '';
+  const statusHTML = isCounting
+    ? (room.solo ? `準備好！${((r.countdownUntil - Date.now()) / 1000).toFixed(1)} 秒後開播` : `準備好！${countSec} 秒後大家一齊開播`)
+    : r.phase === 'waiting' ? '自動開播中…（或撳黑膠）'
+    : r.phase === 'playing' ? `<span class="eq"><i></i><i></i><i></i></span>剩 ${remain.toFixed(1)} 秒`
+    : myCorrect ? `<span class="result-pill is-right">✅ 答中！+${r.myAnswer.points} 分${me.streak >= 2 ? ` · 🔥 ${me.streak} 連擊` : ''}</span>`
+    : myWrong ? `<span class="result-pill is-wrong">❌ 答錯咗…</span>`
+    : `<span class="result-pill is-timeout">⏱ 時間到！</span>`;
 
   el.innerHTML = `
-    <div class="game-wrap ${r.phase === 'reveal' ? 'is-reveal' : ''}">
+    <div class="game-wrap ${isReveal ? 'is-reveal ' + outcomeCls : ''}">
       <div class="game-hud">
         <button id="quit" class="btn-ghost">✕ 離開</button>
         <span>第 <strong>${room.current + 1}/${room.total}</strong> 題</span>
         ${r.isFinal ? '<span class="final-badge">尾題雙倍</span>' : ''}
         <span>分數 <strong>${me.score}</strong></span>
         <span>連擊 ${me.streak} ${PRAISE(me.streak)}</span>
-        ${room.settings.mode === 'survival' ? `<span>❤️ ${me.lives}</span>` : ''}
+        ${room.settings.mode === 'survival' ? `<span class="hud-lives ${isReveal && (myWrong || myTimeout) ? 'life-lost' : ''}">❤️ ${me.lives}</span>` : ''}
       </div>
       <div class="bar"><i style="width:${r.phase === 'playing' ? Math.min(100, (remain / room.settings.seconds) * 100) : 100}%"></i></div>
       <div class="game-split">
         <div class="game-stage-col">
-          <p id="gameStatus" class="muted small" style="text-align:center">${isCounting ? (room.solo ? `準備好！${((r.countdownUntil - Date.now()) / 1000).toFixed(1)} 秒後開播` : `準備好！${countSec} 秒後大家一齊開播`) : r.phase === 'waiting' ? '自動開播中…（或撳黑膠）' : r.phase === 'playing' ? `<span class="eq"><i></i><i></i><i></i></span>剩 ${remain.toFixed(1)} 秒` : '開估'}</p>
+          <p id="gameStatus" class="muted small" style="text-align:center">${statusHTML}</p>
 
           <div class="disc-stage">
             <svg class="disc-ring" viewBox="0 0 196 196">
@@ -1086,6 +1140,7 @@ function renderRoom() {
               const right = room.settings.play === 'artist' ? o.label === song.artist : o.label === song.title;
               if (right) cls = 'right';
               else if (r.myAnswer && r.myAnswer.choice === i) cls = 'wrong';
+              else cls = 'dim';
             }
             return `<button data-i="${i}" class="${cls}" ${r.phase !== 'playing' || r.myAnswer || removed.has(i) ? 'disabled' : ''}><span class="opt-num">${i + 1}</span><span>${esc(o.label)}</span></button>`;
           }).join('')}</div>
@@ -1253,6 +1308,9 @@ function renderRoom() {
   }
   if (r.phase === 'reveal' && playedRound !== roundIdx) {
     playedRound = roundIdx;
+    if (myCorrect && (me.streak >= 3 || r.isFinal)) {
+      spawnConfetti();
+    }
     clearTimeout(revealPlayTimer);
     if (room.solo) {
       stopClip();
@@ -1266,6 +1324,33 @@ function renderRoom() {
     }
   }
   if (r.nextPreviewUrl) preloadNextSong(r.nextPreviewUrl);
+}
+
+function spawnConfetti() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const stage = $('.disc-stage');
+  if (!stage) return;
+  const colors = ['#4df3c9', '#32d583', '#ffd166', '#38bdf8', '#f472b6', '#ffffff'];
+  const wrap = document.createElement('div');
+  wrap.className = 'confetti-burst';
+  wrap.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('i');
+    const angle = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.35;
+    const dist = 70 + Math.random() * 80;
+    const tx = Math.cos(angle) * dist;
+    const ty = Math.sin(angle) * dist - 18;
+    const rot = Math.round((Math.random() - 0.5) * 480);
+    p.className = 'confetti-piece';
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty('--tx', `${tx.toFixed(1)}px`);
+    p.style.setProperty('--ty', `${ty.toFixed(1)}px`);
+    p.style.setProperty('--rot', `${rot}deg`);
+    p.style.animationDelay = `${(Math.random() * 0.12).toFixed(2)}s`;
+    wrap.appendChild(p);
+  }
+  stage.appendChild(wrap);
+  setTimeout(() => { wrap.remove(); }, 1200);
 }
 
 const prefetchingRounds = new Set();
