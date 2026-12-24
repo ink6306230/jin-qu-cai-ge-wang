@@ -230,9 +230,11 @@ function similar(song, st, n, used) {
     base,
   ];
 
+  const normKey = x => st.play === 'artist' ? normArtistKey(x.artist) : normTitleKey(x.title);
   const picked = [];
   const pickedIds = new Set([song.id]);
-  const seenLabels = new Set(used);
+  const seenLabels = new Set([...used].map(s => st.play === 'artist' ? normArtistKey(s) : normTitleKey(s)).filter(Boolean));
+  for (const s of used) seenLabels.add(s);
 
   for (const cand of tiers) {
     if (picked.length >= n) break;
@@ -240,9 +242,11 @@ function similar(song, st, n, used) {
     for (const x of ranked) {
       if (picked.length >= n) break;
       const lbl = val(x);
-      if (pickedIds.has(x.id) || seenLabels.has(lbl)) continue;
+      const key = normKey(x);
+      if (pickedIds.has(x.id) || (key && seenLabels.has(key)) || seenLabels.has(lbl)) continue;
       picked.push(x);
       pickedIds.add(x.id);
+      if (key) seenLabels.add(key);
       seenLabels.add(lbl);
     }
   }

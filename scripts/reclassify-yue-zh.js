@@ -100,6 +100,10 @@ const MANDARIN_ONLY_ARTISTS = new Set([
   '張碧晨', 'diamond zhang',
   'g.e.m. 邓紫棋',
   '尚雯婕', '費玉清', '黄龄', '黃齡', '王洁实', '任素汐', '李泉', '刺猬', 'doudou',
+  '吳奇隆', '許美靜', '江語晨', '宏宇', '李玟', '宋冬野', '舒淇', '183club', '王心凌',
+  '許茹芸', 'valen hsu', '亂彈', '亂彈阿翔', '侯湘婷', '范曉萱', 'akini jing', 'bobby chen',
+  'leah dou', 'tia ray', '萧敬腾', 'jike junyi', '五条人', '李迪文', '劉歡', '刘欢', '蕭人鳳',
+  '范宗沛', '陳依婷',
 ]);
 
 // Known Mandarin tracks by dual-language Hong Kong artists
@@ -283,6 +287,28 @@ const ZH_TITLES_BY_ARTIST = {
   '李克勤': [
     '你是我的大明星',
   ],
+  '王傑': [
+    '一場遊戲一場夢', '英雄淚', '為了愛夢一生', '你把我灌醉', '沒有煙抽的日子',
+    '忘記你不如忘記自己', '大約在冬季', '回家', '紅塵有你', '原來的我', '心痛',
+  ],
+  '鍾鎮濤': [
+    '大海', '把悲傷留給自己', '恭喜恭喜',
+  ],
+  '王馨平': [
+    '別問我是誰', '愛如潮水', '今夜你會不會來',
+  ],
+  '張栢芝': [
+    '星語心願',
+  ],
+  'eason chan & faye wong': [
+    '因為愛情', 'because of love',
+  ],
+  'hacken lee & zhou shen': [
+    '不見就散',
+  ],
+  '831': [
+    '眉飛色舞plus',
+  ],
   '周柏豪': [
     '妳還怕大雨嗎', '我們都不是無辜的', '有生一天', '相安無事', '無力挽回', '我的宣言國語',
   ],
@@ -370,7 +396,7 @@ const FORCE_YUE_TITLES = [
 const forceYueSet = new Set(FORCE_YUE_TITLES.map(normTitle));
 const zhArtistMap = new Map();
 for (const [artist, titles] of Object.entries(ZH_TITLES_BY_ARTIST)) {
-  zhArtistMap.set(artist.toLowerCase(), new Set(titles.map(normTitle)));
+  zhArtistMap.set(normArtist(artist), new Set(titles.map(normTitle)));
 }
 
 function classifyYueOrZh(song) {
@@ -414,7 +440,11 @@ function classifyYueOrZh(song) {
 
     // 4. Primarily-Mandarin artists leaking into yue
     for (const ma of MANDARIN_ONLY_ARTISTS) {
-      if (aLow.includes(normArtist(ma))) return 'zh';
+      if (aLow.includes(normArtist(ma))) {
+        if (aLow.includes('許美靜') && (tNorm === '傾城' || tNorm.startsWith('明知故犯'))) return 'yue';
+        if (aLow.includes('吳奇隆') && (tNorm === '愛出個未來' || tNorm === '梁祝' || tNorm === '一天一天等下去')) return 'yue';
+        return 'zh';
+      }
     }
 
     // 5. Simplified Chinese title markers (excluding known Apple Music simplified Cantonese titles)
@@ -427,13 +457,16 @@ function classifyYueOrZh(song) {
   return song.language;
 }
 
+const DROP_YUE_ARTIST_RE = /^(?:Leon Bridges|Auli'i Cravalho|Daft Punk|Corey Taylor|Astral Wonder|Bcalm|Stardust Dreams|Farelane|Bye Ocean|William Joseph|Into the Bliss|本間勇輔|中村一義|山本節生|Irene Grandi|Psy‐fa|大島ミチル|冷酷仙境|吳欣叡|陈致逸|孟可|Hans Zimmer|スイーツ探検隊|曾志豪|徐昕|陈宇鹏|Chinese Band|Instrumental|UserJoy Technology|亞洲愛樂樂團|非正式会谈成员|胡偉立|蔡志展|駱集益|YHVHSQUAD|T-Max|loli主語|王姝旖|dj ritualist)/i;
+
 function shouldDropNonSong(s) {
   if (s.language !== 'yue') return false;
   const t = String(s.title || '').trim();
   const a = String(s.artist || '');
+  if (DROP_YUE_ARTIST_RE.test(a)) return true;
   // Wang Fei numeric junk & Buddhist chants
   if (a.includes('王菲') && (/^[1-5]$/.test(t) || /佛母|菩提|禮讚經|四無量心|上師頌|般若波羅蜜多|度母|七支供養|殊勝心|彌勒佛咒|瑜伽法|迴向偈|曼達讚|讚利益偈/.test(t))) return true;
-  if (/dj ritualist/i.test(a) || /粤语蒸汽波/.test(t)) return true;
+  if (/粤语蒸汽波/.test(t)) return true;
   if (a.includes('張國榮') && /日文版/.test(t)) return true;
   if (a.includes('彭羚') && /^rang woo gen ni zou$/i.test(t)) return true;
   if (a.includes('Twins') && t === '夏日狂哗') return true;
