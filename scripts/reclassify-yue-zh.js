@@ -20,7 +20,7 @@ const DATA_PATH = path.join(__dirname, '..', 'data', 'songs.json');
 function normTitle(t) {
   return String(t || '')
     .toLowerCase()
-    .replace(/\s*[(\[（【][^)\]）】]*(remaster|live|acoustic|version|ver\.?|mix|edit|mono|stereo|feat\.?|ft\.?|國語|國|粵語|粵|mandarin|cantonese|電影|劇集|主題曲|片尾曲|插曲|電影版|原聲)[^)\]）】]*[)\]）】]/gi, '')
+    .replace(/\s*[(\[（【][^)\]）】]*(remaster|live|acoustic|version|ver\.?|mix|edit|mono|stereo|feat\.?|ft\.?|國語|國|粵語|粵|mandarin|cantonese|電影|电影|劇集|剧集|主題曲|主题曲|片尾曲|插曲|電影版|原聲|情歌王)[^)\]）】]*[)\]）】]/gi, '')
     .replace(/[\s·\-—_.,!！?？'"“”‘’《》()（）\[\]【】]/g, '')
     .trim();
 }
@@ -99,6 +99,7 @@ const MANDARIN_ONLY_ARTISTS = new Set([
   '郁可唯', 'yisa yu',
   '張碧晨', 'diamond zhang',
   'g.e.m. 邓紫棋',
+  '尚雯婕', '費玉清', '黄龄', '黃齡', '王洁实', '任素汐', '李泉', '刺猬', 'doudou',
 ]);
 
 // Known Mandarin tracks by dual-language Hong Kong artists
@@ -115,7 +116,7 @@ const ZH_TITLES_BY_ARTIST = {
     '總有一天等到你', '真愛', '擁有', '一滴淚', '最後一封信', '不老的傳說國語', '藍雨國語',
     '愛火', '回頭太難', '對你的愛越深就越來越心痛', '三天兩夜', '紐約的司機', '放逐',
     '樓上來的聲音', '這一次意外', '如果愛', '命運曲', '我們', '他那裡下雨嗎', '我真的受傷了',
-    '煩惱歌', '不經一事不長一智', '聽海', '心動', '愛很簡單', '月巴女且',
+    '煩惱歌', '不經一事不長一智', '聽海', '心動', '愛很簡單', '月巴女且', '情網',
   ],
   '陳奕迅': [
     '十年', '淘汰', '孤獨患者', '聖誕結', '愛情轉移', '紅玫瑰', '好久不見', '因為愛情',
@@ -127,7 +128,7 @@ const ZH_TITLES_BY_ARTIST = {
     '對不起謝謝', '不然你要我怎麼樣', '娛樂天空', '四季圈', '藍色頻閃', '這樣很好',
     '起點終站', '無條件國語', '預感', '婚禮的祝福', '拜訪', '醞釀', '拔河', '謝謝儂',
     '想哭', '一個人', '低等動物國語', '浮誇國語', '白玫瑰', '黑洞', '夢的可能', '給你',
-    '這樣子', '我們都寂寞', '一切還好', '快高長大', '不來也不去', '塵大師', '人是',
+    '這樣子', '我們都寂寞', '一切還好', '快高長大', '不來也不去', '塵大師', '人是', '暴風雨',
   ],
   '王菲': [
     '棋子', '如愿', '如願', '世界贈予我的', '紅豆', '人間', '但願人長久', '你在终点等我',
@@ -160,10 +161,11 @@ const ZH_TITLES_BY_ARTIST = {
     '寶貝', '當你老了', '看看', '一切安好', '親愛的', '沒有圍牆的世界', '愛死你',
     '你給我多少時間', '兩個女孩', '十二樓', '開水與白麵包', '愛情', '愛情真偉大',
     '偷情', '頭號粉絲', '不散不見', '瑕疵', '歲月裡的花', '北極光', '只愛陌生人',
-    '青山在', '半生緣', '如果沒有你', '我們在', '絕', '婦女新知', '慢慢喜歡你', '如初之光',
+    '青山在', '半生緣', '如果沒有你', '我們在', '絕', '慢慢喜歡你', '如初之光',
     '心領神會', '天一半地一半', '絕', '沒時間', '我想你了', '你快樂所以我快樂', '真的嗎',
     '寂寞的戀人', '午夜前的十分鐘', '他不愛我', '失戀萬歲', '愛情', '看透', '手',
     '如果沒有你', '天下大同', '境外', '時間裡的飛人', '哪怕', '親愛的', 'I Do',
+    '被我弄丢的你', '被我弄丟的你', '只是不夠愛',
   ],
   '梁詠琪': [
     '短髮', '膽小鬼', '中意他', '新鮮', '花火', '愛得起', '洗臉', '許願', '淚海',
@@ -179,13 +181,14 @@ const ZH_TITLES_BY_ARTIST = {
     '心肝寶貝', '無間道國語', '一生一次', '相思成災', '孤星淚', '中國人', '纏綿', '浪花',
     '鐵了心愛你', '木魚與金魚', '黑蝙蝠中隊', '我的心只可容納你', '牧笛', '一', '回家的路',
     '解開', '你是我的女人國語', '愛情新活力', '超人', '我恨我癡心', '再說一次我愛你',
-    '一顆心', '愛你一萬年', '永遠記得你', '謝謝你的愛', '來生緣', '可不可以',
+    '一顆心', '愛你一萬年', '永遠記得你', '謝謝你的愛', '來生緣', '可不可以', '悟',
   ],
   '郭富城': [
     '我是不是該安靜的走開', '對你愛不完', '到底有誰能夠告訴我', '傷心', '愛的呼喚國語',
     '你是我的一切', '動起來', '我為何讓你走', '渴望', '說聲我愛你', '旅途', '藍色魅力',
     '分享愛', '愛定你', '我想偷偷對你說我愛你', '敬啟者', '愛你', '你是我的唯一',
     '把所有的愛都留給你', '傷心的話留到明天再說', '難道你現在還不知道', '愛你',
+    '當我知道你們相愛', '惊变', '创举',
   ],
   '黎明': [
     '今夜你會不會來', '深秋的黎明', '我來自北京', '我的親愛', '愛你不愛你', '心在跳',
@@ -197,7 +200,7 @@ const ZH_TITLES_BY_ARTIST = {
     '無心傷害', '情人', '鍾愛一生', '天真', '拯救地球', '脫掉', '不走', '把你藏起來',
     '讓愛', '真的想你', '嫁給我', '快樂快燒壞', '愛你讓我勇敢', '不要重播', '絕不後悔',
     '跟著我一輩子', '為我照顧她', '黑色契約', '原來我愛你那麼多', '忘情號', '信自己',
-    '鍾愛一生', '把你寵壞', '放一顆心',
+    '鍾愛一生', '把你寵壞', '放一顆心', '中國夢·我的夢',
   ],
   '張衛健': [
     '你愛我像誰', '一輩子一場夢', '身體健康', '信徒', '孤獨不苦', '虛虛實實', '我要輕輕為你唱首歌',
@@ -208,23 +211,23 @@ const ZH_TITLES_BY_ARTIST = {
     '忘了時間的鐘', '找到你是我最偉大的成功', '好想好想', '情歌王', '路邊攤', '嗜好',
     '我還是你的', '最終幻想', '還是覺得你最好', '愛得太遲國語', '我自問', '喜歡',
     '不聚不散', '承擔', '你是我最好的朋友', '一個人的精彩', '其實我我我', '給自己的情書',
-    '許願', '天生一對', '沒有人', '我與你',
+    '許願', '天生一對', '沒有人', '我與你', '勁歌金曲2', '有一種愛',
   ],
   '鄭秀文': [
     '值得', '眉飛色舞', '出界', '背叛', '承諾', '完整', '缺席', '我應該得到', '捨得',
     '天衣無縫', '脆弱', '獨一無二', '愛上一個人', '如果你是我的傳說', '上弦月',
     '魅力燃燒', '永遠都不夠', '我們的主題曲國語', '美麗的誤會', '依靠', '很愛很愛你',
-    '不准哭', '說清楚', '痴心為你', '失憶', '咖啡', '眉飛色舞', '愛你',
+    '不准哭', '說清楚', '痴心為你', '失憶', '咖啡', '眉飛色舞', '愛你', '我就是愛你不害怕',
   ],
   '陳小春': [
     '我愛的人', '獨家記憶', '算你狠', '沒那種命', '神啊救救我', '友情歲月國語', '下半輩子',
     '離不開你', '抱一抱', '0932', '一定要幸福', '黃豆', '今生今世', '男人與公狗',
-    '裝聾作啞', '我愛你', '多謝老天爺', '二楞子', '她',
+    '裝聾作啞', '我愛你', '多謝老天爺', '二楞子', '她', '中國夢·我的夢',
   ],
   '謝霆鋒': [
     '因為愛所以愛', '謝謝你的愛1999', '只要為你活一天', '舊傷口', '黃種人', '邊走邊愛國語',
     '一擊即中國語', '要我怎麼忘了他', '你不會了解', '香水', '空', '體無完膚', '異想天開',
-    '塞車', '我什麼都不是', '活火山', '如果沒有感覺', '別來無恙', '釋放', '愛最大',
+    '塞車', '我什麼都不是', '活火山', '如果沒有感覺', '別來無恙', '釋放', '愛最大', '塑造',
   ],
   '許志安': [
     '想說', '為什麼你背著我愛別人', '上弦月', '甲乙丙丁', '你愛上他', '我們都要幸福',
@@ -242,7 +245,43 @@ const ZH_TITLES_BY_ARTIST = {
   ],
   '張敬軒': [
     '斷點', '只是太愛你', 'hurt so bad', '期待', '過雲雨', 'my way', '春天', '孤單公園',
-    '擁抱每一刻',
+    '擁抱每一刻', '吻得太逼真', '無能為力',
+  ],
+  '彭羚': [
+    '囚鳥', '愛我別走', '黑色幽默', '情書', '等得太久',
+  ],
+  '鄭中基': [
+    '戒情人', '想愛你', '別哭', '都是你的錯', '沒聽過的歌', '我們',
+  ],
+  '薛凱琪': [
+    '蘇州河', '四人遊', '復刻回憶', '一起老去',
+  ],
+  '側田': [
+    '原來你什麼都想要', '很想很想說再見',
+  ],
+  'twins': [
+    '我很想愛他', '見習愛神', '只要我长达', '只要我長大', '同样的两个梦', '同樣的兩個夢',
+  ],
+  '謝安琪': [
+    '我們都被忘了',
+  ],
+  '泳兒': [
+    '星語心願', '清空',
+  ],
+  '黃耀明': [
+    '真心英雄',
+  ],
+  '岑寧兒': [
+    '追光者',
+  ],
+  '姜濤': [
+    '愛不作聲',
+  ],
+  '盧瀚霆': [
+    '愛不作聲',
+  ],
+  '李克勤': [
+    '你是我的大明星',
   ],
   '周柏豪': [
     '妳還怕大雨嗎', '我們都不是無辜的', '有生一天', '相安無事', '無力挽回', '我的宣言國語',
@@ -254,7 +293,7 @@ const ZH_TITLES_BY_ARTIST = {
     '揮著翅膀的女孩', '小小', '獨照', '就讓這大雨全都落下', '就让这大雨全都落下', '這就是愛嗎',
     '答案之書', '飄飄', '愛情復興', '明天愛誰', '說真的', '習慣失戀國語', '我的驕傲國語',
     '流沙', '不痛', '其實你很愛我', '愛一個上一課', '很忙', '沒關係', '一直看見天使',
-    '加大力度', '第一百個我', '你不要', '長大', '為你', '如果這就是愛情', '剛好',
+    '加大力度', '第一百個我', '你不要', '長大', '為你', '如果這就是愛情', '剛好', '我也不想這樣',
   ],
   '陳慧琳': [
     '記事本', '花花宇宙國語', '不如跳舞', '三秒鐘', '愛你愛的', '不得了', '製造浪漫',
@@ -318,7 +357,7 @@ const FORCE_YUE_TITLES = [
   '十七歲', '暗裡著迷', '一起走過的日子', '情深說話未曾講', '夏日傾情', '我這樣愛你',
   '願你今夜別離去', '越夜越有機', '狂野之城', '鐵幕誘惑', '唱這歌', '愛的呼喚', 'para para sakura',
   '火熱動感', '從不喜歡孤單一個', '來夜方長', '黑色禮服', '分愛', '擦身情緣', '愛變了這世界襯衣',
-  '求妳講清楚', '聽不到的說話', '妳令我快樂過', '呼吸有害', '只是不夠愛', '假使世界原來不像你預期',
+  '求妳講清楚', '聽不到的說話', '妳令我快樂過', '呼吸有害', '假使世界原來不像你預期',
   '有誰共鳴', '沉默是金', '一生何求', '偏偏喜歡你', '念親恩', '幾許風雨', '憑著愛', '漫步人生路',
   '讓一切隨風', '浪子心聲', '鐵塔凌雲', '天才白痴夢', '上海灘', '萬水千山總是情', '兩忘煙水裡',
   '舊夢不須記', '逝去的諾言', '相思風雨中', '現代愛情故事', '片片楓葉情', '難念的經', '滄海一聲笑',
@@ -339,6 +378,7 @@ function classifyYueOrZh(song) {
   const titleRaw = String(song.title || '');
   const aLow = normArtist(song.artist);
   const tNorm = normTitle(titleRaw);
+  const tCjk = tNorm.replace(/[a-z0-9]+$/i, ''); // strip trailing English subtitle e.g. "至少還有你atleastthereisyou"
 
   // 1. Explicit title tags always win
   if (EXPLICIT_ZH_TAG.test(titleRaw)) return 'zh';
@@ -349,6 +389,7 @@ function classifyYueOrZh(song) {
     // Only flip back to yue if it's a HK dual-language artist (avoid flipping TW/CN coincidences like 祝福/朋友/喜歡你/愛你)
     const hkArtists = ['陳奕迅', '張學友', '王菲', '林憶蓮', '莫文蔚', '梁詠琪', '劉德華', '郭富城', '黎明', '張國榮', '譚詠麟', '鄭秀文', '楊千嬅', '容祖兒', '古巨基', '謝霆鋒', '陳小春', '許志安', '蘇永康', '呂方', '杜德偉', '張衛健', '草蜢', '林子祥', '葉蒨文', '陳慧琳', '陳慧嫻', '李克勤', '張敬軒', 'beyond', 'twins'];
     if (hkArtists.some(h => aLow.includes(h)) && !['朋友', '祝福', '喜歡你', '愛你'].includes(tNorm)) {
+      if (aLow.includes('王菲') && tNorm === '笑忘書') return 'zh';
       return 'yue';
     }
   }
@@ -357,17 +398,17 @@ function classifyYueOrZh(song) {
   if (song.language === 'yue') {
     for (const [key, set] of zhArtistMap.entries()) {
       if (aLow.includes(key)) {
-        // Don't move iconic Cantonese tracks that share a name unless explicitly tagged
-        if (forceYueSet.has(tNorm)) {
-          // Exceptions where HK artist has famous Mandarin song sharing title
+        // Exceptions where HK artist has famous Mandarin song sharing a FORCE_YUE title
+        if (forceYueSet.has(tNorm) || (tCjk && forceYueSet.has(tCjk))) {
+          if (key === '王菲' && (tNorm === '笑忘書' || tNorm === '開到荼蘼')) return 'zh';
           if (key === '張國榮' && (tNorm === '我' || tNorm === '當愛已成往事')) return 'zh';
           if (key === '張學友' && (tNorm === '祝福' || tNorm === '我真的受傷了')) return 'zh';
           if (key === '林憶蓮' && tNorm === '當愛已成往事') return 'zh';
-          if (key === '莫文蔚' && (tNorm === '愛' || tNorm === '忽然之間')) return 'zh';
+          if (key === '莫文蔚' && (tNorm === '愛' || tNorm === '忽然之間' || tNorm === '只是不夠愛')) return 'zh';
           if (key === '方大同') return 'zh';
           continue;
         }
-        if (set.has(tNorm)) return 'zh';
+        if (set.has(tNorm) || (tCjk.length >= 2 && set.has(tCjk))) return 'zh';
       }
     }
 
@@ -377,13 +418,27 @@ function classifyYueOrZh(song) {
     }
 
     // 5. Simplified Chinese title markers (excluding known Apple Music simplified Cantonese titles)
-    if (/[们这来个说为对时么会过点还发头经开进动现长声当无样爱]/u.test(titleRaw)) {
-      const keepYueSimplified = /Beyond|鄭秀文|Twins|盧冠廷|林子祥|易欣|郭富城|胡清藍/i.test(song.artist) && /长城|岁月无声|高温派对|无泪的遗憾|卑面派对|最爱是谁|我们的主题曲|只要我长达|一样女生|同样的两个梦|分爱|两个世界|创举|惊变|似梦迷离/i.test(titleRaw);
+    if (/[们这来个说为对时么会过点还发头经开进动现长声当无样爱丢哗达]/u.test(titleRaw)) {
+      const keepYueSimplified = /Beyond|鄭秀文|盧冠廷|林子祥|易欣|胡清藍/i.test(song.artist) && /长城|岁月无声|高温派对|无泪的遗憾|卑面派对|最爱是谁|我们的主题曲|一样女生|分爱|两个世界|似梦迷离/i.test(titleRaw);
       if (!keepYueSimplified) return 'zh';
     }
   }
 
   return song.language;
+}
+
+function shouldDropNonSong(s) {
+  if (s.language !== 'yue') return false;
+  const t = String(s.title || '').trim();
+  const a = String(s.artist || '');
+  // Wang Fei numeric junk & Buddhist chants
+  if (a.includes('王菲') && (/^[1-5]$/.test(t) || /佛母|菩提|禮讚經|四無量心|上師頌|般若波羅蜜多|度母|七支供養|殊勝心|彌勒佛咒|瑜伽法|迴向偈|曼達讚|讚利益偈/.test(t))) return true;
+  if (/dj ritualist/i.test(a) || /粤语蒸汽波/.test(t)) return true;
+  if (a.includes('張國榮') && /日文版/.test(t)) return true;
+  if (a.includes('彭羚') && /^rang woo gen ni zou$/i.test(t)) return true;
+  if (a.includes('Twins') && t === '夏日狂哗') return true;
+  if (a.includes('鄭秀文') && t === '我们的主题曲') return true;
+  return false;
 }
 
 function main() {
@@ -395,16 +450,27 @@ function main() {
   const samplesYueToZh = [];
   const samplesZhToYue = [];
 
+  let droppedNonSong = 0;
+  const filtered = [];
   for (const s of songs) {
+    if (shouldDropNonSong(s)) {
+      droppedNonSong++;
+      if (dryRun) console.log('[DROP]', s.artist, '-', s.title);
+      continue;
+    }
+    filtered.push(s);
+  }
+
+  for (const s of filtered) {
     if (s.language !== 'yue' && s.language !== 'zh') continue;
     const next = classifyYueOrZh(s);
     if (next !== s.language) {
       if (s.language === 'yue' && next === 'zh') {
         movedYueToZh++;
-        if (samplesYueToZh.length < 30) samplesYueToZh.push(`${s.artist} - ${s.title}`);
+        samplesYueToZh.push(`${s.artist} - ${s.title}`);
       } else {
         movedZhToYue++;
-        if (samplesZhToYue.length < 30) samplesZhToYue.push(`${s.artist} - ${s.title}`);
+        samplesZhToYue.push(`${s.artist} - ${s.title}`);
       }
       if (!dryRun) s.language = next;
     }
@@ -414,7 +480,7 @@ function main() {
   const seen = new Map();
   const deduped = [];
   let droppedDupes = 0;
-  for (const s of songs) {
+  for (const s of filtered) {
     const key = `${s.language}|${normArtist(s.artist)}|${normTitle(s.title)}`;
     if (seen.has(key)) {
       const idx = seen.get(key);
@@ -433,12 +499,13 @@ function main() {
   const finalCounts = { yue: 0, zh: 0, en: 0, ja: 0, ko: 0 };
   for (const s of deduped) finalCounts[s.language] = (finalCounts[s.language] || 0) + 1;
 
+  console.log(`dropped non-song: ${droppedNonSong}`);
   console.log(`yue -> zh: ${movedYueToZh}`);
   console.log(`zh -> yue: ${movedZhToYue}`);
   console.log(`deduped dropped: ${droppedDupes}`);
   console.log('final counts:', finalCounts, 'total:', deduped.length);
-  console.log('\nSample yue -> zh:', samplesYueToZh.join(' | '));
-  if (samplesZhToYue.length) console.log('\nSample zh -> yue:', samplesZhToYue.join(' | '));
+  console.log('\nMoved yue -> zh:\n  ' + samplesYueToZh.join('\n  '));
+  if (samplesZhToYue.length) console.log('\nMoved zh -> yue:\n  ' + samplesZhToYue.join('\n  '));
 
   if (!dryRun) {
     fs.writeFileSync(DATA_PATH, JSON.stringify(deduped));
