@@ -87,7 +87,7 @@ function playTestBeep() {
 
 // Settings state (persisted in localStorage)
 const S = {
-  mode: 'classic', play: 'title', language: 'yue', tier: 2,
+  mode: 'classic', play: 'title', language: 'yue', languages: ['yue'], tier: 2,
   genre: 'all', collection: 'all', segment: 'intro', clipSeconds: 10,
   seconds: 15, questions: 10, options: 8, yearFrom: 1990, yearTo: 2026,
 };
@@ -100,7 +100,13 @@ function loadSavedSettings() {
     if (raw && typeof raw === 'object') {
       if (VALID_MODES.has(raw.mode)) S.mode = raw.mode;
       if (VALID_PLAYS.has(raw.play)) S.play = raw.play;
-      if (VALID_LANGS.has(raw.language)) S.language = raw.language;
+      if (Array.isArray(raw.languages)) {
+        const clean = [...new Set(raw.languages.filter(l => VALID_LANGS.has(l)))];
+        if (clean.length) { S.languages = clean; S.language = clean[0]; }
+      } else if (VALID_LANGS.has(raw.language)) {
+        S.language = raw.language;
+        S.languages = [raw.language];
+      }
       if ([1, 2, 3, 4].includes(+raw.tier)) S.tier = +raw.tier;
       if (typeof raw.genre === 'string' && raw.genre) S.genre = raw.genre;
       if (typeof raw.collection === 'string' && raw.collection) S.collection = raw.collection;
@@ -140,9 +146,37 @@ const GENRES = [
   ['anime', '動畫音樂 (Anime / Anisong)'], ['citypop', '復古／City Pop'],
 ];
 
+const ALL_LANG_KEYS = Object.keys(LANG_LABELS);
+function getSelectedLangs(st) {
+  if (st && Array.isArray(st.languages) && st.languages.length) return st.languages;
+  return st && st.language ? [st.language] : ['yue'];
+}
+function formatLangs(st) {
+  const ls = getSelectedLangs(st);
+  if (ls.length >= ALL_LANG_KEYS.length) return '全部語言';
+  return ls.map(l => LANG_LABELS[l] || l).join('＋');
+}
+function getUnionGenres(langs) {
+  if (!stats.genresByLanguage) return null;
+  const set = new Set();
+  for (const l of langs) {
+    const arr = stats.genresByLanguage[l] || [];
+    for (const g of arr) set.add(g);
+  }
+  return [...set];
+}
+function getUnionCollections(langs) {
+  const set = new Set();
+  for (const l of langs) {
+    const arr = (stats.collections && stats.collections[l]) || [];
+    for (const c of arr) set.add(c);
+  }
+  return [...set];
+}
+
 function summarizeSettings(st) {
   const q = st.mode === 'survival' ? '最多20題' : st.mode === 'challenge' ? '3關×5題' : `${st.questions}題`;
-  return `${MODE_LABELS[st.mode] || st.mode} · ${q} · ${PLAY_LABELS[st.play] || st.play} · ${LANG_LABELS[st.language] || st.language} · ${TIER_LABELS[st.tier] || st.tier} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1 · ${st.yearFrom}–${st.yearTo}`;
+  return `${MODE_LABELS[st.mode] || st.mode} · ${q} · ${PLAY_LABELS[st.play] || st.play} · ${formatLangs(st)} · ${TIER_LABELS[st.tier] || st.tier} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1 · ${st.yearFrom}–${st.yearTo}`;
 }
 
 function chips(el, items, key, after) {
@@ -184,13 +218,40 @@ function renderSettings() {
   if (fp) fp.hidden = !friendSelected;
   $('#modeDesc').textContent = friendSelected ? '填寫暱稱後即可建立房間或輸入房號加入。' : '';
   chips($('#play'), [['title', '估歌名'], ['artist', '估歌手']], 'play');
-  chips($('#language'), Object.entries(LANG_LABELS), 'language', () => {
-    S.collection = 'all';
-    const avail = stats.genresByLanguage && stats.genresByLanguage[S.language];
-    if (avail && S.genre !== 'all' && S.genre !== 'tophits' && !avail.includes(S.genre)) {
-      S.genre = 'all';
-    }
-  });
+  const langEl = $('#language');
+  if (langEl) {
+    const selLangs = getSelectedLangs(S);
+    const allSel = selLangs.length >= ALL_LANG_KEYS.length;
+    langEl.innerHTML =
+      Object.entries(LANG_LABELS).map(([k, v]) =>
+        `<button type="button" data-lang="${k}" class="${selLangs.includes(k) ? 'sel' : ''}"><span>${v}</span></button>`
+      ).join('') +
+      `<button type="button" data-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>`;
+    const afterLangChange = () => {
+      S.language = S.languages[0];
+      const uCols = getUnionCollections(S.languages);
+      if (S.collection !== 'all' && !uCols.includes(S.collection)) S.collection = 'all';
+      const uGen = getUnionGenres(S.languages);
+      if (uGen && S.genre !== 'all' && S.genre !== 'tophits' && !uGen.includes(S.genre)) S.genre = 'all';
+      renderSettings();
+    };
+    langEl.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+      const k = b.dataset.lang;
+      const cur = getSelectedLangs(S);
+      if (cur.includes(k)) {
+        if (cur.length <= 1) return toast('最少揀 1 種歌曲語言');
+        S.languages = cur.filter(x => x !== k);
+      } else {
+        S.languages = [...cur, k];
+      }
+      afterLangChange();
+    });
+    const allBtn = langEl.querySelector('[data-lang-all]');
+    if (allBtn) allBtn.onclick = () => {
+      S.languages = [...ALL_LANG_KEYS];
+      afterLangChange();
+    };
+  }
 const TIER_DESC = {
   1: '輕度：歌手大熱主打、排行榜高位、超高收聽，人人都聽過。',
   2: '中度：排行榜前列歌曲、高下載／高收聽。',
@@ -204,13 +265,14 @@ const TIER_DESC = {
   chips($('#clip'), [3, 5, 8, 10, 15].map(n => [n, n + '秒']), 'clipSeconds');
   chips($('#seconds'), [10, 15, 20, 30].map(n => [n, n + '秒']), 'seconds');
   chips($('#options'), [4, 6, 8].map(n => [n, n + '個']), 'options');
-  const availGenres = stats.genresByLanguage && stats.genresByLanguage[S.language];
+  const curLangs = getSelectedLangs(S);
+  const availGenres = getUnionGenres(curLangs);
   const visibleGenres = availGenres
     ? GENRES.filter(([v]) => v === 'all' || v === 'tophits' || availGenres.includes(v))
     : GENRES;
   const gEl = $('#genre');
   if (gEl) gEl.innerHTML = visibleGenres.map(([v, l]) => `<option value="${v}" ${S.genre === v ? 'selected' : ''}>${l}</option>`).join('');
-  const cols = stats.collections[S.language] || [];
+  const cols = getUnionCollections(curLangs);
   $('#collection').innerHTML = `<option value="all">全部合集</option>` + cols.map(c =>
     `<option ${S.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
   const YEAR_PRESETS = [
@@ -274,12 +336,12 @@ $('#yearTo').oninput = e => {
 
 async function updateCount() {
   try {
-    const q = new URLSearchParams(S);
+    const q = new URLSearchParams({ ...S, languages: getSelectedLangs(S).join(',') });
     const { count } = await api('/api/count?' + q);
     const need = S.mode === 'survival' ? 20 : S.mode === 'challenge' ? 15 : S.questions;
     $('#count').textContent = `共 ${count} 首`;
     const barSum = $('#barSummary');
-    if (barSum) barSum.textContent = `${friendSelected ? '好友對戰' : MODE_LABELS[S.mode]} · ${LANG_LABELS[S.language]} · ${need} 題 · ${S.options} 選 1 · ${count} 首`;
+    if (barSum) barSum.textContent = `${friendSelected ? '好友對戰' : MODE_LABELS[S.mode]} · ${formatLangs(S)} · ${need} 題 · ${S.options} 選 1 · ${count} 首`;
     const soloBtn = $('#solo');
     if (soloBtn) soloBtn.textContent = friendSelected ? '▶ 建立好友對戰房' : `▶ 開始 · ${MODE_LABELS[S.mode]}`;
     const warnEl = $('#warn');
@@ -356,9 +418,10 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
     stats = await api('/api/stats');
     $('#totalBadge').textContent = `${stats.total} 首 · Apple / Deezer / QQ`;
     $('#sourceNote').textContent = stats.fallbackNote || '';
-    const cols = stats.collections && stats.collections[S.language];
-    if (cols && S.collection !== 'all' && !cols.includes(S.collection)) S.collection = 'all';
-    const avail = stats.genresByLanguage && stats.genresByLanguage[S.language];
+    const curLangs = getSelectedLangs(S);
+    const cols = getUnionCollections(curLangs);
+    if (S.collection !== 'all' && !cols.includes(S.collection)) S.collection = 'all';
+    const avail = getUnionGenres(curLangs);
     if (avail && S.genre !== 'all' && S.genre !== 'tophits' && !avail.includes(S.genre)) S.genre = 'all';
   } catch {}
   renderSettings();
@@ -483,7 +546,7 @@ function soloSubmitScore() {
     answered: me.answered,
     bestStreak: me.bestStreak,
     mode: room.settings.mode,
-    language: room.settings.language,
+    language: getSelectedLangs(room.settings).length > 1 ? 'mix' : getSelectedLangs(room.settings)[0],
   };
   const sendScore = () => fetch('/api/solo/score', {
     method: 'POST',
@@ -905,18 +968,58 @@ async function leaveRoomSafely(action = 'leave', extra = {}) {
 const PRAISE = s => s >= 8 ? '大癲' : s >= 6 ? '橄欖firm' : s >= 4 ? 'Legendary' : s >= 3 ? 'Godlike' : s >= 2 ? 'Excellent' : '';
 
 function renderHostSettingsHTML(st) {
+  const curLangs = getSelectedLangs(st);
+  const allSel = curLangs.length >= ALL_LANG_KEYS.length;
+  const availGenres = getUnionGenres(curLangs);
+  const visibleGenres = availGenres
+    ? GENRES.filter(([v]) => v === 'all' || v === 'tophits' || availGenres.includes(v))
+    : GENRES;
+  const cols = getUnionCollections(curLangs);
+  const years = [];
+  for (let y = 1990; y <= 2026; y++) years.push(y);
+  const YEAR_PRESETS = [
+    ['全部', 1990, 2026],
+    ['1990s', 1990, 1999],
+    ['2000s', 2000, 2009],
+    ['2010s', 2010, 2019],
+    ['2020s', 2020, 2026],
+  ];
   return `
     <div id="hostSettings" class="card">
-      <div class="side-label">房主即時改設定（全場同步）</div>
+      <div class="side-label">房主即時改設定（全場同步 · 含 02–03）</div>
       <div class="two-col">
         <div class="group"><h3>模式</h3><select data-hs="mode">${Object.entries(MODE_LABELS).map(([k, v]) => `<option value="${k}" ${st.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
         <div class="group"><h3>玩法</h3><select data-hs="play">${Object.entries(PLAY_LABELS).map(([k, v]) => `<option value="${k}" ${st.play === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       </div>
-      <div class="two-col">
-        <div class="group"><h3>歌曲語言</h3><select data-hs="language">${Object.entries(LANG_LABELS).map(([k, v]) => `<option value="${k}" ${st.language === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div class="group"><h3>難度</h3><select data-hs="tier">${Object.entries(TIER_LABELS).map(([k, v]) => `<option value="${k}" ${String(st.tier) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div class="group" style="margin-top:8px">
+        <h3>歌曲語言（可多選）</h3>
+        <div class="chips" style="margin-top:4px">
+          ${Object.entries(LANG_LABELS).map(([k, v]) => `<button type="button" data-hs-lang="${k}" class="${curLangs.includes(k) ? 'sel' : ''}"><span>${v}</span></button>`).join('')}
+          <button type="button" data-hs-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>
+        </div>
       </div>
       <div class="two-col">
+        <div class="group"><h3>難度</h3><select data-hs="tier">${Object.entries(TIER_LABELS).map(([k, v]) => `<option value="${k}" ${String(st.tier) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="group"><h3>歌曲風格</h3><select data-hs="genre">${visibleGenres.map(([v, l]) => `<option value="${v}" ${st.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      </div>
+      <div class="group" style="margin-top:6px">
+        <h3>精選合集</h3>
+        <select data-hs="collection">
+          <option value="all" ${st.collection === 'all' ? 'selected' : ''}>全部合集</option>
+          ${cols.map(c => `<option value="${esc(c)}" ${st.collection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="group" style="margin-top:6px">
+        <h3>發行年份（${st.yearFrom} – ${st.yearTo} 年）</h3>
+        <div class="two-col" style="margin-top:4px">
+          <select data-hs="yearFrom" aria-label="起始年份">${years.map(y => `<option value="${y}" ${st.yearFrom === y ? 'selected' : ''}>${y} 年起</option>`).join('')}</select>
+          <select data-hs="yearTo" aria-label="結束年份">${years.map(y => `<option value="${y}" ${st.yearTo === y ? 'selected' : ''}>至 ${y} 年</option>`).join('')}</select>
+        </div>
+        <div class="chips" style="margin-top:6px">
+          ${YEAR_PRESETS.map(([lbl, a, b]) => `<button type="button" data-hs-yr="${a}-${b}" class="${st.yearFrom === a && st.yearTo === b ? 'sel' : ''}"><span>${lbl}</span></button>`).join('')}
+        </div>
+      </div>
+      <div class="two-col" style="margin-top:6px">
         <div class="group"><h3>題數</h3><select data-hs="questions">${[5, 10, 15, 20].map(n => `<option value="${n}" ${st.questions === n ? 'selected' : ''}>${n} 題</option>`).join('')}</select></div>
         <div class="group"><h3>答案選項</h3><select data-hs="options">${[4, 6, 8].map(n => `<option value="${n}" ${st.options === n ? 'selected' : ''}>${n} 個</option>`).join('')}</select></div>
       </div>
@@ -1033,9 +1136,39 @@ function renderRoom() {
       el.querySelectorAll('[data-hs]').forEach(sel => {
         sel.onchange = async () => {
           const k = sel.dataset.hs;
-          const v = ['tier', 'questions', 'options', 'seconds', 'clipSeconds'].includes(k) ? +sel.value : sel.value;
+          const v = ['tier', 'questions', 'options', 'seconds', 'clipSeconds', 'yearFrom', 'yearTo'].includes(k) ? +sel.value : sel.value;
           const patch = { [k]: v };
           try { await act('settings', { settings: patch }); toast('已同步設定'); }
+          catch (e) { toast(e.message); }
+        };
+      });
+      const syncLangs = async next => {
+        const patch = { languages: next, language: next[0] };
+        const uCols = getUnionCollections(next);
+        if (room.settings.collection !== 'all' && !uCols.includes(room.settings.collection)) patch.collection = 'all';
+        const uGen = getUnionGenres(next);
+        if (uGen && room.settings.genre !== 'all' && room.settings.genre !== 'tophits' && !uGen.includes(room.settings.genre)) patch.genre = 'all';
+        try { await act('settings', { settings: patch }); toast('已同步語言設定'); }
+        catch (e) { toast(e.message); }
+      };
+      el.querySelectorAll('[data-hs-lang]').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.hsLang;
+          const cur = getSelectedLangs(room.settings);
+          if (cur.includes(k)) {
+            if (cur.length <= 1) return toast('最少揀 1 種歌曲語言');
+            syncLangs(cur.filter(x => x !== k));
+          } else {
+            syncLangs([...cur, k]);
+          }
+        };
+      });
+      const hsAll = el.querySelector('[data-hs-lang-all]');
+      if (hsAll) hsAll.onclick = () => syncLangs([...ALL_LANG_KEYS]);
+      el.querySelectorAll('[data-hs-yr]').forEach(btn => {
+        btn.onclick = async () => {
+          const [a, b] = btn.dataset.hsYr.split('-').map(Number);
+          try { await act('settings', { settings: { yearFrom: a, yearTo: b } }); toast('已同步年份範圍'); }
           catch (e) { toast(e.message); }
         };
       });

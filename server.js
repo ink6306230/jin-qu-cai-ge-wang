@@ -120,15 +120,30 @@ function rebuildStatsCache() {
 }
 rebuildStatsCache();
 
+function parseLanguages(s = {}) {
+  let arr = [];
+  if (Array.isArray(s.languages)) {
+    arr = s.languages;
+  } else if (typeof s.languages === 'string' && s.languages.trim()) {
+    arr = s.languages.split(',').map(x => x.trim());
+  } else if (s.language) {
+    arr = [s.language];
+  }
+  const clean = [...new Set(arr.filter(l => LANGS.includes(l)))];
+  return clean.length ? clean : ['yue'];
+}
+
 function settings(s = {}) {
   const seg = s.segment === 'chorus' ? 'chorus' : 'intro';
   let yearFrom = Math.max(1990, Math.min(2026, +s.yearFrom || 1990));
   let yearTo = Math.max(1990, Math.min(2026, +s.yearTo || 2026));
   if (yearFrom > yearTo) [yearFrom, yearTo] = [yearTo, yearFrom];
+  const languages = parseLanguages(s);
   return {
     mode: ['classic', 'survival', 'challenge'].includes(s.mode) ? s.mode : 'classic',
     play: s.play === 'artist' ? 'artist' : 'title',
-    language: LANGS.includes(s.language) ? s.language : 'yue',
+    language: languages[0],
+    languages,
     tier: [1, 2, 3, 4].includes(+s.tier) ? +s.tier : 2,
     genre: s.genre || 'all',
     collection: s.collection || 'all',
@@ -156,8 +171,9 @@ function pool(st) {
   const isHot = st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
   const need = totalQ(st);
+  const langSet = new Set(st.languages || [st.language]);
   const base = songs.filter(x =>
-    x.language === st.language &&
+    langSet.has(x.language) &&
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
     (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
@@ -402,8 +418,10 @@ function pickByDifficulty(st, need, seenIds) {
   const isHot = st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
   const balanceDecades = (st.yearTo - st.yearFrom) >= 20;
+  const langs = (Array.isArray(st.languages) && st.languages.length) ? st.languages : [st.language];
+  const langSet = new Set(langs);
   const base = songs.filter(x =>
-    x.language === st.language &&
+    langSet.has(x.language) &&
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
     (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
@@ -421,7 +439,24 @@ function pickByDifficulty(st, need, seenIds) {
     if (rem <= 0) break;
     const take = Math.min(quota, rem);
     const bucket = base.filter(x => x.tier === tierVal && !chosenIds.has(x.id) && !chosenTitles.has(normTitleKey(x.title)));
-    const got = pickDiverse(bucket, take, seenIds, balanceDecades);
+    let got;
+    if (langs.length > 1) {
+      // Balance fairly across selected languages round-robin
+      const perLang = shuffle(langs).map(l => pickDiverse(bucket.filter(x => x.language === l), take, seenIds, balanceDecades));
+      got = [];
+      for (let round = 0; got.length < take; round++) {
+        let added = false;
+        for (const list of perLang) {
+          if (list[round] && got.length < take) {
+            got.push(list[round]);
+            added = true;
+          }
+        }
+        if (!added) break;
+      }
+    } else {
+      got = pickDiverse(bucket, take, seenIds, balanceDecades);
+    }
     for (const s of got) {
       chosen.push(s);
       chosenIds.add(s.id);
@@ -945,7 +980,7 @@ const server = http.createServer(async (req, res) => {
         const correct = Math.max(0, Math.min(answered, Math.floor(+b.correct || 0)));
         const bestStreak = Math.max(0, Math.min(answered, Math.floor(+b.bestStreak || 0)));
         const mode = MODES.includes(b.mode) ? b.mode : 'classic';
-        const language = LANGS.includes(b.language) ? b.language : 'yue';
+        const language = (b.language === 'mix' || LANGS.includes(b.language)) ? b.language : 'yue';
         const name = String(b.name || '').trim().slice(0, 16) || '玩家';
         leaderboard.push({ name, score, correct, answered, bestStreak, mode, language, at: new Date().toISOString() });
         leaderboard = leaderboard
@@ -1034,7 +1069,10 @@ const server = http.createServer(async (req, res) => {
         }
         if (action === 'settings') {
           if (me.id !== room.hostId) return send(res, 403, { error: '只有房主可以改設定' });
-          room.settings = settings({ ...room.settings, ...(b.settings || {}) });
+          const patch = b.settings || {};
+          const merged = { ...room.settings, ...patch };
+          if (patch.language && !patch.languages) delete merged.languages;
+          room.settings = settings(merged);
           touch(room);
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
