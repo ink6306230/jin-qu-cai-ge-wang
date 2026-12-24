@@ -1108,8 +1108,17 @@ const server = http.createServer(async (req, res) => {
               return send(res, 200, { code: room.code, playerId: sameDev.id, rejoined: true, room: publicRoom(room, sameDev.id) });
             }
           }
+          if (room.phase === 'finished') return send(res, 400, { error: '本局已結束，請等房主開新一局' });
+          // Mid-game fallback rejoin if same IP + same name lost session/cid
+          if (room.phase === 'playing' && ip) {
+            const sameIpName = room.players.find(x => x.ip && x.ip === ip && x.name.trim().toLowerCase() === normName);
+            if (sameIpName) {
+              if (cid) sameIpName.cid = cid;
+              touch(room);
+              return send(res, 200, { code: room.code, playerId: sameIpName.id, rejoined: true, room: publicRoom(room, sameIpName.id) });
+            }
+          }
           if (room.players.length >= 20) return send(res, 400, { error: '房間已滿（20人）' });
-          if (room.phase !== 'lobby') return send(res, 400, { error: '遊戲已開始' });
           if (ip && room.players.some(x => x.ip && x.ip === ip && x.name.trim().toLowerCase() === normName)) {
             return send(res, 409, { error: `同一 IP 已經有相同名稱玩家「${name}」，請勿重複加入或先改名` });
           }
@@ -1117,13 +1126,13 @@ const server = http.createServer(async (req, res) => {
             return send(res, 409, { error: `房間已經有叫「${name}」嘅玩家，請改名再加入` });
           }
           const player = {
-            id: id(), name, ready: false, score: 0, buzzWins: 0, lives: 3, alive: true,
+            id: id(), name, ready: room.phase === 'playing', score: 0, buzzWins: 0, lives: 3, alive: true,
             streak: 0, bestStreak: 0, correct: 0, answered: 0, totalMs: 0,
             tools: { fifty: 1, extra: 1, double: 1 }, recorded: false, ip, cid,
           };
           room.players.push(player);
           touch(room);
-          return send(res, 200, { code: room.code, playerId: player.id, room: publicRoom(room, player.id) });
+          return send(res, 200, { code: room.code, playerId: player.id, joinedMidGame: room.phase === 'playing', room: publicRoom(room, player.id) });
         }
 
         if (!me) return send(res, 403, { error: '玩家唔存在' });
@@ -1132,6 +1141,29 @@ const server = http.createServer(async (req, res) => {
         if (action === 'state') {
           if (r && r.phase === 'playing' && Date.now() > r.deadline) reveal(room);
           if (r && r.phase === 'reveal' && Date.now() > r.revealUntil) nextRound(room);
+          return send(res, 200, { room: publicRoom(room, me.id) });
+        }
+        if (action === 'lobby') {
+          if (room.phase !== 'finished') return send(res, 400, { error: '未完局，唔可以返回圍爐房' });
+          if (me.id !== room.hostId) return send(res, 403, { error: '只有房主可以返回圍爐房' });
+          room.phase = 'lobby';
+          room.rounds = [];
+          room.history = [];
+          room.current = 0;
+          for (const p of room.players) {
+            p.ready = false;
+            p.score = 0;
+            p.buzzWins = 0;
+            p.lives = 3;
+            p.alive = true;
+            p.streak = 0;
+            p.bestStreak = 0;
+            p.correct = 0;
+            p.answered = 0;
+            p.totalMs = 0;
+            p.recorded = false;
+          }
+          touch(room);
           return send(res, 200, { room: publicRoom(room, me.id) });
         }
         if (action === 'ready') {

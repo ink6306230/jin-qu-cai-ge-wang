@@ -418,6 +418,20 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
   $('#invJoin').onclick = doInvJoin;
   $('#invName').onkeydown = e => { if (e.key === 'Enter') doInvJoin(); };
   $('#invHome').onclick = () => { location.href = '/'; };
+  // Auto-rejoin seamlessly if this tab was already inside this room (e.g. accidental refresh)
+  try {
+    const savedRoom = sessionStorage.getItem('gq_mp_room');
+    const savedPid = sessionStorage.getItem('gq_mp_pid');
+    if (savedRoom === inviteRoom && savedPid) {
+      api(`/api/rooms/${inviteRoom}?playerId=${savedPid}`).then(j => {
+        if (j && j.room) {
+          inv.hidden = true;
+          enter({ code: inviteRoom, playerId: savedPid, room: j.room });
+          toast('已自動返到原本房間繼續玩 🎉');
+        }
+      }).catch(() => {});
+    }
+  } catch {}
 }
 
 (async () => {
@@ -941,6 +955,12 @@ function lobbySig(rm) {
 async function enter(j) {
   soloMode = null;
   code = j.code; playerId = j.playerId; room = j.room;
+  try {
+    if (!room.solo) {
+      sessionStorage.setItem('gq_mp_room', code);
+      sessionStorage.setItem('gq_mp_pid', playerId);
+    }
+  } catch {}
   lastLobbySig = lobbySig(room);
   $('#home').hidden = true; $('#invite').hidden = true; $('#room').hidden = false;
   history.replaceState(null, '', room.solo ? '/' : `/?room=${code}`);
@@ -1097,6 +1117,7 @@ async function act(action, extra = {}) {
 function forceExitToHome() {
   clearInterval(poll);
   resetAudioFlow();
+  try { sessionStorage.removeItem('gq_mp_room'); sessionStorage.removeItem('gq_mp_pid'); } catch {}
   roomLostShown = false;
   soloMode = null;
   code = null;
@@ -1527,9 +1548,21 @@ function renderRoom() {
         </table>
         <h3 style="margin-top:16px;font-size:14px;color:var(--gold)">逐題回顧</h3>
         ${room.history.map((h, i) => `<p class="small" style="margin:5px 0">${i + 1}. ${h.results.some(x => x.correct) ? '✅' : '❌'} ${esc(h.song.title)} — ${esc(h.song.artist)}（${h.song.year}）</p>`).join('')}
-        <button class="btn-primary big" id="backHome">回主選單</button>
+        ${!room.solo ? `
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+            ${room.hostId === playerId
+              ? `<button class="btn-primary big" id="backLobby">🔄 返原房再玩一局</button>`
+              : `<p class="muted small" style="text-align:center;margin:4px 0">等待房主返回圍爐房…（留係度唔洗重開）</p>`}
+            <button class="btn-ghost big" id="backHome">回主選單</button>
+          </div>`
+        : `<button class="btn-primary big" id="backHome">回主選單</button>`}
       </div>`;
-    $('#backHome').onclick = () => { location.href = '/'; };
+    const bl = $('#backLobby');
+    if (bl) bl.onclick = () => act('lobby').catch(e => toast(e.message));
+    $('#backHome').onclick = () => {
+      try { sessionStorage.removeItem('gq_mp_room'); sessionStorage.removeItem('gq_mp_pid'); } catch {}
+      location.href = '/';
+    };
     updateCloudStatusUI();
     return;
   }
