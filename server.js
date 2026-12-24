@@ -142,8 +142,18 @@ function settings(s = {}) {
   };
 }
 
+function matchesCollection(x, col) {
+  if (!col || col === 'all') return true;
+  if (x.collection === col) return true;
+  // In Japan, mainstream J-POP Hits naturally include J-Drama themes & Anime hits
+  if (x.language === 'ja' && col === 'J-POP Hits 熱播') {
+    return x.collection === '日本經典日劇' || x.collection === '動漫歌曲';
+  }
+  return false;
+}
+
 function pool(st) {
-  const isHot = HOT.test(st.collection) || st.genre === 'tophits';
+  const isHot = st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
   const need = totalQ(st);
   const base = songs.filter(x =>
@@ -151,7 +161,7 @@ function pool(st) {
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
     (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
-    (st.collection === 'all' || x.collection === st.collection)
+    matchesCollection(x, st.collection)
   );
   // Each tier draws from its OWN difficulty band first; widen only when a narrow filter is short
   const orderByTier = {
@@ -186,7 +196,7 @@ function similar(song, st, n, used) {
 
   // Ordered candidate pools from strictest (same tier + collection/genre) to broadest fallback
   const inCol = st.collection && st.collection !== 'all'
-    ? base.filter(x => x.collection === st.collection)
+    ? base.filter(x => matchesCollection(x, st.collection))
     : [];
   const inGen = st.genre && st.genre !== 'all' && st.genre !== 'tophits'
     ? base.filter(x => x.genre === st.genre)
@@ -365,7 +375,7 @@ const TIER_MIX = {
 };
 
 function pickByDifficulty(st, need, seenIds) {
-  const isHot = HOT.test(st.collection) || st.genre === 'tophits';
+  const isHot = st.genre === 'tophits';
   const target = isHot ? 1 : st.tier;
   const balanceDecades = (st.yearTo - st.yearFrom) >= 20;
   const base = songs.filter(x =>
@@ -373,7 +383,7 @@ function pickByDifficulty(st, need, seenIds) {
     x.year >= st.yearFrom &&
     x.year <= st.yearTo &&
     (st.genre === 'all' || st.genre === 'tophits' || x.genre === st.genre) &&
-    (st.collection === 'all' || x.collection === st.collection)
+    matchesCollection(x, st.collection)
   );
   if (base.length < need) return [];
   const mix = TIER_MIX[target] || [[target, 1.0]];
