@@ -7,7 +7,7 @@
   <meta name="description" content="無敵估歌仔 — 粵語、華語、英語、日語、韓語猜歌遊戲，支援單人挑戰、歌手專場與多人圍爐。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23121212' stroke='%231ed760' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23282828' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%231ed760'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23121212'/%3E%3C/svg%3E">
   <title>無敵估歌仔</title>
-  <link rel="stylesheet" href="/styles.css?v=20261229b">
+  <link rel="stylesheet" href="/styles.css?v=20261229c">
 </head>
 <body>
   <header class="topbar">
@@ -29,9 +29,9 @@
 
     <section id="home">
       <div class="step-layout">
-        <!-- LAYER 1: 01 選擇玩法（最大視覺焦點） -->
+        <!-- LAYER 1: 選擇玩法 -->
         <section class="layer-1" aria-labelledby="step1Heading">
-          <div id="step1Heading" class="step-head lg"><span class="step-num" aria-hidden="true">01</span><span>選擇玩法</span></div>
+          <div id="step1Heading" class="step-head lg"><span>選擇玩法</span></div>
           <div class="group-sublabel">一個人玩</div>
           <div class="mode-stack" id="mode" role="group" aria-label="單人模式"></div>
           <div class="group-sublabel group-sublabel-spaced">一齊玩</div>
@@ -59,12 +59,11 @@
           <p id="modeDesc" class="muted tiny mode-desc-note" aria-live="polite"></p>
         </section>
 
-        <!-- RIGHT COLUMN: LAYER 2 → LAYER 3 -->
+        <!-- RIGHT COLUMN: 出題範圍 → 答題設定 -->
         <div class="step-right">
-          <!-- LAYER 2: 02 出題範圍（中層級） -->
           <section class="layer-card layer-2" aria-labelledby="step2Heading">
             <div class="l2-head">
-              <div id="step2Heading" class="step-head md"><span class="step-num" aria-hidden="true">02</span><span>出題範圍</span></div>
+              <div id="step2Heading" class="step-head md"><span>出題範圍</span></div>
               <div id="count" class="count-pill" aria-live="polite">— 首</div>
             </div>
             <div id="normalScopeFields">
@@ -102,9 +101,8 @@
             <p id="sourceNote" class="muted tiny"></p>
           </section>
 
-          <!-- LAYER 3: 03 答題設定（精簡層級） -->
           <section class="layer-card layer-3" aria-labelledby="step3Heading">
-            <div id="step3Heading" class="step-head sm"><span class="step-num" aria-hidden="true">03</span><span>答題設定</span></div>
+            <div id="step3Heading" class="step-head sm"><span>答題設定</span></div>
             <div class="l3-grid">
               <div class="sub-field"><h3>玩法</h3><div class="seg-row" id="play" role="group" aria-label="猜題玩法"></div></div>
               <div class="sub-field"><h3>題數</h3><div class="seg-row" id="questions" role="group" aria-label="題數"></div></div>
