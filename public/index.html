@@ -2,9 +2,12 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121212">
+  <meta name="description" content="無敵估歌仔 — 粵語、華語、英語、日語、韓語猜歌遊戲，支援單人挑戰、歌手專場與多人圍爐。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23121212' stroke='%231ed760' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23282828' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%231ed760'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23121212'/%3E%3C/svg%3E">
   <title>無敵估歌仔</title>
-  <link rel="stylesheet" href="/styles.css?v=20261227a">
+  <link rel="stylesheet" href="/styles.css?v=20261229a">
 </head>
 <body>
   <header class="topbar">
@@ -12,11 +15,11 @@
       <span class="mini-disc" aria-hidden="true"></span>
       <div>
         <div class="brand-title">無敵估歌仔</div>
-        <div class="brand-sub" id="totalBadge">載入歌庫中…</div>
+        <div class="brand-sub" id="totalBadge" aria-live="polite">載入歌庫中…</div>
       </div>
     </div>
     <div class="topbar-right">
-      <a href="#leaderboard" class="top-pill">🏆 排行榜</a>
+      <a href="#leaderboard" class="top-pill" aria-label="前往排行榜"><span aria-hidden="true">🏆</span><span class="top-pill-label"> 排行榜</span></a>
       <div id="vol" class="vol-wrap"></div>
     </div>
   </header>
@@ -27,12 +30,12 @@
     <section id="home">
       <div class="step-layout">
         <!-- LAYER 1: 01 選擇玩法（最大視覺焦點） -->
-        <section class="layer-1">
-          <div class="step-head lg"><span class="step-num">01</span><span>選擇玩法</span></div>
+        <section class="layer-1" aria-labelledby="step1Heading">
+          <div id="step1Heading" class="step-head lg"><span class="step-num" aria-hidden="true">01</span><span>選擇玩法</span></div>
           <div class="group-sublabel">一個人玩</div>
-          <div class="mode-stack" id="mode"></div>
-          <div class="group-sublabel" style="margin-top:14px">一齊玩</div>
-          <button id="modeFriendBtn" class="mode-card-lg friend-mode-btn" type="button">
+          <div class="mode-stack" id="mode" role="group" aria-label="單人模式"></div>
+          <div class="group-sublabel group-sublabel-spaced">一齊玩</div>
+          <button id="modeFriendBtn" class="mode-card-lg friend-mode-btn" type="button" aria-expanded="false" aria-controls="friendPanel">
             <div class="mc-top">
               <span class="mc-title">👥 多人圍爐</span>
               <span class="mc-tag">最多 20 人</span>
@@ -42,39 +45,40 @@
 
           <!-- Expands only when 多人圍爐 is selected -->
           <div id="friendPanel" class="friend-panel" hidden>
-            <label class="fp-label">你的暱稱（必填）</label>
-            <input id="name" maxlength="16" placeholder="輸入暱稱">
+            <label class="fp-label" for="name">你的暱稱（必填）</label>
+            <input id="name" maxlength="16" placeholder="輸入暱稱" autocomplete="nickname">
             <div class="fp-grid">
-              <button id="create" class="btn-primary">建立圍爐房</button>
+              <button id="create" class="btn-primary" type="button">建立圍爐房</button>
               <div class="join-inline">
-                <input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號">
-                <button id="join" class="btn-accent">入房</button>
+                <label class="sr-only" for="joinCode">4位房號</label>
+                <input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" autocomplete="off">
+                <button id="join" class="btn-accent" type="button">入房</button>
               </div>
             </div>
           </div>
-          <p id="modeDesc" class="muted tiny" style="margin:8px 4px 0"></p>
+          <p id="modeDesc" class="muted tiny mode-desc-note" aria-live="polite"></p>
         </section>
 
         <!-- RIGHT COLUMN: LAYER 2 → LAYER 3 -->
         <div class="step-right">
           <!-- LAYER 2: 02 出題範圍（中層級） -->
-          <section class="layer-card layer-2">
+          <section class="layer-card layer-2" aria-labelledby="step2Heading">
             <div class="l2-head">
-              <div class="step-head md"><span class="step-num">02</span><span>出題範圍</span></div>
-              <div id="count" class="count-pill">— 首</div>
+              <div id="step2Heading" class="step-head md"><span class="step-num" aria-hidden="true">02</span><span>出題範圍</span></div>
+              <div id="count" class="count-pill" aria-live="polite">— 首</div>
             </div>
             <div id="normalScopeFields">
-              <div class="lang-bar" id="language"></div>
-              <div class="two-col" style="margin-top:10px">
+              <div class="lang-bar" id="language" role="group" aria-label="歌曲語言"></div>
+              <div class="two-col two-col-spaced">
                 <div class="sub-field">
                   <h3>難度（會出該級或以下）</h3>
-                  <div class="row" id="tier"></div>
-                  <p id="tierDesc" class="muted tiny" style="margin-top:5px"></p>
+                  <div class="row" id="tier" role="group" aria-label="難度"></div>
+                  <p id="tierDesc" class="muted tiny tier-desc-note" aria-live="polite"></p>
                 </div>
                 <div class="sub-field">
                   <h3>年代範圍</h3>
-                  <div class="year-presets" id="yearPresets"></div>
-                  <div id="yearRangeLabel" class="year-label-big">1990 – 2026 年</div>
+                  <div class="year-presets" id="yearPresets" role="group" aria-label="年代快捷鍵"></div>
+                  <div id="yearRangeLabel" class="year-label-big" aria-live="polite">1990 – 2026 年</div>
                   <div class="dual-slider">
                     <div class="dual-track"><div id="yearFill" class="dual-fill"></div></div>
                     <input id="yearFrom" type="range" min="1990" max="2026" value="1990" aria-label="開始年份">
@@ -82,46 +86,47 @@
                   </div>
                 </div>
               </div>
-              <div class="sub-field" style="margin-top:8px">
-                <h3>主題合集</h3>
+              <div class="sub-field sub-field-mt-sm">
+                <label class="sub-field-label" for="collection">主題合集</label>
                 <select id="collection"></select>
               </div>
             </div>
             <div id="artistModeBox" class="artist-mode-box" hidden>
-              <p class="muted tiny" style="margin:0 0 8px">🎤 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題，全部選項均為該歌手歌曲。</p>
-              <div class="lang-bar" id="artistGroupBar"></div>
+              <p class="muted tiny artist-mode-hint">🎤 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題，全部選項均為該歌手歌曲。</p>
+              <div class="lang-bar" id="artistGroupBar" role="group" aria-label="歌手地區"></div>
+              <label class="sr-only" for="artistSearch">搜尋歌手</label>
               <input id="artistSearch" class="artist-search" type="search" placeholder="搜尋歌手（例如：陳奕迅、周杰倫、IU、YOASOBI、Taylor Swift）…" autocomplete="off">
-              <div id="artistChips" class="artist-chip-grid"></div>
+              <div id="artistChips" class="artist-chip-grid" role="group" aria-label="選擇歌手"></div>
             </div>
-            <p id="warn" class="warn"></p>
+            <p id="warn" class="warn" role="alert" aria-live="assertive"></p>
             <p id="sourceNote" class="muted tiny"></p>
           </section>
 
           <!-- LAYER 3: 03 答題設定（精簡層級） -->
-          <section class="layer-card layer-3">
-            <div class="step-head sm"><span class="step-num">03</span><span>答題設定</span></div>
+          <section class="layer-card layer-3" aria-labelledby="step3Heading">
+            <div id="step3Heading" class="step-head sm"><span class="step-num" aria-hidden="true">03</span><span>答題設定</span></div>
             <div class="l3-grid">
-              <div class="sub-field"><h3>玩法</h3><div class="seg-row" id="play"></div></div>
-              <div class="sub-field"><h3>題數</h3><div class="seg-row" id="questions"></div></div>
-              <div class="sub-field"><h3>選項數</h3><div class="seg-row" id="options"></div></div>
-              <div class="sub-field"><h3>每題秒數</h3><div class="seg-row" id="seconds"></div></div>
+              <div class="sub-field"><h3>玩法</h3><div class="seg-row" id="play" role="group" aria-label="猜題玩法"></div></div>
+              <div class="sub-field"><h3>題數</h3><div class="seg-row" id="questions" role="group" aria-label="題數"></div></div>
+              <div class="sub-field"><h3>選項數</h3><div class="seg-row" id="options" role="group" aria-label="選項數"></div></div>
+              <div class="sub-field"><h3>每題秒數</h3><div class="seg-row" id="seconds" role="group" aria-label="每題秒數"></div></div>
             </div>
-            <div class="sub-field" style="margin-top:10px"><h3>片段長度</h3><div class="seg-row" id="clip"></div></div>
+            <div class="sub-field sub-field-mt-md"><h3>片段長度</h3><div class="seg-row" id="clip" role="group" aria-label="片段長度"></div></div>
           </section>
         </div>
       </div>
 
       <!-- Leaderboard kept cleanly below fold -->
-      <section id="leaderboard" class="layer-card lb-card">
-        <div class="step-head sm" style="margin-bottom:10px"><span>🏆 排行榜 Top 10</span></div>
+      <section id="leaderboard" class="layer-card lb-card" aria-labelledby="lbHeading">
+        <div id="lbHeading" class="step-head sm lb-head"><span>🏆 排行榜 Top 10</span></div>
         <ol id="lb" class="lb-list"></ol>
       </section>
 
       <!-- LAYER 4: Sticky Full-Width Bottom Action Bar -->
       <div class="action-bar">
         <div class="ab-inner">
-          <div id="barSummary" class="ab-summary">經典 · 粵語 · 10 題 · 8 選 1</div>
-          <button id="solo" class="btn-primary ab-cta">▶ 開始 · 經典模式</button>
+          <div id="barSummary" class="ab-summary" aria-live="polite">經典 · 粵語 · 10 題 · 8 選 1</div>
+          <button id="solo" class="btn-primary ab-cta" type="button">▶ 開始 · 經典模式</button>
         </div>
       </div>
     </section>
@@ -129,8 +134,20 @@
     <section id="room" hidden></section>
   </main>
 
-  <div id="toast" class="toast" hidden></div>
+  <dialog id="appDialog" class="app-dialog" aria-labelledby="appDialogTitle">
+    <form method="dialog" class="app-dialog-card">
+      <h2 id="appDialogTitle" class="app-dialog-title"></h2>
+      <p id="appDialogMessage" class="app-dialog-msg"></p>
+      <input id="appDialogInput" class="app-dialog-input" type="text" readonly hidden aria-label="邀請連結">
+      <div class="app-dialog-actions">
+        <button id="appDialogCancel" class="btn-ghost" value="cancel" type="submit"></button>
+        <button id="appDialogConfirm" class="btn-primary" value="confirm" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
   <audio id="audio" preload="auto"></audio>
-  <script src="/app.js?v=20261224at"></script>
+  <script type="module" src="/app.js?v=20261229a"></script>
 </body>
 </html>

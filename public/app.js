@@ -1,28 +1,29 @@
 'use strict';
-const $ = s => document.querySelector(s);
+import { $, esc, api, toast } from './js/dom.js?v=20261229a';
+import { showConfirmDialog, showCopyDialog } from './js/dialog.js?v=20261229a';
+import {
+  VALID_MODES,
+  VALID_PLAYS,
+  VALID_LANGS,
+  VALID_FOCUS_GROUPS,
+  ARTIST_GROUP_LABELS,
+  MODE_LABELS,
+  PLAY_LABELS,
+  LANG_LABELS,
+  TIER_LABELS,
+  TIER_DESC,
+  GENRES,
+  ALL_LANG_KEYS,
+} from './js/constants.js?v=20261229a';
+import {
+  getSelectedLangs,
+  formatLangs,
+  getUnionGenres as unionGenres,
+  getUnionCollections as unionCollections,
+  summarizeSettings,
+  clientId,
+} from './js/settings-helpers.js?v=20261229a';
 const audio = $('#audio');
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-async function api(path, body) {
-  const r = await fetch(path, body ? {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  } : {});
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || r.status);
-  return j;
-}
-
-let toastTimer = null;
-function toast(msg) {
-  const t = $('#toast');
-  if (!t) return;
-  t.textContent = msg;
-  t.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
-}
 
 // Volume popover (default 100%, remembered)
 const rawVol = localStorage.getItem('vol');
@@ -92,11 +93,6 @@ const S = {
   genre: 'all', collection: 'all', segment: 'intro', clipSeconds: 10,
   seconds: 15, questions: 10, options: 8, yearFrom: 1990, yearTo: 2026,
 };
-const VALID_MODES = new Set(['classic', 'buzzer', 'survival', 'challenge']);
-const VALID_PLAYS = new Set(['title', 'artist', 'artist_focus']);
-const VALID_LANGS = new Set(['yue', 'zh', 'en', 'ja', 'ko']);
-const VALID_FOCUS_GROUPS = new Set(['zh_yue', 'en', 'ja', 'ko']);
-const ARTIST_GROUP_LABELS = { zh_yue: '中文（粵＋華）', en: '英語', ja: 'J-POP', ko: 'K-POP' };
 let artistModeData = { totals: { artists: 0, tracks: 0 }, groups: {} };
 let artistSearchText = '';
 
@@ -154,61 +150,14 @@ if (nameInputEl) {
 }
 let stats = { total: 0, previewTracked: 0, fallbackNote: '', collections: {} };
 
-const MODE_LABELS = { classic: '經典模式', buzzer: '搶答模式', survival: '生存模式', challenge: '闖關模式' };
-const PLAY_LABELS = { title: '估歌名', artist: '估歌手', artist_focus: '🎤 歌手專場' };
-const LANG_LABELS = { yue: '粵語', zh: '華語', en: '英語', ja: 'J-POP', ko: 'K-POP' };
-const TIER_LABELS = { 1: '輕度', 2: '中度', 3: '重度', 4: '印度' };
-const GENRES = [
-  ['all', '全部風格'], ['tophits', '熱門精選 (Top Hits)'], ['pop', '流行 (Pop)'],
-  ['rock', '搖滾／樂隊 (Rock)'], ['hiphop', '嘻哈／說唱 (Hip-Hop)'],
-  ['rnb', '節奏藍調 (R&B / Soul)'], ['electronic', '電子舞曲 (Electronic / Dance)'],
-  ['ballad', '抒情慢歌 (Ballad / Chill)'], ['soundtrack', '影視原聲 (OST / Soundtrack)'],
-  ['anime', '動畫音樂 (Anime / Anisong)'], ['citypop', '復古／City Pop'],
-];
-
-const ALL_LANG_KEYS = Object.keys(LANG_LABELS);
-function getSelectedLangs(st) {
-  if (st && Array.isArray(st.languages) && st.languages.length) return st.languages;
-  return st && st.language ? [st.language] : ['yue'];
-}
-function formatLangs(st) {
-  if (st && st.play === 'artist_focus') {
-    return `${ARTIST_GROUP_LABELS[st.focusGroup] || '歌手專場'}${st.focusArtist ? ` · ${st.focusArtist}` : ''}`;
-  }
-  const ls = getSelectedLangs(st);
-  if (ls.length >= ALL_LANG_KEYS.length) return '全部語言';
-  return ls.map(l => LANG_LABELS[l] || l).join('＋');
-}
-function getUnionGenres(langs) {
-  if (!stats.genresByLanguage) return null;
-  const set = new Set();
-  for (const l of langs) {
-    const arr = stats.genresByLanguage[l] || [];
-    for (const g of arr) set.add(g);
-  }
-  return [...set];
-}
-function getUnionCollections(langs) {
-  const set = new Set();
-  for (const l of langs) {
-    const arr = (stats.collections && stats.collections[l]) || [];
-    for (const c of arr) set.add(c);
-  }
-  return [...set];
-}
-
-function summarizeSettings(st) {
-  const q = st.mode === 'survival' ? '最多20題' : st.mode === 'challenge' ? '3關×5題' : `${st.questions}題`;
-  if (st.play === 'artist_focus') {
-    return `${MODE_LABELS[st.mode] || st.mode} · ${q} · 🎤 歌手專場 · ${st.focusArtist || '未揀歌手'} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1`;
-  }
-  return `${MODE_LABELS[st.mode] || st.mode} · ${q} · ${PLAY_LABELS[st.play] || st.play} · ${formatLangs(st)} · ${TIER_LABELS[st.tier] || st.tier} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1 · ${st.yearFrom}–${st.yearTo}`;
-}
+const getUnionGenres = (langs) => unionGenres(stats, langs);
+const getUnionCollections = (langs) => unionCollections(stats, langs);
 
 function chips(el, items, key, after) {
-  el.innerHTML = items.map(([v, l, tag]) =>
-    `<button data-v="${v}" class="${String(S[key]) === String(v) ? 'sel' : ''}"><span>${l}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</button>`
-  ).join('');
+  el.innerHTML = items.map(([v, l, tag]) => {
+    const sel = String(S[key]) === String(v);
+    return `<button type="button" data-v="${v}" aria-pressed="${sel}" class="${sel ? 'sel' : ''}"><span>${l}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</button>`;
+  }).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
     S[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;
     if (after) after();
@@ -239,6 +188,7 @@ function renderSettings() {
   const mf = $('#modeFriendBtn');
   if (mf) {
     mf.classList.toggle('sel', friendSelected);
+    mf.setAttribute('aria-expanded', String(friendSelected));
     mf.onclick = () => { friendSelected = true; renderSettings(); };
   }
   const fp = $('#friendPanel');
@@ -328,12 +278,6 @@ function renderSettings() {
       afterLangChange();
     };
   }
-const TIER_DESC = {
-  1: '輕度：主流 Top 50 歌手（maxPop≥95）首 1–10 首主打。',
-  2: '中度：主流 Top 100 歌手（90–94）／或 Top 50 第 11–20 首。',
-  3: '重度：任意榜單 Top 150 歌手（75–89）首 1–10 首。',
-  4: '印度：任意榜單（70–74 或第 11–25 首）及第 25 首打後冷門深水曲。',
-};
   chips($('#tier'), [[1, '輕度'], [2, '中度'], [3, '重度'], [4, '印度']], 'tier');
   const tdEl = $('#tierDesc');
   if (tdEl) tdEl.textContent = TIER_DESC[S.tier] || '';
@@ -579,16 +523,6 @@ document.addEventListener('touchstart', unlockAudio, { once: true, passive: true
 document.addEventListener('click', unlockAudio, { once: true, passive: true });
 
 // ---- True Roomless Solo Engine (100% client-side gameplay, zero polling) ----
-function clientId() {
-  try {
-    let id = localStorage.getItem('gq_cid');
-    if (!id || !/^[a-z0-9]{8,32}$/.test(id)) {
-      id = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 20);
-      localStorage.setItem('gq_cid', id);
-    }
-    return id;
-  } catch { return ''; }
-}
 function soloPrefetchUpcoming() {
   if (!soloMode || !room) return;
   for (let offset = 1; offset <= 2; offset++) {
@@ -1548,11 +1482,11 @@ function renderRoom() {
         }
       }
       try { await navigator.clipboard.writeText(`${shareText} ${inviteUrl}`); toast('已複製邀請訊息同連結，直接貼上就得！'); }
-      catch { prompt('複製呢條連結俾朋友：', inviteUrl); }
+      catch { await showCopyDialog({ title: '複製邀請連結', message: '複製呢條連結俾朋友：', value: inviteUrl }); }
     };
     $('#copyInvite').onclick = async () => {
       try { await navigator.clipboard.writeText(inviteUrl); toast('已複製邀請連結！'); }
-      catch { prompt('複製呢條連結俾朋友：', inviteUrl); }
+      catch { await showCopyDialog({ title: '複製邀請連結', message: '複製呢條連結俾朋友：', value: inviteUrl }); }
     };
     $('#ready').onclick = () => act('ready');
     $('#leave').onclick = () => leaveRoomSafely('leave');
@@ -1884,12 +1818,16 @@ function renderRoom() {
   if (hrc) hrc.onclick = async () => {
     const inviteUrl = `${location.origin}/?room=${room.code}`;
     try { await navigator.clipboard.writeText(inviteUrl); toast(`已複製房號 ${room.code} 邀請連結`); }
-    catch { prompt('複製呢條連結俾朋友：', inviteUrl); }
+    catch { await showCopyDialog({ title: `複製房號 ${room.code} 邀請連結`, message: '複製呢條連結俾朋友：', value: inviteUrl }); }
   };
   $('#quit').onclick = async () => {
     if (room.solo) {
-      let record = false;
-      try { record = confirm('結束並計分入排行榜？\n取消＝離開唔計分'); } catch {}
+      const record = await showConfirmDialog({
+        title: '結束呢一局？',
+        message: '結束並計分入排行榜？\n揀「唔計分離開」會直接返回首頁。',
+        confirmText: '結束並計分',
+        cancelText: '唔計分離開',
+      });
       await leaveRoomSafely('quit', { record });
     } else {
       await leaveRoomSafely('leave');
