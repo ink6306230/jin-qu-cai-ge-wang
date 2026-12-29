@@ -917,6 +917,7 @@ function isMatch(song, resArtist, resTitle) {
 }
 
 async function preview(song) {
+  if (!song || !song.id) return null;
   const cached = previewCache.get(song.id);
   if (cached && cached.exp > Date.now()) return cached.data;
   if (inFlightPreviews.has(song.id)) return inFlightPreviews.get(song.id);
@@ -1082,9 +1083,24 @@ function prefetchRoomPreviews(room, fromIdx = 0, count = 3) {
 function body(req) {
   return new Promise((res, rej) => {
     let d = '';
-    req.on('data', c => { d += c; if (d.length > 1e6) req.destroy(); });
-    req.on('end', () => { try { res(d ? JSON.parse(d) : {}); } catch { res({}); } });
-    req.on('error', rej);
+    let settled = false;
+    const fail = (err) => { if (!settled) { settled = true; rej(err); } };
+    req.on('data', c => {
+      if (settled) return;
+      d += c;
+      if (d.length > 1e6) {
+        const err = new Error('payload too large');
+        err.status = 413;
+        fail(err);
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      try { res(d ? JSON.parse(d) : {}); } catch { res({}); }
+    });
+    req.on('error', fail);
   });
 }
 
@@ -1128,9 +1144,11 @@ function startRoom(room, me) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const u = new URL(req.url, 'http://x');
-  const p = u.pathname;
   try {
+    let u;
+    try { u = new URL(req.url || '/', 'http://x'); }
+    catch { return send(res, 400, { error: 'invalid url' }); }
+    const p = u.pathname;
     if (p.startsWith('/api/')) {
       if (p === '/api/artist-mode/artists') {
         return send(res, 200, {
@@ -1452,7 +1470,11 @@ const server = http.createServer(async (req, res) => {
         }
         if (action === 'preview') {
           if (!r) return send(res, 400, { error: '未開始' });
-          if (!r.preview) r.preview = await preview(songById(r.songId));
+          if (!r.preview) {
+            const s = songById(r.songId);
+            if (!s) return send(res, 404, { error: '搵唔到呢首歌，請免費換歌或跳過' });
+            r.preview = await preview(s);
+          }
           if (!r.preview) return send(res, 502, { error: `試聽播唔到，可免費換歌或跳過（${FALLBACK_NOTE}）` });
           touch(room);
           return send(res, 200, { preview: r.preview });
@@ -1611,12 +1633,20 @@ const server = http.createServer(async (req, res) => {
     // static (in-memory cache + gzip)
     const file = p === '/' ? 'index.html' : p.slice(1);
     const full = path.join(PUB, file);
-    if (!(full === PUB || full.startsWith(PUB + path.sep)) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+    if (!(full === PUB || full.startsWith(PUB + path.sep))) {
+      res.writeHead(404);
+      return res.end('404');
+    }
+    let stat;
+    try { stat = fs.statSync(full); } catch {
+      res.writeHead(404);
+      return res.end('404');
+    }
+    if (stat.isDirectory()) {
       res.writeHead(404);
       return res.end('404');
     }
     const ext = path.extname(full);
-    const stat = fs.statSync(full);
     let entry = staticCache.get(full);
     if (!entry || entry.mtimeMs !== stat.mtimeMs) {
       const raw = fs.readFileSync(full);
@@ -1645,7 +1675,13 @@ const server = http.createServer(async (req, res) => {
     return res.end(entry.raw);
   } catch (e) {
     console.error(e);
-    send(res, 500, { error: 'server error' });
+    if (res.headersSent) {
+      try { res.end(); } catch {}
+    } else if (e && e.status === 413) {
+      send(res, 413, { error: 'payload too large' });
+    } else {
+      send(res, 500, { error: 'server error' });
+    }
   }
 });
 
@@ -1674,6 +1710,9 @@ async function hydrateFromFirestore() {
 }
 
 if (require.main === module) {
+  process.on('unhandledRejection', (err) => {
+    console.error('Unhandled rejection:', err);
+  });
   server.listen(PORT, () => {
     console.log(`無敵估歌仔 http://localhost:${PORT} songs=${songs.length}`);
     hydrateFromFirestore();

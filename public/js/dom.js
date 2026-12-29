@@ -34,3 +34,21 @@ export function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
 }
+
+export function storageGet(key, fallback = null) {
+  try {
+    const val = localStorage.getItem(key);
+    return val === null ? fallback : val;
+  } catch {
+    return fallback;
+  }
+}
+
+export function storageSet(key, val) {
+  try {
+    localStorage.setItem(key, String(val));
+    return true;
+  } catch {
+    return false;
+  }
+}

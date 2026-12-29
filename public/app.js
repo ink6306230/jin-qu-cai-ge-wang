@@ -1,5 +1,5 @@
 'use strict';
-import { $, esc, api, toast } from './js/dom.js?v=20261229a';
+import { $, esc, api, toast, storageGet, storageSet } from './js/dom.js?v=20261229b';
 import { showConfirmDialog, showCopyDialog } from './js/dialog.js?v=20261229a';
 import {
   VALID_MODES,
@@ -26,10 +26,10 @@ import {
 const audio = $('#audio');
 
 // Volume popover (default 100%, remembered)
-const rawVol = localStorage.getItem('vol');
+const rawVol = storageGet('vol');
 let vol = rawVol === null ? 1 : parseFloat(rawVol);
 if (isNaN(vol)) vol = 1;
-let muted = localStorage.getItem('muted') === '1';
+let muted = storageGet('muted') === '1';
 let volOpen = false;
 
 function renderVol() {
@@ -56,11 +56,11 @@ function renderVol() {
     $('#volPop').hidden = !volOpen;
   };
   $('#volPop').onclick = e => e.stopPropagation();
-  const setV = v => { vol = Math.max(0, Math.min(1, v)); localStorage.setItem('vol', String(vol)); renderVol(); };
-  $('#muteBtn').onclick = () => { muted = !muted; localStorage.setItem('muted', muted ? '1' : '0'); renderVol(); };
+  const setV = v => { vol = Math.max(0, Math.min(1, v)); storageSet('vol', vol); renderVol(); };
+  $('#muteBtn').onclick = () => { muted = !muted; storageSet('muted', muted ? '1' : '0'); renderVol(); };
   $('#vdn').onclick = () => setV(vol - 0.1);
   $('#vup').onclick = () => setV(vol + 0.1);
-  $('#vslider').oninput = e => { vol = e.target.value / 100; localStorage.setItem('vol', String(vol)); audio.volume = vol; $('#volToggle').textContent = `${muted ? '🔇' : '🔊'} ${muted ? '靜音' : Math.round(vol * 100) + '%'}`; };
+  $('#vslider').oninput = e => { vol = e.target.value / 100; storageSet('vol', vol); audio.volume = vol; $('#volToggle').textContent = `${muted ? '🔇' : '🔊'} ${muted ? '靜音' : Math.round(vol * 100) + '%'}`; };
   $('#testBeep').onclick = playTestBeep;
 }
 document.addEventListener('click', () => { if (volOpen) { volOpen = false; const p = $('#volPop'); if (p) p.hidden = true; } });
@@ -405,7 +405,7 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
   $('#home').hidden = true;
   const inv = $('#invite');
   inv.hidden = false;
-  const savedName = localStorage.getItem('gq_name') || '';
+  const savedName = storageGet('gq_name', '');
   inv.innerHTML = `
     <div class="card invite-card">
       <div class="side-label">收到多人圍爐邀請</div>
@@ -427,7 +427,7 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
     const btn = $('#invJoin');
     if (btn) btn.disabled = true;
     try {
-      localStorage.setItem('gq_name', name);
+      storageSet('gq_name', name);
       const j = await api(`/api/rooms/${inviteRoom}/join`, { name, cid: clientId() });
       inv.hidden = true;
       enter(j);
