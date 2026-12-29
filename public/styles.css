@@ -106,7 +106,7 @@ body {
 /* Topbar (Spotify Web Player Header) */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  max-width: 1280px; margin: 0 auto;
+  max-width: min(92vw, 1960px); margin: 0 auto;
   padding: calc(12px + env(safe-area-inset-top)) 24px 12px;
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   background: rgba(18, 18, 18, 0.86);
@@ -146,7 +146,7 @@ body {
   .top-pill-label { display: none; }
 }
 
-main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 96px; }
+main { max-width: min(92vw, 1960px); margin: 0 auto; padding: 20px 24px 96px; }
 
 /* Section Headers — Clean Spotify Typography (no decorative 01/02/03 badges) */
 .step-head { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.015em; color: var(--text-bright); }
@@ -157,11 +157,11 @@ main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 96px; }
 /* Desktop 2-Column Home Layout (Left = Mode Cards | Right = Scope → Settings aligned bottom) */
 .step-layout {
   display: grid;
-  grid-template-columns: 356px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: clamp(356px, 26vw, 480px) minmax(0, 1fr);
+  gap: clamp(20px, 1.8vw, 32px);
   align-items: stretch;
 }
-.step-right { display: flex; flex-direction: column; gap: 16px; height: 100%; min-width: 0; }
+.step-right { display: flex; flex-direction: column; gap: clamp(16px, 1.4vw, 22px); height: 100%; min-width: 0; }
 .step-right > .layer-3 {
   flex: 1 1 auto;
   display: flex;
@@ -462,7 +462,7 @@ input:focus, select:focus {
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
 }
 .ab-inner {
-  max-width: 1232px; margin: 0 auto;
+  max-width: min(calc(92vw - 48px), 1912px); margin: 0 auto;
   display: flex; justify-content: space-between; align-items: center; gap: 16px;
 }
 .ab-summary {
@@ -560,23 +560,27 @@ input:focus, select:focus {
 }
 
 @media (min-width: 1024px) {
-  .mini-disc { width: 38px; height: 38px; }
-  .brand-title { font-size: 20px; }
-  .brand-sub { font-size: 12px; }
-  .top-pill, .vol-btn { font-size: 13px; padding: 8px 16px; }
+  .mini-disc { width: clamp(38px, 2.2vw, 44px); height: clamp(38px, 2.2vw, 44px); }
+  .brand-title { font-size: clamp(20px, 1.25vw, 24px); }
+  .brand-sub { font-size: clamp(12px, 0.78vw, 13.5px); }
+  .top-pill, .vol-btn { font-size: clamp(13px, 0.8vw, 14.5px); padding: 9px 18px; }
 
-  .step-layout { grid-template-columns: 368px minmax(0, 1fr); gap: 20px; }
-  .step-head.lg { font-size: 20px; }
-  .step-head.md { font-size: 17px; }
-  .step-head.sm { font-size: 15px; }
-  .mode-card-lg { padding: 15px 18px; }
-  .mode-card-lg .mc-title { font-size: 16.5px; }
-  .mode-card-lg .mc-desc { font-size: 13px; }
-  .lang-bar button { height: 42px; font-size: 13.5px; }
-  .layer-2 { padding: 20px 22px; }
-  .layer-3 { padding: 18px 22px; }
-  .ab-summary { font-size: 14px; }
-  .ab-cta { padding: 13px 32px; font-size: 15px; }
+  .step-layout {
+    grid-template-columns: clamp(356px, 26vw, 480px) minmax(0, 1fr);
+    gap: clamp(20px, 1.8vw, 32px);
+  }
+  .step-head.lg { font-size: clamp(20px, 1.3vw, 25px); }
+  .step-head.md { font-size: clamp(17px, 1.1vw, 21px); }
+  .step-head.sm { font-size: clamp(15px, 0.95vw, 18px); }
+  .mode-card-lg { padding: clamp(15px, 1.1vw, 22px) clamp(18px, 1.3vw, 24px); }
+  .mode-card-lg .mc-title { font-size: clamp(16.5px, 1.05vw, 20px); }
+  .mode-card-lg .mc-desc { font-size: clamp(13px, 0.8vw, 14.5px); }
+  .lang-bar button { height: clamp(42px, 2.7vw, 52px); font-size: clamp(13.5px, 0.85vw, 15.5px); }
+  .seg-row button { height: clamp(36px, 2.4vw, 44px); font-size: clamp(13px, 0.8vw, 14.5px); }
+  .layer-2 { padding: clamp(20px, 1.5vw, 28px) clamp(22px, 1.6vw, 30px); }
+  .layer-3 { padding: clamp(18px, 1.4vw, 26px) clamp(22px, 1.6vw, 30px); }
+  .ab-summary { font-size: clamp(14px, 0.9vw, 16px); }
+  .ab-cta { padding: clamp(13px, 0.85vw, 16px) clamp(32px, 2.2vw, 42px); font-size: clamp(15px, 0.95vw, 17.5px); }
 
   #room {
     min-height: calc(100vh - 120px);
@@ -1142,21 +1146,28 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
   box-shadow: var(--inset-input);
 }
 .artist-chip-grid {
-  display: flex; flex-wrap: wrap; gap: 7px;
-  max-height: 196px; overflow-y: auto; padding: 4px 2px;
+  display: flex; flex-wrap: wrap; gap: 8px;
+  max-height: clamp(204px, 30vh, 340px); overflow-y: auto; padding: 4px 4px 4px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
 }
 .artist-chip-grid button {
-  padding: 7px 13px; border-radius: 9999px; font-size: 12.5px; line-height: 1.2;
+  height: clamp(34px, 2.3vw, 40px); padding: 0 15px; border-radius: 9999px;
+  font-size: clamp(12.5px, 0.78vw, 13.5px); line-height: 1;
   background: var(--surface-2); border: 1px solid var(--border-subtle); color: var(--text-near);
-  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
 }
-.artist-chip-grid button:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border-gray); }
-.artist-chip-grid button .ac-cnt { font-size: 11px; opacity: 0.72; }
+.artist-chip-grid button:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
+.artist-chip-grid button .ac-cnt { font-size: 11px; opacity: 0.7; }
 .artist-chip-grid button.sel {
   background: var(--sp-green); border-color: var(--sp-green);
   color: #000000; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(30, 215, 96, 0.25);
 }
-.artist-chip-grid button.sel .ac-cnt { opacity: 0.85; }
+.artist-chip-grid button.sel:hover:not(:disabled) {
+  background: var(--sp-green-hover); border-color: var(--sp-green-hover); color: #000000;
+}
+.artist-chip-grid button.sel .ac-cnt { opacity: 0.82; }
 
 /* Spotify-themed native <dialog> modal (replaces browser confirm/prompt) */
 .app-dialog {
