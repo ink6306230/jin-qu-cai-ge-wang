@@ -682,17 +682,17 @@ input:focus, select:focus {
   border: 2px solid #2e2e2e;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
   cursor: pointer; overflow: hidden; user-select: none;
-  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-std) var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .disc:hover { transform: scale(1.03); }
 .disc .disc-center { position: relative; z-index: 2; pointer-events: none; }
-.disc.spin .disc-center { animation: spinRev 2.8s linear infinite; }
+.disc.spin .disc-center { animation: spinRev 2.8s linear infinite; will-change: transform; }
 .disc-stage::after {
   content: ""; position: absolute; inset: 12px; border-radius: 50%;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 42%, rgba(255, 255, 255, 0.04) 100%);
   pointer-events: none;
 }
-.disc.spin { animation: spin 2.8s linear infinite; }
+.disc.spin { animation: spin 2.8s linear infinite; will-change: transform; }
 .disc img.art-disc { width: 100%; height: 100%; object-fit: cover; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes spinRev { to { transform: rotate(-360deg); } }
@@ -879,25 +879,22 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
   transition: opacity var(--dur-std) ease;
 }
 .game-wrap.is-right::before {
-  background: radial-gradient(circle at 50% 42%, transparent 38%, rgba(30, 215, 96, 0.20) 100%);
-  box-shadow: inset 0 0 80px rgba(30, 215, 96, 0.28);
+  background: radial-gradient(circle at 50% 42%, transparent 38%, rgba(30, 215, 96, 0.22) 100%);
 }
 .game-wrap.is-wrong::before {
-  background: radial-gradient(circle at 50% 42%, transparent 38%, rgba(243, 114, 127, 0.22) 100%);
-  box-shadow: inset 0 0 85px rgba(243, 114, 127, 0.30);
+  background: radial-gradient(circle at 50% 42%, transparent 38%, rgba(243, 114, 127, 0.24) 100%);
 }
 .game-wrap.is-timeout::before {
-  background: radial-gradient(circle at 50% 42%, transparent 40%, rgba(255, 164, 43, 0.18) 100%);
-  box-shadow: inset 0 0 75px rgba(255, 164, 43, 0.24);
+  background: radial-gradient(circle at 50% 42%, transparent 40%, rgba(255, 164, 43, 0.20) 100%);
 }
 .game-wrap > * { position: relative; z-index: 1; }
 
 .game-wrap.is-right .disc-ring .fg { stroke: var(--sp-green); }
 .game-wrap.is-wrong .disc-ring .fg { stroke: var(--red); }
 .game-wrap.is-timeout .disc-ring .fg { stroke: var(--orange); }
-.game-wrap.is-right .disc { box-shadow: 0 0 32px rgba(30, 215, 96, 0.50); }
-.game-wrap.is-wrong .disc { box-shadow: 0 0 32px rgba(243, 114, 127, 0.45); }
-.game-wrap.is-timeout .disc { box-shadow: 0 0 28px rgba(255, 164, 43, 0.40); }
+.game-wrap.is-right .disc { box-shadow: 0 0 28px rgba(30, 215, 96, 0.45); }
+.game-wrap.is-wrong .disc { box-shadow: 0 0 28px rgba(243, 114, 127, 0.40); }
+.game-wrap.is-timeout .disc { box-shadow: 0 0 24px rgba(255, 164, 43, 0.36); }
 
 .result-pill {
   display: inline-flex; align-items: center; gap: 6px;
@@ -911,7 +908,6 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
 .game-wrap .opts button.dim,
 .game-wrap .opts button.dim:disabled {
   opacity: 0.26;
-  filter: grayscale(0.7);
 }
 .game-wrap .opts button.right,
 .game-wrap .opts button.right:disabled {
@@ -1098,9 +1094,8 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
 .start-loader {
   position: fixed; inset: 0; z-index: 9999;
   display: flex; align-items: center; justify-content: center; padding: 20px;
-  background: rgba(18, 18, 18, 0.96);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  opacity: 1; transition: opacity 0.22s ease;
+  background: rgba(12, 12, 12, 0.95);
+  opacity: 1; transition: opacity 0.2s ease;
 }
 .start-loader.is-leaving { opacity: 0; pointer-events: none; }
 .start-loader-card {
@@ -1116,6 +1111,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
     repeating-radial-gradient(circle, #181818 0 2px, #262626 2px 4px);
   box-shadow: 0 0 0 3px var(--sp-green-soft), var(--shadow-heavy);
   animation: spin 1.6s linear infinite;
+  will-change: transform;
 }
 .start-loader-title { margin: 4px 0 0; font-size: 19px; font-weight: 700; color: var(--text-bright); }
 .start-loader-sub { margin: 0; font-size: 13px; color: var(--muted); min-height: 1.4em; }
@@ -1172,9 +1168,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
   overflow: visible;
 }
 .app-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.78);
 }
 .app-dialog-card {
   background: var(--surface-card);
