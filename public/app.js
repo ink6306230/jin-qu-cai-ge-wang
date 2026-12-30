@@ -398,6 +398,18 @@ async function loadLB() {
     : '<li class="muted" style="justify-content:center">未有紀錄，開一局搶頭位！</li>';
 }
 
+const lbOpenBtn = $('#lbOpenBtn');
+const lbDialog = $('#lbDialog');
+if (lbOpenBtn && lbDialog) {
+  lbOpenBtn.onclick = async () => {
+    try { await loadLB(); } catch {}
+    if (typeof lbDialog.showModal === 'function') lbDialog.showModal();
+  };
+  lbDialog.addEventListener('click', (ev) => {
+    if (ev.target === lbDialog) lbDialog.close();
+  });
+}
+
 // Check ?room=XXXX invite link
 const urlParams = new URLSearchParams(location.search);
 const inviteRoom = urlParams.get('room');

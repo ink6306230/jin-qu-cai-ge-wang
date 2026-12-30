@@ -7,7 +7,7 @@
   <meta name="description" content="無敵估歌仔 — 粵語、華語、英語、日語、韓語猜歌遊戲，支援單人挑戰、歌手專場與多人圍爐。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23121212' stroke='%231ed760' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23282828' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%231ed760'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23121212'/%3E%3C/svg%3E">
   <title>無敵估歌仔</title>
-  <link rel="stylesheet" href="/styles.css?v=20261229f">
+  <link rel="stylesheet" href="/styles.css?v=20261230g">
 </head>
 <body>
   <header class="topbar">
@@ -19,7 +19,7 @@
       </div>
     </div>
     <div class="topbar-right">
-      <a href="#leaderboard" class="top-pill" aria-label="前往排行榜"><span aria-hidden="true">🏆</span><span class="top-pill-label"> 排行榜</span></a>
+      <button id="lbOpenBtn" type="button" class="top-pill" aria-haspopup="dialog" aria-controls="lbDialog" aria-label="開啟排行榜"><span aria-hidden="true">🏆</span><span class="top-pill-label"> 排行榜</span></button>
       <div id="vol" class="vol-wrap"></div>
     </div>
   </header>
@@ -29,9 +29,8 @@
 
     <section id="home">
       <div class="step-layout">
-        <!-- LAYER 1: 選擇玩法 -->
-        <section class="layer-1" aria-labelledby="step1Heading">
-          <div id="step1Heading" class="step-head lg"><span>選擇玩法</span></div>
+        <!-- LEFT: 選擇玩法 -->
+        <section class="layer-1" aria-label="選擇玩法">
           <div class="group-sublabel">一個人玩</div>
           <div class="mode-stack" id="mode" role="group" aria-label="單人模式"></div>
           <div class="group-sublabel group-sublabel-spaced">一齊玩</div>
@@ -61,11 +60,7 @@
 
         <!-- RIGHT COLUMN: 出題範圍 → 答題設定 -->
         <div class="step-right">
-          <section class="layer-card layer-2" aria-labelledby="step2Heading">
-            <div class="l2-head">
-              <div id="step2Heading" class="step-head md"><span>出題範圍</span></div>
-              <div id="count" class="count-pill" aria-live="polite">— 首</div>
-            </div>
+          <section class="layer-card layer-2" aria-label="出題範圍">
             <div id="normalScopeFields">
               <div class="lang-bar" id="language" role="group" aria-label="歌曲語言"></div>
               <div class="two-col two-col-spaced">
@@ -101,36 +96,44 @@
             <p id="sourceNote" class="muted tiny"></p>
           </section>
 
-          <section class="layer-card layer-3" aria-labelledby="step3Heading">
-            <div id="step3Heading" class="step-head sm"><span>答題設定</span></div>
-            <div class="l3-grid">
+          <section class="layer-card layer-3" aria-label="答題設定">
+            <div class="l3-row-2">
               <div class="sub-field"><h3>玩法</h3><div class="seg-row" id="play" role="group" aria-label="猜題玩法"></div></div>
               <div class="sub-field"><h3>題數</h3><div class="seg-row" id="questions" role="group" aria-label="題數"></div></div>
+            </div>
+            <div class="l3-row-3 sub-field-mt-md">
               <div class="sub-field"><h3>選項數</h3><div class="seg-row" id="options" role="group" aria-label="選項數"></div></div>
               <div class="sub-field"><h3>每題秒數</h3><div class="seg-row" id="seconds" role="group" aria-label="每題秒數"></div></div>
+              <div class="sub-field"><h3>片段長度</h3><div class="seg-row" id="clip" role="group" aria-label="片段長度"></div></div>
             </div>
-            <div class="sub-field sub-field-mt-md"><h3>片段長度</h3><div class="seg-row" id="clip" role="group" aria-label="片段長度"></div></div>
           </section>
         </div>
       </div>
-
-      <!-- Leaderboard kept cleanly below fold -->
-      <section id="leaderboard" class="layer-card lb-card" aria-labelledby="lbHeading">
-        <div id="lbHeading" class="step-head sm lb-head"><span>🏆 排行榜 Top 10</span></div>
-        <ol id="lb" class="lb-list"></ol>
-      </section>
 
       <!-- LAYER 4: Sticky Full-Width Bottom Action Bar -->
       <div class="action-bar">
         <div class="ab-inner">
           <div id="barSummary" class="ab-summary" aria-live="polite">經典 · 粵語 · 10 題 · 8 選 1</div>
-          <button id="solo" class="btn-primary ab-cta" type="button">▶ 開始 · 經典模式</button>
+          <div class="ab-actions">
+            <div id="count" class="count-pill" aria-live="polite">— 首</div>
+            <button id="solo" class="btn-primary ab-cta" type="button">▶ 開始 · 經典模式</button>
+          </div>
         </div>
       </div>
     </section>
 
     <section id="room" hidden></section>
   </main>
+
+  <dialog id="lbDialog" class="app-dialog app-dialog-wide" aria-labelledby="lbHeading">
+    <form method="dialog" class="app-dialog-card">
+      <div class="lb-dialog-head">
+        <h2 id="lbHeading" class="app-dialog-title">🏆 排行榜 Top 10</h2>
+        <button id="lbCloseBtn" class="lb-close-btn" value="close" type="submit" aria-label="關閉排行榜">✕</button>
+      </div>
+      <ol id="lb" class="lb-list"></ol>
+    </form>
+  </dialog>
 
   <dialog id="appDialog" class="app-dialog" aria-labelledby="appDialogTitle">
     <form method="dialog" class="app-dialog-card">
@@ -146,6 +149,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
   <audio id="audio" preload="auto"></audio>
-  <script type="module" src="/app.js?v=20261229b"></script>
+  <script type="module" src="/app.js?v=20261230c"></script>
 </body>
 </html>
