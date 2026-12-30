@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#121212">
+  <meta name="theme-color" content="#111312">
   <meta name="description" content="無敵估歌仔 — 粵語、華語、英語、日語、韓語猜歌遊戲，支援單人挑戰、歌手專場與多人圍爐。">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23121212' stroke='%231ed760' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23282828' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%231ed760'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23121212'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23111312' stroke='%231ed760' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23282828' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%231ed760'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23111312'/%3E%3C/svg%3E">
   <title>無敵估歌仔</title>
-  <link rel="stylesheet" href="/styles.css?v=20261230h">
+  <link rel="stylesheet" href="/styles.css?v=20261230i">
 </head>
 <body>
   <header class="topbar">
@@ -19,7 +19,7 @@
       </div>
     </div>
     <div class="topbar-right">
-      <button id="lbOpenBtn" type="button" class="top-pill" aria-haspopup="dialog" aria-controls="lbDialog" aria-label="開啟排行榜"><span aria-hidden="true">🏆</span><span class="top-pill-label"> 排行榜</span></button>
+      <button id="lbOpenBtn" type="button" class="top-pill" aria-haspopup="dialog" aria-controls="lbDialog" aria-label="開啟排行榜"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="top-pill-label">排行榜</span></button>
       <div id="vol" class="vol-wrap"></div>
     </div>
   </header>
@@ -36,7 +36,7 @@
           <div class="group-sublabel group-sublabel-spaced">一齊玩</div>
           <button id="modeFriendBtn" class="mode-card-lg friend-mode-btn" type="button" aria-expanded="false" aria-controls="friendPanel">
             <div class="mc-top">
-              <span class="mc-title">👥 多人圍爐</span>
+              <span class="mc-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>多人圍爐</span>
               <span class="mc-tag">最多 20 人</span>
             </div>
             <div class="mc-desc">開房分享邀請連結，同步 3 秒倒數一齊聽、即時結算排名。</div>
@@ -86,7 +86,7 @@
               </div>
             </div>
             <div id="artistModeBox" class="artist-mode-box" hidden>
-              <p class="muted tiny artist-mode-hint">🎤 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題，全部選項均為該歌手歌曲。</p>
+              <p class="muted tiny artist-mode-hint"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題，全部選項均為該歌手歌曲。</p>
               <div class="lang-bar" id="artistGroupBar" role="group" aria-label="歌手地區"></div>
               <label class="sr-only" for="artistSearch">搜尋歌手</label>
               <input id="artistSearch" class="artist-search" type="search" placeholder="搜尋歌手（例如：陳奕迅、周杰倫、IU、YOASOBI、Taylor Swift）…" autocomplete="off">
@@ -116,7 +116,7 @@
           <div id="barSummary" class="ab-summary" aria-live="polite">經典 · 粵語 · 10 題 · 8 選 1</div>
           <div class="ab-actions">
             <div id="count" class="count-pill" aria-live="polite">— 首</div>
-            <button id="solo" class="btn-primary ab-cta" type="button">▶ 開始 · 經典模式</button>
+            <button id="solo" class="btn-primary ab-cta" type="button"><svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M7 5.5v13l11-6.5z"/></svg>開始 · 經典模式</button>
           </div>
         </div>
       </div>
@@ -128,8 +128,8 @@
   <dialog id="lbDialog" class="app-dialog app-dialog-wide" aria-labelledby="lbHeading">
     <form method="dialog" class="app-dialog-card">
       <div class="lb-dialog-head">
-        <h2 id="lbHeading" class="app-dialog-title">🏆 排行榜 Top 10</h2>
-        <button id="lbCloseBtn" class="lb-close-btn" value="close" type="submit" aria-label="關閉排行榜">✕</button>
+        <h2 id="lbHeading" class="app-dialog-title"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>排行榜 Top 10</h2>
+        <button id="lbCloseBtn" class="lb-close-btn" value="close" type="submit" aria-label="關閉排行榜"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <ol id="lb" class="lb-list"></ol>
     </form>
@@ -149,6 +149,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
   <audio id="audio" preload="auto"></audio>
-  <script type="module" src="/app.js?v=20261230h"></script>
+  <script type="module" src="/app.js?v=20261230i"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@ export const MODE_LABELS = {
 export const PLAY_LABELS = {
   title: '估歌名',
   artist: '估歌手',
-  artist_focus: '🎤 歌手專場',
+  artist_focus: '歌手專場',
 };
 
 export const LANG_LABELS = {

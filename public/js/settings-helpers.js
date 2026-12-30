@@ -11,7 +11,7 @@ import {
   MODE_LABELS,
   PLAY_LABELS,
   TIER_LABELS,
-} from './constants.js?v=20261229a';
+} from './constants.js?v=20261230i';
 
 export function getSelectedLangs(st) {
   if (st && Array.isArray(st.languages) && st.languages.length) return st.languages;
@@ -49,7 +49,7 @@ export function getUnionCollections(stats, langs) {
 export function summarizeSettings(st) {
   const q = st.mode === 'survival' ? '最多20題' : st.mode === 'challenge' ? '3關×5題' : `${st.questions}題`;
   if (st.play === 'artist_focus') {
-    return `${MODE_LABELS[st.mode] || st.mode} · ${q} · 🎤 歌手專場 · ${st.focusArtist || '未揀歌手'} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1`;
+    return `${MODE_LABELS[st.mode] || st.mode} · ${q} · 歌手專場 · ${st.focusArtist || '未揀歌手'} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1`;
   }
   return `${MODE_LABELS[st.mode] || st.mode} · ${q} · ${PLAY_LABELS[st.play] || st.play} · ${formatLangs(st)} · ${TIER_LABELS[st.tier] || st.tier} · 播${st.clipSeconds}秒 · ${st.seconds}秒/題 · ${st.options}選1 · ${st.yearFrom}–${st.yearTo}`;
 }

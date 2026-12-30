@@ -14,7 +14,7 @@ import {
   TIER_DESC,
   GENRES,
   ALL_LANG_KEYS,
-} from './js/constants.js?v=20261229a';
+} from './js/constants.js?v=20261230i';
 import {
   getSelectedLangs,
   formatLangs,
@@ -22,7 +22,8 @@ import {
   getUnionCollections as unionCollections,
   summarizeSettings,
   clientId,
-} from './js/settings-helpers.js?v=20261229a';
+} from './js/settings-helpers.js?v=20261230i';
+import { icon } from './js/icons.js?v=20261230i';
 const audio = $('#audio');
 
 // Volume popover (default 100%, remembered)
@@ -37,7 +38,7 @@ function renderVol() {
   audio.muted = muted;
   const pct = Math.round(vol * 100);
   $('#vol').innerHTML = `
-    <button id="volToggle" class="vol-btn">${muted ? '🔇' : '🔊'} ${muted ? '靜音' : pct + '%'}</button>
+    <button id="volToggle" class="vol-btn">${icon(muted ? 'volumeOff' : 'volume')} ${muted ? '靜音' : pct + '%'}</button>
     <div id="volPop" class="vol-pop" ${volOpen ? '' : 'hidden'}>
       <div class="row" style="justify-content:space-between">
         <span class="muted small" style="margin:0">遊戲音量 ${pct}%</span>
@@ -46,7 +47,7 @@ function renderVol() {
       <input id="vslider" type="range" min="0" max="100" value="${pct}">
       <div class="row nowrap" style="justify-content:space-between">
         <button id="vdn">−10%</button>
-        <button id="testBeep">🔊 測試音</button>
+        <button id="testBeep">${icon('volume')} 測試音</button>
         <button id="vup">+10%</button>
       </div>
     </div>`;
@@ -60,7 +61,7 @@ function renderVol() {
   $('#muteBtn').onclick = () => { muted = !muted; storageSet('muted', muted ? '1' : '0'); renderVol(); };
   $('#vdn').onclick = () => setV(vol - 0.1);
   $('#vup').onclick = () => setV(vol + 0.1);
-  $('#vslider').oninput = e => { vol = e.target.value / 100; storageSet('vol', vol); audio.volume = vol; $('#volToggle').textContent = `${muted ? '🔇' : '🔊'} ${muted ? '靜音' : Math.round(vol * 100) + '%'}`; };
+  $('#vslider').oninput = e => { vol = e.target.value / 100; storageSet('vol', vol); audio.volume = vol; $('#volToggle').innerHTML = `${icon(muted ? 'volumeOff' : 'volume')} ${muted ? '靜音' : Math.round(vol * 100) + '%'}`; };
   $('#testBeep').onclick = playTestBeep;
 }
 document.addEventListener('click', () => { if (volOpen) { volOpen = false; const p = $('#volPop'); if (p) p.hidden = true; } });
@@ -168,10 +169,10 @@ function chips(el, items, key, after) {
 let friendSelected = false;
 function renderSettings() {
   const modeItems = [
-    ['classic', '🎧 經典模式', '照題數計分', '照揀題數打完計分，輕鬆開局。'],
-    ['buzzer', '⚡ 搶答模式', '連搶加成計分', '鬥快搶答！答中即刻完題，100→120→140 分（連搶上限 3 題）。'],
-    ['survival', '❤️ 生存模式', '3 條命', '答錯扣 1 命，最多 20 題。'],
-    ['challenge', '🔥 闖關模式', '3 關 × 5 題', '每關答啱 3 題過關，越後越高分。'],
+    ['classic', `${icon('headphones')} 經典模式`, '照題數計分', '照揀題數打完計分，輕鬆開局。'],
+    ['buzzer', `${icon('zap')} 搶答模式`, '連搶加成計分', '鬥快搶答！答中即刻完題，100→120→140 分（連搶上限 3 題）。'],
+    ['survival', `${icon('heart')} 生存模式`, '3 條命', '答錯扣 1 命，最多 20 題。'],
+    ['challenge', `${icon('flame')} 闖關模式`, '3 關 × 5 題', '每關答啱 3 題過關，越後越高分。'],
   ];
   const modeEl = $('#mode');
   modeEl.innerHTML = modeItems.map(([v, l, tag, desc]) =>
@@ -194,7 +195,7 @@ function renderSettings() {
   const fp = $('#friendPanel');
   if (fp) fp.hidden = !friendSelected;
   $('#modeDesc').textContent = friendSelected ? '填寫暱稱後即可建立房間或輸入房號加入。' : '';
-  chips($('#play'), [['title', '估歌名'], ['artist', '估歌手'], ['artist_focus', '🎤 歌手專場']], 'play', () => {
+  chips($('#play'), [['title', '估歌名'], ['artist', '估歌手'], ['artist_focus', `${icon('mic')} 歌手專場`]], 'play', () => {
     if (S.play === 'artist_focus') ensureFocusArtist(S);
   });
   const isArtistFocus = S.play === 'artist_focus';
@@ -363,13 +364,13 @@ async function updateCount() {
     const barSum = $('#barSummary');
     if (barSum) barSum.textContent = `${friendSelected ? '多人圍爐' : MODE_LABELS[S.mode]} · ${formatLangs(S)} · ${need} 題 · ${S.options} 選 1 · ${count} 首`;
     const soloBtn = $('#solo');
-    if (soloBtn) soloBtn.textContent = friendSelected ? '▶ 建立多人圍爐房' : `▶ 開始 · ${MODE_LABELS[S.mode]}`;
+    if (soloBtn) soloBtn.innerHTML = friendSelected ? `${icon('play')} 建立多人圍爐房` : `${icon('play')} 開始 · ${esc(MODE_LABELS[S.mode])}`;
     const warnEl = $('#warn');
     if (count < need) {
       const btns = [];
       if (S.yearFrom > 1990 || S.yearTo < 2026) btns.push('<button type="button" id="widenYear" class="btn-accent" style="padding:3px 9px;font-size:12px;margin-left:6px">放寬至全部年代</button>');
       if (S.collection !== 'all') btns.push('<button type="button" id="widenCol" class="btn-accent" style="padding:3px 9px;font-size:12px;margin-left:6px">全部合集</button>');
-      warnEl.innerHTML = `⚠️ 呢個細範圍得 ${count} 首，唔夠 ${need} 題。${btns.join('')}`;
+      warnEl.innerHTML = `${icon('alert')} 呢個細範圍得 ${count} 首，唔夠 ${need} 題。${btns.join('')}`;
       const wy = $('#widenYear');
       if (wy) wy.onclick = () => {
         S.yearFrom = 1990; S.yearTo = 2026;
@@ -392,9 +393,11 @@ async function updateCount() {
 
 async function loadLB() {
   const { entries } = await api('/api/leaderboard');
-  const medal = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+  const rankBadge = i => i < 3
+    ? `<span class="lb-rank lb-rank-${i + 1}">${i + 1}</span>`
+    : `<span class="lb-rank">${i + 1}</span>`;
   $('#lb').innerHTML = entries.length
-    ? entries.slice(0, 10).map((e, i) => `<li><span>${medal(i)} ${esc(e.name)} <span class="muted tiny">（${e.correct}/${e.answered}）</span></span><strong>${e.score} 分</strong></li>`).join('')
+    ? entries.slice(0, 10).map((e, i) => `<li><span class="lb-row-left">${rankBadge(i)} <span>${esc(e.name)} <span class="muted tiny">（${e.correct}/${e.answered}）</span></span></span><strong>${e.score} 分</strong></li>`).join('')
     : '<li class="muted" style="justify-content:center">未有紀錄，開一局搶頭位！</li>';
 }
 
@@ -443,7 +446,7 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
       const j = await api(`/api/rooms/${inviteRoom}/join`, { name, cid: clientId() });
       inv.hidden = true;
       enter(j);
-      if (j.rejoined) toast('已重新加入原位繼續遊戲 🎉');
+      if (j.rejoined) toast('已重新加入原位繼續遊戲');
       else if (j.joinedMidGame) toast('已中途加入遊戲，一齊玩啦！');
     } catch (e) { toast(e.message); }
     finally { invBusy = false; if (btn) btn.disabled = false; }
@@ -460,7 +463,7 @@ if (inviteRoom && /^\d{4}$/.test(inviteRoom)) {
         if (j && j.room) {
           inv.hidden = true;
           enter({ code: inviteRoom, playerId: savedPid, room: j.room });
-          toast('已自動返到原本房間繼續玩 🎉');
+          toast('已自動返到原本房間繼續玩');
         }
       }).catch(() => {});
     }
@@ -591,9 +594,9 @@ function updateCloudStatusUI() {
   const el = $('#cloudUploadStatus');
   if (!el || !soloMode) return;
   const st = soloMode.uploadStatus;
-  if (st === 'uploading') el.textContent = '☁️ 正在上傳分數到雲端排行榜…';
-  else if (st === 'ok') el.textContent = '☁️ 分數已上傳雲端排行榜';
-  else if (st === 'fail') el.textContent = '⚠️ 暫時未能上傳雲端，已保留本機結算';
+  if (st === 'uploading') el.textContent = '正在上傳分數到雲端排行榜…';
+  else if (st === 'ok') el.textContent = '分數已上傳雲端排行榜';
+  else if (st === 'fail') el.textContent = '暫時未能上傳雲端，已保留本機結算';
   else el.textContent = '';
 }
 
@@ -1067,7 +1070,7 @@ function handleRoomLost() {
   clearInterval(poll);
   resetAudioFlow();
   document.body.classList.remove('in-game');
-  toast('伺服器啱啱更新咗或連線中斷，請重新開局 🙏');
+  toast('伺服器啱啱更新咗或連線中斷，請重新開局');
   const el = $('#room');
   if (el) {
     el.hidden = false;
@@ -1138,7 +1141,7 @@ $('#join').onclick = async () => {
   try {
     const j = await api(`/api/rooms/${jc}/join`, { name, cid: clientId() });
     enter(j);
-    if (j.rejoined) toast('已重新加入原位繼續遊戲 🎉');
+    if (j.rejoined) toast('已重新加入原位繼續遊戲');
     else if (j.joinedMidGame) toast('已中途加入遊戲，一齊玩啦！');
   } catch (e) { toast(e.message); }
   finally { roomActionBusy = false; if (btn) btn.disabled = false; }
@@ -1214,7 +1217,7 @@ function renderHostSettingsHTML(st) {
     <div id="hostSettings" class="mp-settings-stack">
       <section class="layer-card layer-2" aria-label="出題範圍">
         ${isAF ? `
-          <p class="muted tiny" style="margin:0 0 10px">🎤 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題。</p>
+          <p class="muted tiny artist-mode-hint">${icon('mic')} 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題。</p>
           <div class="lang-bar">
             ${Object.entries(ARTIST_GROUP_LABELS).map(([k, v]) => {
               const cnt = getArtistList(k).length;
@@ -1231,7 +1234,7 @@ function renderHostSettingsHTML(st) {
             <div class="sub-field">
               <h3>模式</h3>
               <div class="seg-row">
-                ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
+                ${[['classic', '經典模式'], ['buzzer', `${icon('zap')} 搶答模式`]].map(([k, v]) =>
                   `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
                 ).join('')}
               </div>
@@ -1248,7 +1251,7 @@ function renderHostSettingsHTML(st) {
             <div class="sub-field">
               <h3>模式</h3>
               <div class="seg-row">
-                ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
+                ${[['classic', '經典模式'], ['buzzer', `${icon('zap')} 搶答模式`]].map(([k, v]) =>
                   `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
                 ).join('')}
               </div>
@@ -1291,7 +1294,7 @@ function renderHostSettingsHTML(st) {
             <h3>玩法</h3>
             <div class="seg-row">
               ${Object.entries(PLAY_LABELS).map(([k, v]) =>
-                `<button type="button" data-hs-btn="play" data-v="${k}" class="${st.play === k ? 'sel' : ''}"><span>${v}</span></button>`
+                `<button type="button" data-hs-btn="play" data-v="${k}" class="${st.play === k ? 'sel' : ''}"><span>${k === 'artist_focus' ? `${icon('mic')} ` : ''}${v}</span></button>`
               ).join('')}
             </div>
           </div>
@@ -1345,7 +1348,7 @@ async function updateLobbyCount(st) {
     const need = st.questions;
     el.textContent = `共 ${count} 首`;
     el.classList.toggle('is-low', count < need);
-    if (warn) warn.textContent = count < need ? `⚠️ 呢個範圍只得 ${count} 首，唔夠 ${need} 題，請放寬設定` : '';
+    if (warn) warn.innerHTML = count < need ? `${icon('alert')} 呢個範圍只得 ${count} 首，唔夠 ${need} 題，請放寬設定` : '';
     if (stBtn) stBtn.disabled = count < need;
   } catch {}
 }
@@ -1370,7 +1373,7 @@ function updateLiveGameHUD() {
     const nx = $('#next');
     if (nx) nx.textContent = `下一首（${leftSec}）`;
     const nxc = $('#nextCountdown');
-    if (nxc) nxc.textContent = `⏱ 自動進入下一首（${leftSec} 秒）`;
+    if (nxc) nxc.innerHTML = `${icon('clock')} 自動進入下一首（${leftSec} 秒）`;
   }
   const ring = $('#ringFg');
   if (ring && clipDurationMs > 0) {
@@ -1411,9 +1414,9 @@ function renderRoom() {
               <input id="inviteLinkInput" type="text" readonly value="${esc(inviteUrl)}" aria-label="邀請連結">
             </div>
             <div class="row mp-hero-actions">
-              <button id="shareInvite" class="btn-primary">📤 分享</button>
-              <button id="copyInvite" class="btn-accent">🔗 複製</button>
-              <button id="leave" class="btn-ghost">✕ 離開</button>
+              <button id="shareInvite" class="btn-primary">${icon('share')} 分享</button>
+              <button id="copyInvite" class="btn-accent">${icon('link')} 複製</button>
+              <button id="leave" class="btn-ghost">${icon('close')} 離開</button>
             </div>
           </div>
         </div>
@@ -1421,7 +1424,7 @@ function renderRoom() {
         <div class="mp-workspace">
           <div class="card mp-players-card">
             <div class="mp-card-head">
-              <div class="side-label" style="margin:0">👥 在線玩家（${room.players.length}/20）</div>
+              <div class="side-label">${icon('users')} 在線玩家（${room.players.length}/20）</div>
               <span class="mp-ready-stat">${readyCount}/${room.players.length} 已準備</span>
             </div>
             <div class="mp-ready-bar"><i style="width:${readyPct}%"></i></div>
@@ -1430,7 +1433,7 @@ function renderRoom() {
                 const initial = esc((p.name || '?').trim().charAt(0).toUpperCase());
                 return `
                   <div class="mp-player ${p.ready ? 'is-ready' : ''} ${p.id === playerId ? 'is-me' : ''}">
-                    <div class="mp-avatar ${p.isHost ? 'is-host' : ''}">${p.isHost ? '👑' : initial}<i class="mp-pdot"></i></div>
+                    <div class="mp-avatar ${p.isHost ? 'is-host' : ''}">${p.isHost ? icon('crown') : initial}<i class="mp-pdot"></i></div>
                     <div class="mp-pmeta">
                       <div class="mp-pname">
                         <span>${esc(p.name)}</span>
@@ -1439,14 +1442,14 @@ function renderRoom() {
                       </div>
                       <div class="mp-pstatus">${p.ready ? '在線 · 已準備就緒' : '在線 · 準備中'}</div>
                     </div>
-                    <span class="mp-state-pill ${p.ready ? 'is-ready' : ''}">${p.ready ? '✅ 已準備' : '⏳ 未準備'}</span>
+                    <span class="mp-state-pill ${p.ready ? 'is-ready' : ''}">${p.ready ? `${icon('check')} 已準備` : `${icon('clock')} 未準備`}</span>
                   </div>`;
               }).join('')}
             </div>
             <div class="mp-actions">
-              <button class="big" id="ready">${me.ready ? '取消準備' : '✅ 準備'}</button>
+              <button class="big" id="ready">${me.ready ? '取消準備' : `${icon('check')} 準備`}</button>
               ${isHost
-                ? `<button class="btn-primary big" id="start">${room.players.length > 1 ? `▶ 開始圍爐 · ${room.players.length} 人` : '▶ 開始試玩（等朋友入房）'}</button>`
+                ? `<button class="btn-primary big" id="start">${room.players.length > 1 ? `${icon('play')} 開始圍爐 · ${room.players.length} 人` : `${icon('play')} 開始試玩`}</button>`
                 : '<p class="muted small" style="text-align:center;margin:8px 0 0">等房主調整設定及按開始…</p>'}
             </div>
           </div>
@@ -1454,7 +1457,7 @@ function renderRoom() {
           ${isHost ? renderHostSettingsHTML(st) : `
             <div class="card mp-settings-card">
               <div class="mp-card-head">
-                <div class="side-label" style="margin:0">📋 本局設定（房主即時同步）</div>
+                <div class="side-label">${icon('list')} 本局設定（房主即時同步）</div>
                 <span class="mp-count-pill">觀看模式</span>
               </div>
               <div class="mp-readonly-grid">
@@ -1625,7 +1628,7 @@ function renderRoom() {
     stopClip();
     el.innerHTML = `
       <div class="card" style="max-width:760px;margin:0 auto">
-        <div class="side-label">🏆 最終結算${isBuzzer ? ' · ⚡ 搶答模式' : ''}</div>
+        <div class="side-label">${icon('trophy')} 最終結算${isBuzzer ? ` · ${icon('zap')} 搶答模式` : ''}</div>
         ${room.solo ? '<p id="cloudUploadStatus" class="muted tiny" style="margin:6px 0 8px"></p>' : ''}
         <table>
           <tr><th>排名</th><th>玩家</th><th>稱號</th><th>總分</th>${isBuzzer ? '<th>搶答</th>' : ''}<th>答對</th><th>最佳連擊</th><th>平均用時</th></tr>
@@ -1641,12 +1644,12 @@ function renderRoom() {
               <td>${p.answered ? (p.totalMs / p.answered / 1000).toFixed(1) + '秒' : '-'}</td>
             </tr>`).join('')}
         </table>
-        <h3 style="margin-top:16px;font-size:14px;color:var(--gold)">逐題回顧</h3>
-        ${room.history.map((h, i) => `<p class="small" style="margin:5px 0">${i + 1}. ${h.results.some(x => x.correct) ? '✅' : '❌'} ${esc(h.song.title)} — ${esc(h.song.artist)}（${h.song.year}）</p>`).join('')}
+        <h3 class="review-heading">逐題回顧</h3>
+        ${room.history.map((h, i) => `<p class="small review-row">${i + 1}. ${h.results.some(x => x.correct) ? icon('check', 'ic-ok') : icon('xCircle', 'ic-bad')} ${esc(h.song.title)} — ${esc(h.song.artist)}（${h.song.year}）</p>`).join('')}
         ${!room.solo ? `
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
             ${room.hostId === playerId
-              ? `<button class="btn-primary big" id="backLobby">🔄 返原房再玩一局</button>`
+              ? `<button class="btn-primary big" id="backLobby">${icon('rotate')} 返原房再玩一局</button>`
               : `<p class="muted small" style="text-align:center;margin:4px 0">等待房主返回圍爐房…（留係度唔洗重開）</p>`}
             <button class="btn-ghost big" id="backHome">回主選單</button>
           </div>`
@@ -1684,17 +1687,17 @@ function renderRoom() {
     : isBuzzer
       ? (r.buzzWinner
           ? (iWonBuzz
-              ? `<span class="result-pill is-right">⚡ 你搶答成功！+${r.myAnswer.points} 分${me.streak >= 2 ? ` · 🔥 ${me.streak} 連搶${me.streak >= 3 ? '（上限）' : ''}` : ''}</span>`
-              : `<span class="result-pill is-timeout">⚡ ${esc(r.buzzWinner.name)} 搶答成功！（${(r.buzzWinner.ms / 1000).toFixed(1)} 秒）</span>`)
-          : `<span class="result-pill is-timeout">⏱ 無人搶中！</span>`)
-    : myCorrect ? `<span class="result-pill is-right">✅ 答中！+${r.myAnswer.points} 分${me.streak >= 2 ? ` · 🔥 ${me.streak} 連擊` : ''}</span>`
-    : myWrong ? `<span class="result-pill is-wrong">❌ 答錯咗…</span>`
-    : `<span class="result-pill is-timeout">⏱ 時間到！</span>`;
+              ? `<span class="result-pill is-right">${icon('zap')} 你搶答成功！+${r.myAnswer.points} 分${me.streak >= 2 ? ` · ${icon('flame')} ${me.streak} 連搶${me.streak >= 3 ? '（上限）' : ''}` : ''}</span>`
+              : `<span class="result-pill is-timeout">${icon('zap')} ${esc(r.buzzWinner.name)} 搶答成功！（${(r.buzzWinner.ms / 1000).toFixed(1)} 秒）</span>`)
+          : `<span class="result-pill is-timeout">${icon('clock')} 無人搶中！</span>`)
+    : myCorrect ? `<span class="result-pill is-right">${icon('check')} 答中！+${r.myAnswer.points} 分${me.streak >= 2 ? ` · ${icon('flame')} ${me.streak} 連擊` : ''}</span>`
+    : myWrong ? `<span class="result-pill is-wrong">${icon('xCircle')} 答錯咗…</span>`
+    : `<span class="result-pill is-timeout">${icon('clock')} 時間到！</span>`;
 
   el.innerHTML = `
     <div class="game-wrap ${isReveal ? 'is-reveal ' + outcomeCls : ''}">
       <div class="game-hud">
-        <button id="quit" class="btn-ghost">✕ 離開</button>
+        <button id="quit" class="btn-ghost">${icon('close')} 離開</button>
         ${!room.solo ? `<button id="hudRoomCode" class="btn-ghost" title="撳一下複製邀請連結">房 ${esc(room.code)}</button>` : ''}
         <span>第 <strong>${room.current + 1}/${room.total}</strong> 題</span>
         ${r.isFinal ? '<span class="final-badge">尾題雙倍</span>' : ''}
@@ -1702,7 +1705,7 @@ function renderRoom() {
         ${isBuzzer
           ? `<span>連搶 ${me.streak}${me.streak >= 3 ? '（上限）' : ''} · 搶中 ${me.buzzWins || 0}</span>`
           : `<span>連擊 ${me.streak} ${PRAISE(me.streak)}</span>`}
-        ${room.settings.mode === 'survival' ? `<span class="hud-lives ${isReveal && (myWrong || myTimeout) ? 'life-lost' : ''}">❤️ ${me.lives}</span>` : ''}
+        ${room.settings.mode === 'survival' ? `<span class="hud-lives ${isReveal && (myWrong || myTimeout) ? 'life-lost' : ''}">${icon('heart')} ${me.lives}</span>` : ''}
       </div>
       <div class="bar"><i style="width:${r.phase === 'playing' ? Math.min(100, (remain / room.settings.seconds) * 100) : 100}%"></i></div>
       <div class="game-split">
@@ -1731,9 +1734,9 @@ function renderRoom() {
           </p>
 
           <div class="helper-row">
-            <button id="replayBtn" class="btn-ghost">↺ 重播</button>
+            <button id="replayBtn" class="btn-ghost">${icon('rotate')} 重播</button>
             ${r.phase === 'playing' && !r.myAnswer ? `<button id="extendBtn" class="btn-ghost">＋ 聽長一點（${extDisc}）</button>` : ''}
-            ${isReveal && song ? `<button id="reportBtn" class="btn-ghost">🚩 報錯</button>` : ''}
+            ${isReveal && song ? `<button id="reportBtn" class="btn-ghost">${icon('flag')} 報錯</button>` : ''}
           </div>
           ${isReveal && song ? `
             <div id="reportMenu" class="report-menu" hidden>
@@ -1762,8 +1765,8 @@ function renderRoom() {
 
           ${r.phase === 'playing' && !r.myAnswer && room.solo && room.settings.mode === 'survival' ? `
             <div class="helper-row">
-              <button id="toolFifty" ${!r.tools.fifty ? 'disabled' : ''}>✂ 刪錯一半（${r.tools.fifty}）</button>
-              <button id="toolExtra" ${!r.tools.extra ? 'disabled' : ''}>⏱ 加時 5 秒（${r.tools.extra}）</button>
+              <button id="toolFifty" ${!r.tools.fifty ? 'disabled' : ''}>${icon('scissors')} 刪錯一半（${r.tools.fifty}）</button>
+              <button id="toolExtra" ${!r.tools.extra ? 'disabled' : ''}>${icon('clock')} 加時 5 秒（${r.tools.extra}）</button>
               <button id="toolDouble" ${!r.tools.double ? 'disabled' : ''}>×2 雙倍分（${r.tools.double}）</button>
             </div>` : ''}
 
@@ -1791,7 +1794,7 @@ function renderRoom() {
                        <tr>
                          <td>${i + 1}</td>
                          <td>${esc(s.name)}</td>
-                         <td>${s.wonBuzz ? `⚡ 搶中${s.streak >= 2 ? ` (${s.streak}連)` : ''}` : s.choiceLabel && !s.correct ? '❌' : s.choiceLabel ? '—' : '冇答'}</td>
+                         <td>${s.wonBuzz ? `<span class="inline-stat">${icon('zap', 'ic-ok')} 搶中${s.streak >= 2 ? ` (${s.streak}連)` : ''}</span>` : s.choiceLabel && !s.correct ? icon('xCircle', 'ic-bad') : s.choiceLabel ? '—' : '冇答'}</td>
                          <td>${s.ms == null ? '-' : (s.ms / 1000).toFixed(1)}</td>
                          <td>${esc(s.choiceLabel || '冇答')}</td>
                          <td>+${s.points}${s.breakdown ? `<br><small class="muted">基${s.breakdown.base}${s.breakdown.streakBonus ? `+連${s.breakdown.streakBonus}` : ''}${s.streak >= 3 ? '（上限）' : ''}</small>` : ''}</td>
@@ -1801,7 +1804,7 @@ function renderRoom() {
                        <tr>
                          <td>${i + 1}</td>
                          <td>${esc(s.name)}</td>
-                         <td>${s.correct ? '✅' : '❌'} ${PRAISE(s.streak || 0)}</td>
+                         <td><span class="inline-stat">${s.correct ? icon('check', 'ic-ok') : icon('xCircle', 'ic-bad')} ${PRAISE(s.streak || 0)}</span></td>
                          <td>${s.ms == null ? '-' : (s.ms / 1000).toFixed(1)}</td>
                          <td>${esc(s.choiceLabel || '冇答')}</td>
                          <td>+${s.points}${s.breakdown ? `<br><small class="muted">基${s.breakdown.base}+速${s.breakdown.speed}+連${s.breakdown.streakBonus}${s.breakdown.firstBonus ? `+搶${s.breakdown.firstBonus}` : ''}${s.breakdown.double > 1 ? ` ×${s.breakdown.double}` : ''}${s.breakdown.discount < 1 ? ` ×${s.breakdown.discount}` : ''}</small>` : ''}</td>
@@ -1809,13 +1812,13 @@ function renderRoom() {
               </table>
               ${room.solo
                 ? `<button class="btn-primary big" id="next">下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))}）</button>`
-                : `<div class="muted small" id="nextCountdown" style="text-align:center;margin-top:12px;font-weight:700">⏱ 自動進入下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))} 秒）</div>`}
+                : `<div class="muted small next-countdown" id="nextCountdown">${icon('clock')} 自動進入下一首（${Math.max(0, Math.ceil((r.revealUntil - Date.now()) / 1000))} 秒）</div>`}
             </div>` : ''}
 
           ${!room.solo ? `
             <div class="card">
               <div class="side-label">玩家排名</div>
-              ${[...room.players].sort(sortPlayers).map((p, i) => `<p class="small" style="margin:4px 0">${i + 1}. ${p.isHost ? '👑 ' : ''}${esc(p.name)} — <strong>${p.score}</strong> 分${isBuzzer ? `（搶中 ${p.buzzWins || 0} 題${p.streak >= 2 ? ` · 🔥${p.streak}連` : ''}）` : ''}</p>`).join('')}
+              ${[...room.players].sort(sortPlayers).map((p, i) => `<p class="small rank-line">${i + 1}. ${p.isHost ? icon('crown', 'ic-host') : ''}${esc(p.name)} — <strong>${p.score}</strong> 分${isBuzzer ? `（搶中 ${p.buzzWins || 0} 題${p.streak >= 2 ? ` · ${icon('flame', 'ic-streak')}${p.streak}連` : ''}）` : ''}</p>`).join('')}
             </div>` : ''}
         </div>
       </div>
@@ -1885,7 +1888,7 @@ function renderRoom() {
   };
   const play = () => playClip().catch(err => {
     if (err && err.name === 'NotAllowedError') {
-      setStatus('撳一下黑膠唱片開始播放 🎵');
+      setStatus('撳一下黑膠唱片開始播放');
       armAutoResume(room && room.current);
     } else if (err && err.name === 'AbortError') {
       // Harmless interruption from rapid swap/load; schedule clean retry
@@ -1920,7 +1923,7 @@ function renderRoom() {
       btn.onclick = async () => {
         rpMenu.hidden = true;
         rpBtn.disabled = true;
-        rpBtn.textContent = '✓ 已回報';
+        rpBtn.innerHTML = `${icon('check')} 已回報`;
         try {
           await api('/api/report', {
             songId: song.id,
@@ -1931,10 +1934,10 @@ function renderRoom() {
             reason: btn.dataset.rr,
             previewUrl: (r.preview && r.preview.trackUrl) || '',
           });
-          toast('多謝回報！已記錄，我哋會自動更新 🙏');
+          toast('多謝回報！已記錄，我哋會自動更新');
         } catch (e) {
           rpBtn.disabled = false;
-          rpBtn.textContent = '🚩 報錯';
+          rpBtn.innerHTML = `${icon('flag')} 報錯`;
           toast('回報失敗：' + e.message);
         }
       };
@@ -2216,7 +2219,7 @@ async function playClip(ms) {
     } catch (err) {
       if (myGen !== playGen) return;
       if (err && err.name === 'NotAllowedError') {
-        toast('瀏覽器擋咗自動播放，請再撳一下黑膠唱片 🎵');
+        toast('瀏覽器擋咗自動播放，請再撳一下黑膠唱片');
       } else if (!(err && err.name === 'AbortError')) {
         toast('播放失敗，已展開「播唔到？」');
       }
