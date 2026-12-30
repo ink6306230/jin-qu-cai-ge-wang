@@ -1212,31 +1212,29 @@ function renderHostSettingsHTML(st) {
   const afList = getArtistList(afGroup);
   return `
     <div id="hostSettings" class="mp-settings-stack">
-      <section class="layer-card layer-2">
-        <div class="l2-head">
-          <div class="step-head md"><span class="step-num">02</span><span>出題範圍</span></div>
-          <div id="mpCount" class="count-pill">— 首</div>
-        </div>
+      <section class="layer-card layer-2" aria-label="出題範圍">
         ${isAF ? `
-          <p class="muted tiny" style="margin:0 0 8px">🎤 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題。</p>
+          <p class="muted tiny" style="margin:0 0 10px">🎤 歌手專場：無難度分級，從指定歌手專屬曲庫（1–250 首，中文合併粵＋華）隨機出題。</p>
           <div class="lang-bar">
             ${Object.entries(ARTIST_GROUP_LABELS).map(([k, v]) => {
               const cnt = getArtistList(k).length;
               return `<button type="button" data-hs-af-group="${k}" class="${afGroup === k ? 'sel' : ''}"><span>${v}${cnt ? ` (${cnt})` : ''}</span></button>`;
             }).join('')}
           </div>
-          <div class="sub-field" style="margin-top:12px">
-            <h3>指定歌手</h3>
-            <select data-hs="focusArtist">
-              ${afList.map(a => `<option value="${esc(a.artist)}" ${st.focusArtist === a.artist ? 'selected' : ''}>${esc(a.artist)}（${a.count} 首）</option>`).join('')}
-            </select>
-          </div>
-          <div class="sub-field" style="margin-top:14px">
-            <h3>模式</h3>
-            <div class="seg-row">
-              ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
-                `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
-              ).join('')}
+          <div class="two-col" style="margin-top:14px;gap:16px">
+            <div class="sub-field">
+              <h3>指定歌手</h3>
+              <select data-hs="focusArtist">
+                ${afList.map(a => `<option value="${esc(a.artist)}" ${st.focusArtist === a.artist ? 'selected' : ''}>${esc(a.artist)}（${a.count} 首）</option>`).join('')}
+              </select>
+            </div>
+            <div class="sub-field">
+              <h3>模式</h3>
+              <div class="seg-row">
+                ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
+                  `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
+                ).join('')}
+              </div>
             </div>
           </div>
         ` : `
@@ -1246,17 +1244,15 @@ function renderHostSettingsHTML(st) {
             ).join('')}
             <button type="button" data-hs-lang-all="1" class="${allSel ? 'sel' : ''}"><span>全選</span></button>
           </div>
-          <div class="sub-field" style="margin-top:14px">
-            <h3>模式</h3>
-            <div class="seg-row">
-              ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
-                `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
-              ).join('')}
-            </div>
-          </div>
-          <div class="two-col" style="margin-top:14px;gap:16px">
+          <div class="two-col" style="margin-top:14px;gap:18px">
             <div class="sub-field">
-              <h3>難度</h3>
+              <h3>模式</h3>
+              <div class="seg-row">
+                ${[['classic', '經典模式'], ['buzzer', '⚡ 搶答模式']].map(([k, v]) =>
+                  `<button type="button" data-hs-btn="mode" data-v="${k}" class="${st.mode === k ? 'sel' : ''}"><span>${v}</span></button>`
+                ).join('')}
+              </div>
+              <h3 style="margin-top:12px">難度</h3>
               <div class="row">
                 ${Object.entries(TIER_LABELS).map(([k, v]) =>
                   `<button type="button" data-hs-btn="tier" data-v="${k}" class="${String(st.tier) === k ? 'sel' : ''}"><span>${v}</span></button>`
@@ -1286,12 +1282,11 @@ function renderHostSettingsHTML(st) {
             </select>
           </div>
         `}
-        <p id="mpWarn" class="warn" style="margin-top:8px"></p>
+        <p id="mpWarn" class="warn" style="margin-top:6px"></p>
       </section>
 
-      <section class="layer-card layer-3">
-        <div class="step-head sm"><span class="step-num">03</span><span>答題設定</span></div>
-        <div class="l3-grid" style="gap:14px">
+      <section class="layer-card layer-3" aria-label="答題設定">
+        <div class="l3-row-2">
           <div class="sub-field">
             <h3>玩法</h3>
             <div class="seg-row">
@@ -1308,6 +1303,8 @@ function renderHostSettingsHTML(st) {
               ).join('')}
             </div>
           </div>
+        </div>
+        <div class="l3-row-3 sub-field-mt-md">
           <div class="sub-field">
             <h3>選項數</h3>
             <div class="seg-row">
@@ -1324,13 +1321,13 @@ function renderHostSettingsHTML(st) {
               ).join('')}
             </div>
           </div>
-        </div>
-        <div class="sub-field" style="margin-top:14px">
-          <h3>片段長度</h3>
-          <div class="seg-row">
-            ${[3, 5, 8, 10, 15].map(n =>
-              `<button type="button" data-hs-btn="clipSeconds" data-v="${n}" class="${st.clipSeconds === n ? 'sel' : ''}"><span>${n}秒</span></button>`
-            ).join('')}
+          <div class="sub-field">
+            <h3>片段長度</h3>
+            <div class="seg-row">
+              ${[3, 5, 8, 10, 15].map(n =>
+                `<button type="button" data-hs-btn="clipSeconds" data-v="${n}" class="${st.clipSeconds === n ? 'sel' : ''}"><span>${n}秒</span></button>`
+              ).join('')}
+            </div>
           </div>
         </div>
       </section>
@@ -1404,20 +1401,20 @@ function renderRoom() {
         <div class="card mp-hero">
           <div class="mp-hero-top">
             <div class="mp-room-id">
-              <div class="side-label" style="margin:0">多人圍爐房間</div>
               <div class="mp-code-row">
                 <span class="code">${room.code}</span>
                 <span class="mp-online-pill"><i class="mp-dot"></i>在線 ${room.players.length}/20</span>
+                <span id="mpCount" class="count-pill" aria-live="polite">— 首</span>
               </div>
             </div>
-            <div class="row">
-              <button id="shareInvite" class="btn-primary">📤 分享俾朋友</button>
-              <button id="copyInvite" class="btn-accent">🔗 複製連結</button>
+            <div class="mp-link-inline">
+              <input id="inviteLinkInput" type="text" readonly value="${esc(inviteUrl)}" aria-label="邀請連結">
+            </div>
+            <div class="row mp-hero-actions">
+              <button id="shareInvite" class="btn-primary">📤 分享</button>
+              <button id="copyInvite" class="btn-accent">🔗 複製</button>
               <button id="leave" class="btn-ghost">✕ 離開</button>
             </div>
-          </div>
-          <div class="mp-link-row">
-            <input id="inviteLinkInput" type="text" readonly value="${esc(inviteUrl)}" aria-label="邀請連結">
           </div>
         </div>
 

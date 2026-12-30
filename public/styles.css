@@ -89,7 +89,7 @@ body {
 }
 
 /* Layout spacing helpers replacing inline styles */
-.group-sublabel-spaced { margin-top: 16px; }
+.group-sublabel-spaced { margin-top: 20px; }
 .mode-desc-note { margin: 10px 4px 0; }
 .two-col-spaced { margin-top: 16px; }
 .tier-desc-note { margin-top: 8px; }
@@ -109,8 +109,8 @@ body {
 /* Topbar (Spotify Web Player Header) */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  max-width: min(92vw, 1960px); margin: 0 auto;
-  padding: calc(12px + env(safe-area-inset-top)) 24px 12px;
+  max-width: min(94vw, 2400px); margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 28px 12px;
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   background: rgba(18, 18, 18, 0.94);
   border-bottom: 1px solid var(--border-subtle);
@@ -147,7 +147,7 @@ body {
   .top-pill-label { display: none; }
 }
 
-main { max-width: min(92vw, 1960px); margin: 0 auto; padding: 20px 24px 96px; }
+main { max-width: min(94vw, 2400px); margin: 0 auto; padding: 24px 28px 92px; }
 
 /* Section Headers — Clean Spotify Typography (no decorative 01/02/03 badges) */
 .step-head { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.015em; color: var(--text-bright); }
@@ -158,10 +158,11 @@ main { max-width: min(92vw, 1960px); margin: 0 auto; padding: 20px 24px 96px; }
 /* Desktop 2-Column Home Layout (Left = Mode Cards | Right = Scope → Settings aligned bottom) */
 .step-layout {
   display: grid;
-  grid-template-columns: clamp(356px, 26vw, 480px) minmax(0, 1fr);
-  gap: clamp(20px, 1.8vw, 32px);
+  grid-template-columns: clamp(380px, 24vw, 520px) minmax(0, 1fr);
+  gap: clamp(20px, 1.8vw, 34px);
   align-items: stretch;
 }
+.layer-1 { padding-top: 6px; }
 .step-right { display: flex; flex-direction: column; gap: clamp(16px, 1.4vw, 22px); height: 100%; min-width: 0; }
 .step-right > .layer-3 {
   flex: 1 1 auto;
@@ -171,13 +172,14 @@ main { max-width: min(92vw, 1960px); margin: 0 auto; padding: 20px 24px 96px; }
 }
 @media (max-width: 920px) {
   .step-layout { grid-template-columns: 1fr; gap: 18px; align-items: start; }
+  .layer-1 { padding-top: 0; }
   .step-right { height: auto; }
   .step-right > .layer-3 { flex: none; }
 }
 
 .group-sublabel {
   font-size: 11.5px; font-weight: 700; color: var(--muted);
-  letter-spacing: 0.06em; margin: 0 0 8px 2px;
+  letter-spacing: 0.06em; margin: 0 0 10px 4px;
 }
 
 /* LAYER 1 — Spotify Elevated Dark Cards + Frosted Glass Selection Motion */
@@ -507,7 +509,7 @@ input:focus, select:focus {
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
 }
 .ab-inner {
-  max-width: min(calc(92vw - 48px), 1912px); margin: 0 auto;
+  max-width: min(calc(94vw - 56px), 2344px); margin: 0 auto;
   display: flex; justify-content: space-between; align-items: center; gap: 16px;
 }
 .ab-summary {
@@ -613,11 +615,11 @@ input:focus, select:focus {
   .brand-title { font-size: clamp(19px, 1.2vw, 23px); }
   .brand-sub { font-size: clamp(11.5px, 0.74vw, 13px); }
   .top-pill, .vol-btn { font-size: clamp(12.5px, 0.78vw, 14px); padding: 8px 16px; }
-  main { padding: 18px 24px 86px; }
+  main { padding: 26px 28px 86px; }
 
   .step-layout {
-    grid-template-columns: clamp(356px, 25vw, 460px) minmax(0, 1fr);
-    gap: clamp(20px, 1.8vw, 30px);
+    grid-template-columns: clamp(380px, 24vw, 520px) minmax(0, 1fr);
+    gap: clamp(20px, 1.8vw, 34px);
   }
   .step-right { gap: 18px; }
   .step-head.lg { font-size: clamp(19px, 1.2vw, 23px); margin-bottom: 12px; }
@@ -634,7 +636,7 @@ input:focus, select:focus {
   .ab-summary { font-size: clamp(13.5px, 0.86vw, 15.5px); }
   .ab-cta { padding: clamp(11px, 0.75vw, 14px) clamp(28px, 2vw, 38px); font-size: clamp(14.5px, 0.9vw, 16.5px); }
 
-  #room:not([hidden]) {
+  #room:not([hidden]):has(.game-wrap) {
     min-height: calc(100vh - 120px);
     min-height: calc(100dvh - 120px);
     display: flex; flex-direction: column; justify-content: center;
@@ -1046,20 +1048,23 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
 /* ---- Dedicated Multiplayer Room Interface (.mp-lobby) ---- */
 .mp-lobby {
   width: 100%; max-width: 100%; margin: 0 auto;
-  display: flex; flex-direction: column; gap: 20px; padding: 6px 0 28px;
+  display: flex; flex-direction: column; gap: 16px; padding: 0;
 }
 .mp-hero {
-  padding: 20px 26px;
+  padding: 12px 20px;
+  margin-bottom: 0;
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-heavy);
 }
-.mp-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.mp-code-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 2px; }
-.mp-code-row .code { margin: 0; font-size: clamp(32px, 5vw, 44px); letter-spacing: 0.14em; }
+.mp-hero-top {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.mp-code-row { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+.mp-code-row .code { margin: 0; font-size: clamp(28px, 3vw, 36px); letter-spacing: 0.14em; line-height: 1; }
 .mp-online-pill {
   display: inline-flex; align-items: center; gap: 7px;
-  padding: 5px 14px; border-radius: 9999px; font-size: 12.5px; font-weight: 700;
+  padding: 5px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; white-space: nowrap;
   color: var(--sp-green); background: var(--sp-green-soft); border: 1px solid var(--sp-green-border);
 }
 .mp-dot {
@@ -1067,31 +1072,39 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
   background: var(--sp-green); animation: mpPulse 1.6s ease-in-out infinite;
 }
 @keyframes mpPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
-.mp-link-row { margin-top: 14px; }
-.mp-link-row input {
+.mp-link-inline { flex: 1 1 260px; min-width: 180px; }
+.mp-link-inline input {
   width: 100%; font-size: 12.5px; color: var(--text-near);
-  background: var(--surface-2); border-radius: 500px; padding: 9px 16px;
+  background: var(--surface-2); border-radius: 500px; padding: 8px 16px;
 }
+.mp-hero-actions { flex-wrap: nowrap; gap: 8px; flex-shrink: 0; }
+.mp-hero-actions button { padding: 8px 16px; font-size: 13px; white-space: nowrap; }
 .mp-workspace {
-  display: grid; grid-template-columns: minmax(320px, 0.68fr) minmax(0, 1.5fr);
-  gap: 20px; align-items: start;
+  display: grid; grid-template-columns: clamp(340px, 24vw, 480px) minmax(0, 1fr);
+  gap: 18px; align-items: stretch;
 }
-.mp-players-card { padding: 20px 22px; min-width: 0; }
-.mp-settings-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.mp-settings-stack .layer-card { padding: 20px 24px; min-width: 0; }
+.mp-players-card {
+  padding: 18px 20px; min-width: 0; margin-bottom: 0;
+  display: flex; flex-direction: column;
+}
+.mp-settings-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mp-settings-stack .layer-card { padding: 16px 20px; min-width: 0; }
 .mp-settings-stack .sub-field { min-width: 0; }
-.mp-settings-stack .sub-field .row { flex-wrap: nowrap; gap: 4px; }
-.mp-settings-stack .sub-field .row button { flex: 1 1 0; white-space: nowrap; }
+.mp-settings-stack .sub-field .row { flex-wrap: nowrap; gap: 5px; }
+.mp-settings-stack .sub-field .row button { flex: 1 1 0; height: 35px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
 .mp-settings-stack .l3-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
 @media (max-width: 640px) { .mp-settings-stack .l3-grid { grid-template-columns: 1fr; gap: 12px; } }
-.mp-settings-stack .seg-row { flex-wrap: nowrap; gap: 4px; }
-@media (max-width: 980px) { .mp-workspace { grid-template-columns: 1fr; } }
+.mp-settings-stack .seg-row { flex-wrap: nowrap; gap: 5px; }
+@media (max-width: 980px) {
+  .mp-workspace { grid-template-columns: 1fr; }
+  .mp-link-inline { order: 3; flex: 1 1 100%; }
+}
 
 .mp-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .mp-ready-stat { font-size: 12px; font-weight: 700; color: var(--sp-green); }
 .mp-ready-bar { height: 5px; border-radius: 9999px; background: var(--border-gray); overflow: hidden; margin-bottom: 12px; }
 .mp-ready-bar i { display: block; height: 100%; border-radius: 9999px; background: var(--sp-green); transition: width 0.25s var(--ease-out); }
-.mp-player-list { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; padding-right: 2px; }
+.mp-player-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; max-height: 360px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
 .mp-player {
   display: flex; align-items: center; gap: 12px; padding: 10px 12px;
   border-radius: 8px; background: var(--surface-2); border: 1px solid transparent;
