@@ -117,10 +117,7 @@ body {
 }
 
 /* Layout spacing helpers replacing inline styles */
-.group-sublabel-spaced { margin-top: 20px; }
-.mode-desc-note { margin: 10px 4px 0; }
 .two-col-spaced { margin-top: 16px; }
-.tier-desc-note { margin-top: 8px; }
 .sub-field-mt-sm { margin-top: 16px; }
 .sub-field-mt-md { margin-top: 16px; }
 .sub-field-label {
@@ -131,8 +128,10 @@ body {
   color: var(--muted);
   letter-spacing: 0.06em;
 }
-.artist-mode-hint { margin: 0 0 12px; display: flex; align-items: flex-start; gap: 6px; line-height: 1.5; }
-.artist-mode-hint .ui-icon { margin-top: 2px; color: var(--sp-green); }
+.tiny.mode-desc-note { margin: 10px 4px 0; }
+.tiny.tier-desc-note { margin-top: 8px; }
+.tiny.artist-mode-hint { margin: 0 0 12px; display: flex; align-items: flex-start; gap: 6px; line-height: 1.5; }
+.tiny.artist-mode-hint .ui-icon { margin-top: 2px; color: var(--sp-green); }
 .lb-head { margin-bottom: 12px; }
 
 /* Topbar (Spotify Web Player Header) */
@@ -212,6 +211,7 @@ main { max-width: min(94vw, 2400px); margin: 0 auto; padding: 24px 28px 92px; }
   font-size: 11.5px; font-weight: 700; color: var(--muted);
   letter-spacing: 0.06em; margin: 0 0 10px 4px;
 }
+.group-sublabel.group-sublabel-spaced { margin-top: 22px; }
 
 /* LAYER 1 — Spotify Elevated Dark Cards + Frosted Glass Selection Motion */
 .mode-stack { display: grid; gap: 10px; }
